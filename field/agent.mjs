@@ -1,0 +1,256 @@
+// Verify signed releases and keep a healthy kiosk live while testing candidates.
+import { fork } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { isQuoteApp } from '../shared/app.mjs';
+import { verifyRelease } from '../shared/protocol.mjs';
+
+const CHILD = fileURLToPath(new URL('./kiosk.mjs', import.meta.url));
+const LIMIT = 50;
+const TIMEOUT_MS = 2000;
+const LOG_MESSAGE_JSON_BYTES = 256;
+const MAX_I32 = 0x7fffffff;
+
+function boundedLogMessage(value) {
+  let result = '';
+  for (const character of String(value)) {
+    const candidate = result + character;
+    if (Buffer.byteLength(JSON.stringify(candidate), 'utf8') > LOG_MESSAGE_JSON_BYTES) break;
+    result = candidate;
+  }
+  return result;
+}
+
+function isAlive(child) {
+  return child?.connected && !child.killed && child.exitCode === null && child.signalCode === null;
+}
+
+function validQuoteInput(input) {
+  return Array.isArray(input) && input.length === 3
+    && [...input].every(value => Number.isInteger(value) && value >= 0 && value <= MAX_I32)
+    && input[0] * input[1] <= MAX_I32;
+}
+
+function matchesReleaseIdentity(requested, revision, digest) {
+  return requested !== null && typeof requested === 'object' && !Array.isArray(requested)
+    && Object.keys(requested).length === 2
+    && Object.hasOwn(requested, 'revision') && Object.hasOwn(requested, 'digest')
+    && requested.revision === revision && requested.digest === digest;
+}
+
+export class FieldAgent {
+  constructor(publicKey) {
+    this.publicKey = publicKey;
+    this.healthy = null;
+    this.previousHealthy = null;
+    this.lastQuoteFailure = null;
+    this.rendered = null;
+    this.entries = [];
+    this.queue = Promise.resolve();
+    this.child = null;
+    this.nextId = 0;
+    this.closed = false;
+  }
+
+  log(revision, message, digest) {
+    const entry = { revision, message: boundedLogMessage(message) };
+    if (digest) entry.digest = digest;
+    this.entries.push(entry);
+    if (this.entries.length > LIMIT) this.entries.shift();
+  }
+
+  logQuoteFailure(release, error, fallback) {
+    if (release.digest && validQuoteInput(error.quoteInput)) {
+      this.lastQuoteFailure = {
+        revision: release.revision, digest: release.digest, input: [...error.quoteInput],
+      };
+    }
+    this.log(release.revision, error.message || fallback, release.digest);
+  }
+
+  activeState() {
+    if (!isAlive(this.child)) return { active: null, rendered: null };
+    const state = { active: this.healthy?.revision ?? null, rendered: this.rendered };
+    if (this.healthy?.digest) state.digest = this.healthy.digest;
+    return state;
+  }
+
+  async activate(release) {
+    const env = {};
+    if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+    const candidate = fork(CHILD, [], {
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      env,
+      execArgv: ['--max-old-space-size=48', '--max-semi-space-size=2'],
+      windowsHide: true,
+    });
+    // The exchange handles request errors. Keep a listener for late exit/kill errors.
+    candidate.on('error', () => {});
+    try {
+      const response = await this.exchange({ op: 'render', ...release, replay: this.lastQuoteFailure?.input }, candidate);
+      const previous = this.child;
+      this.child = candidate;
+      this.rendered = response.rendered;
+      if (isAlive(previous)) previous.kill();
+    } catch (error) {
+      if (isAlive(candidate)) candidate.kill();
+      throw error;
+    }
+  }
+
+  async exchange(request, child = this.child) {
+    if (!isAlive(child)) throw new Error('Kiosk unavailable');
+    const id = ++this.nextId;
+    return new Promise((resolve, reject) => {
+      let finished = false;
+      const finish = (error, result) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        child.off('message', onMessage);
+        child.off('exit', onExit);
+        child.off('error', onError);
+        child.off('disconnect', onDisconnect);
+        if (error) reject(error);
+        else resolve(result);
+      };
+      const onMessage = (message) => {
+        if (message?.id !== id) return;
+        if (message.ok) {
+          finish(null, message);
+        } else {
+          const error = new Error(message.message || 'Kiosk request failed');
+          if (validQuoteInput(message.quoteInput)) error.quoteInput = message.quoteInput;
+          finish(error);
+        }
+      };
+      const onExit = () => finish(new Error('Kiosk exited'));
+      const onError = () => finish(new Error('Kiosk error'));
+      const onDisconnect = () => finish(new Error('Kiosk disconnected'));
+      const timer = setTimeout(() => {
+        child.kill();
+        finish(new Error('Kiosk ' + request.op + ' timeout'));
+      }, TIMEOUT_MS);
+      child.on('message', onMessage);
+      child.once('exit', onExit);
+      child.once('error', onError);
+      child.once('disconnect', onDisconnect);
+      try {
+        child.send({ id, ...request }, (error) => {
+          if (error) finish(new Error('Kiosk communication failed'));
+        });
+      } catch {
+        finish(new Error('Kiosk communication failed'));
+      }
+    });
+  }
+
+  handle(request) {
+    const result = this.queue.then(() => this.dispatch(request));
+    this.queue = result.catch(() => {});
+    return result;
+  }
+
+  async readStatus() {
+    if (!this.child && !this.healthy) return { ok: true, active: null, rendered: null };
+    try {
+      const { id, ...state } = await this.exchange({ op: 'status' });
+      return state;
+    } catch {
+      return { ok: false, active: null, rendered: null, error: 'Kiosk unavailable' };
+    }
+  }
+
+  async restoreHealthy() {
+    if (!this.healthy) return true;
+    try {
+      await this.activate(this.healthy);
+      return true;
+    } catch (error) {
+      if (error.quoteInput) this.logQuoteFailure(this.healthy, error, 'Restore render failed');
+      else this.log(this.healthy.revision, 'Restore render failed', this.healthy.digest);
+      this.healthy = null;
+      this.previousHealthy = null;
+      this.rendered = null;
+      return false;
+    }
+  }
+
+  async testActive() {
+    if (!this.healthy?.digest) {
+      return { ok: false, ...this.activeState(), error: 'No active quote app' };
+    }
+    if (!isAlive(this.child)) {
+      return { ok: false, ...this.activeState(), error: 'Kiosk unavailable' };
+    }
+    try {
+      const { id, ...result } = await this.exchange({ op: 'test', replay: this.lastQuoteFailure?.input });
+      return result;
+    } catch (error) {
+      this.logQuoteFailure(this.healthy, error, 'Quote test failed');
+      if (isAlive(this.child)) this.child.kill();
+      this.child = null;
+      this.rendered = null;
+      this.healthy = this.previousHealthy;
+      this.previousHealthy = null;
+      const restored = await this.restoreHealthy();
+      return { ok: false, ...this.activeState(), error: restored ? 'Quote test failed' : 'Quote test and restore failed' };
+    }
+  }
+
+  async dispatch(request) {
+    if (this.closed) return { ok: false, ...this.activeState(), error: 'Agent closed' };
+    if (request?.op === 'logs') return { ok: true, entries: this.entries.map(entry => ({ ...entry })) };
+    if (request?.op === 'status') return this.readStatus();
+    if (request?.op === 'test') return this.testActive();
+    if (request?.op !== 'release') return { ok: false, ...this.activeState(), error: 'Unknown operation' };
+
+    if (Object.hasOwn(request, 'expectedActive')) {
+      const { ok, error, ...observed } = await this.readStatus();
+      if (!ok || !matchesReleaseIdentity(request.expectedActive, observed.active, observed.digest ?? null)) {
+        return { ok: false, ...observed, error: error ?? 'Active release changed' };
+      }
+    }
+
+    if (Object.hasOwn(request, 'expectedFailure')) {
+      const failure = this.lastQuoteFailure;
+      if (!failure || !matchesReleaseIdentity(request.expectedFailure, failure.revision, failure.digest)) {
+        return { ok: false, ...this.activeState(), error: 'Quote failure changed' };
+      }
+    }
+
+    let release;
+    try {
+      release = verifyRelease(request.packet, this.publicKey);
+    } catch (error) {
+      this.log(null, error.message || 'Verification failed');
+      return { ok: false, ...this.activeState(), error: 'Release failed' };
+    }
+    if (isQuoteApp(release.template)) {
+      release.digest = createHash('sha256').update(release.template).digest('hex');
+    }
+    try {
+      await this.activate(release);
+      this.previousHealthy = this.healthy;
+      this.healthy = release;
+      return { ok: true, ...this.activeState() };
+    } catch (error) {
+      this.logQuoteFailure(release, error, 'Release failed');
+      const restored = isAlive(this.child) || await this.restoreHealthy();
+      return { ok: false, ...this.activeState(), error: restored ? 'Release failed' : 'Release and restore failed' };
+    }
+  }
+
+  async close() {
+    this.closed = true;
+    await this.queue;
+    const child = this.child;
+    this.child = null;
+    if (!isAlive(child)) return;
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, TIMEOUT_MS);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+      child.kill();
+    });
+  }
+}
