@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareS · Did the patch actually run?</title>
+<meta name="description" content="A working fallback and a repaired kiosk show the same total. Run three tiny WebAssembly modules and find out which one is active.">
+<meta property="og:title" content="ShareS · Did the patch actually run?">
+<meta property="og:description" content="Try a broken kiosk update, keep a healthy version and replay the failure in your browser.">
+<meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
+<meta property="og:url" content="https://hajw1215-sketch.github.io/shares/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header><a class="brand" href="./"><img src="mark.svg" width="32" height="32" alt="">ShareS</a>
+<nav><a href="https://github.com/hajw1215-sketch/shares#try-it-on-one-computer">Node.js guide</a><a href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
+<main>
+<p class="eyebrow">Interactive lab &nbsp; / &nbsp; WebAssembly</p>
+<h1>Did the patch actually run?</h1>
+<p class="intro">A rejected update and a working repair can show the same total. Watch which version serves the receipt.</p>
+<noscript>Enable JavaScript to run the sample modules.</noscript>
+<section class="lab" aria-label="Try a kiosk update">
+<div class="machine">
+<div class="screen">
+<div class="line"><span>FIELD KIOSK</span><span class="led">● &nbsp;LOCAL</span></div>
+<div class="receipt">
+<div class="line"><b>ORDER 042</b><span>USD</span></div>
+<div class="line"><span id="items"></span><span id="gross"></span></div>
+<div class="line"><span>Discount</span><span id="discount"></span></div>
+<div class="line total"><b>Total</b><strong id="total"></strong></div>
+<div class="barcode"></div>
+</div>
+<div class="line revision"><span>ACTIVE</span><b id="active"></b></div>
+</div>
+</div>
+<div class="experiment">
+<label for="order">Test order</label>
+<select id="order">
+<option>2 × $7.50 · $2.50 discount</option>
+<option>2 × $1.20 · $3.50 discount</option>
+<option>3 × $1.99 · $0.50 discount</option>
+</select>
+<div id="result" aria-live="polite" aria-atomic="true">
+<h2 id="heading">Loading the modules…</h2>
+<p id="explain"></p>
+<dl><div><dt>Expected</dt><dd id="expected"></dd></div><div><dt>Candidate</dt><dd id="actual"></dd></div><div><dt>Live total</dt><dd id="live"></dd></div></dl>
+</div>
+<div class="actions"><button id="next" disabled>Apply repair</button><button id="reset" disabled>Reset</button></div>
+</div>
+</section>
+<details><summary>What runs in this browser?</summary>
+<p>Three bundled WebAssembly functions calculate prices in cents. Each run compares the candidate with an independent JavaScript calculation, keeps the last working version on failure, and calls the active function again. The eight characters on the kiosk identify the bundled payload by its SHA-256 prefix.</p>
+<p>The repaired example is prewritten. This page runs locally after loading and uses no model, keys or device connection. The <a href="https://github.com/hajw1215-sketch/shares#try-a-live-repair">Node.js trial</a> adds signing, paired processes and an optional workflow with Codex. Testing so far covers one physical laptop.</p></details>
+<footer><a href="https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l">Read the experiment ↗</a><a href="https://github.com/hajw1215-sketch/shares/issues/1">Share feedback ↗</a><a href="https://hajw1215-sketch.github.io/pii-guardrail-evals/">Try RedactDiff ↗</a></footer>
+</main>
+<script src="modules.js"></script>
+<script src="demo.js"></script>
+</body></html>

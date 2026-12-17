@@ -1,8 +1,14 @@
-# ShareS
+[![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/)
+
+**[Run the browser demo](https://hajw1215-sketch.github.io/shares/)** · [Node.js quickstart](#try-it-on-one-computer) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
 
 **Did the fix run, or did the kiosk just keep the old version?** Both can display `Total 12.50`. ShareS checks which signed WebAssembly module is active and replays the exact input that failed.
 
-This prototype splits the work between a developer process and a field agent. The developer runs the Codex CLI, compiles a proposed repair and signs the release. The agent runs a small pricing function and keeps the last healthy version if the candidate fails.
+In the browser, click **Apply repair** and watch **ACTIVE** change from `baseline` to `repaired`. Try the order with a discount larger than the purchase. The demo runs three bundled modules and a prewritten fix locally. It requires no account or installation.
+
+## How the Node.js prototype works
+
+The developer process runs the Codex CLI, compiles a proposed repair and signs the release. The field agent runs a small pricing function and keeps the last healthy version if the candidate fails.
 
 **Tested on one Windows laptop** with separate processes over loopback. The two-laptop instructions below are for testing. A run on two physical machines is still unverified.
 
@@ -20,6 +26,8 @@ compare revision, digest and live results   ←───  test → activate or k
 With Node.js 22+ and npm, run the [repair test](test/repair.test.mjs) from the checkout. It uses a fixed proposal in place of a model call. No AI account or second device is required.
 
 ```sh
+git clone https://github.com/hajw1215-sketch/shares.git
+cd shares
 npm ci --ignore-scripts
 node --test --test-name-pattern="one proposal uses only" test/repair.test.mjs
 ```
@@ -79,3 +87,11 @@ The developer folder keeps the diagnosis and generated WAT in a unique trial dir
 - The LAN listener checks the local subnet and mutual TLS. The repair client also pins the server certificate. A pair expires after 90 days. Generate a new pair after expiry or address changes. **Keep identities outside Git.** The explicit `--external` flag in place of `--lan` removes the subnet check. This increases exposure to trusted certificate holders. Keep the trial on a private network.
 - The kiosk accepts receipt templates and small, stateless `quote(i32, i32, i32) -> i32` modules. Inputs are nonnegative integer quantities and cents whose product fits a signed 32-bit integer. The worker rejects imports, memory and start functions. It has a two-second execution budget. The live tests include fixed cases, randomized cases and the latest failed input.
 - This prototype stores active state and up to 50 journal entries in memory. Restarting the agent clears them. General app installation, persistent rollback across reboots, fleet management and durable replay protection are outside this demo's scope.
+
+## What evidence would you want?
+
+[Tell us how you identified the active version](https://github.com/hajw1215-sketch/shares/issues/1). Please use invented examples only. Keep keys, addresses and real logs private.
+
+To change the browser examples, edit the WAT files in [examples](examples), run `node tools/build-browser.mjs`, then run `node --test test/browser.test.mjs`. Commit the generated `docs/modules.js` with your change.
+
+Testing text filters instead? [RedactDiff](https://github.com/hajw1215-sketch/pii-guardrail-evals) finds a newly missed ticket even when overall accuracy improves.

@@ -1,0 +1,45 @@
+*{box-sizing:border-box}
+:root{--ink:#211b35;--violet:#532ace;--rule:#dad7e4;--mono:Consolas,"Liberation Mono",monospace}
+body{margin:0;background:#f8f7fc;color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header,main{width:min(960px,92%);margin:auto}
+header,nav,.brand,.line,.actions,footer{display:flex;align-items:center;gap:20px;justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--rule)}
+a{color:var(--violet);font-weight:600;text-underline-offset:4px;text-decoration:none}
+a:hover{text-decoration:underline}
+nav,footer{font-size:15px}
+.brand{font-weight:750;letter-spacing:-1px;gap:9px;color:var(--ink);font-size:23px}
+.eyebrow{font:700 13px var(--mono);color:var(--violet);text-transform:uppercase;letter-spacing:1.5px;margin:40px 0 10px}
+h1,h2,p,dd{margin:0}
+h1{font-size:clamp(36px,5.1vw,61px);letter-spacing:-.052em;line-height:1.08}
+.intro{font-size:18px;max-width:710px;color:#5a536e;margin:14px 0 26px}
+.lab{display:grid;grid-template-columns:44% 56%;box-shadow:0 8px 26px #31275509;border:1px solid var(--rule);border-radius:20px;background:#fff;overflow:hidden}
+.machine{display:grid;place-items:center;padding:34px;background-color:#4e2bc2;background-image:radial-gradient(#7652e2 1.2px,transparent 1.4px);background-size:19px 19px}
+.screen{font:14px var(--mono);background:#211939;color:#f5f0ff;padding:22px;width:min(100%,326px);border:1px solid #3d2d69;border-radius:18px;box-shadow:0 6px #160f29,0 18px 25px #10073348}
+.led,.revision b{color:#d6ff91}
+.line{gap:5px;letter-spacing:.03em}
+.receipt{position:relative;background:#fffef3;color:var(--ink);padding:22px 20px 15px;margin:19px 0 26px;font-size:16px}
+.receipt:after{content:"";position:absolute;top:100%;left:0;right:0;height:8px;background:linear-gradient(-45deg,transparent 50%,#fffef3 50%) 0 0/14px 14px,linear-gradient(45deg,transparent 50%,#fffef3 50%) 0 0/14px 14px}
+.receipt .line:first-child{font-size:13px;border-bottom:1px dashed #8c8695;padding-bottom:13px;margin-bottom:17px}
+.receipt .line{margin-top:7px}
+.receipt .total{border-top:1px dashed #8c8695;margin-top:17px;padding-top:9px}
+strong{font-size:29px;letter-spacing:-1px}
+.barcode{height:21px;width:75%;background:repeating-linear-gradient(90deg,#211939 0 2px,transparent 2px 5px,#211939 5px 6px,transparent 6px 8px,#211939 8px 12px,transparent 12px 14px,#211939 14px 15px,transparent 15px 18px);margin:20px auto 0}
+.experiment{padding:34px 38px;align-self:center}
+label,dt{font-size:13px;font-weight:600;color:#594f6e}
+select,button{border-radius:9px;font:inherit;cursor:pointer}
+select{width:100%;color:var(--ink);background:#f8f7fc;padding:11px;border:1px solid #c8c2d7;margin:6px 0 22px}
+h2{font-size:28px;letter-spacing:-1px}
+#explain,details p{color:#554e66;margin-top:6px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0;padding:15px 0;border-block:1px solid var(--rule)}
+dd{font:700 23px var(--mono);margin-top:4px}
+.pass{color:#106345}.fail{color:#b42c23}
+.actions{gap:10px}
+button{border:1px solid var(--rule);background:white;color:var(--ink);font-weight:650;padding:12px 19px}
+#next{background:var(--violet);color:white;flex:1;border-color:transparent}
+button:hover{filter:brightness(.93)}
+details{margin:20px 0;padding:3px 0}
+summary{cursor:pointer;font-weight:600}
+footer{justify-content:flex-start;flex-wrap:wrap;padding:20px 0 40px;border-top:1px solid var(--rule)}
+@media(max-width:800px){.machine{padding:18px}.screen{padding:16px}.experiment{padding:24px}.revision{font-size:12px}}
+@media(max-width:680px){header{padding:14px 0}nav,footer{gap:12px;font-size:14px}.eyebrow{margin-top:24px}.lab{grid-template-columns:100%}.intro{font-size:16px;margin:10px 0 18px}.machine{padding:18px 12px 22px}.receipt{margin:12px 0 19px;padding:11px 16px}.receipt .line:first-child,.barcode{display:none}.receipt .total{margin-top:9px;padding-top:5px}.screen{width:min(100%,350px)}.experiment{padding:18px}select{margin-bottom:12px}h2{font-size:24px}dl{margin:14px 0}dd{font-size:20px}button{padding:11px 12px}.brand{font-size:20px}header{gap:5px}.line{font-size:14px}.revision{font-size:12px}}
+@media(max-width:355px){nav{font-size:12px}.brand{gap:4px}.experiment{padding:12px}select,button{font-size:14px}dd{font-size:17px}}
