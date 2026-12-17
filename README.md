@@ -92,6 +92,8 @@ The developer folder keeps the diagnosis and generated WAT in a unique trial dir
 
 [Tell us how you identified the active version](https://github.com/hajw1215-sketch/shares/issues/1). Please use invented examples only. Keep keys, addresses and real logs private.
 
+Want to contribute? [Help explain the capped discount on the receipt](https://github.com/hajw1215-sketch/shares/issues/2). You can try the task in a browser with synthetic orders and run its tests with Node.js.
+
 To change the browser examples, edit the WAT files in [examples](examples), run `node tools/build-browser.mjs`, then run `node --test test/browser.test.mjs`. Commit the generated `docs/modules.js` with your change.
 
 Testing text filters instead? [RedactDiff](https://github.com/hajw1215-sketch/pii-guardrail-evals) finds a newly missed ticket even when overall accuracy improves.

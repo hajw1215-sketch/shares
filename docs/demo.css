@@ -34,6 +34,10 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0;padding:15px 0
 dd{font:700 23px var(--mono);margin-top:4px}
 .pass{color:#106345}.fail{color:#b42c23}
 .actions{gap:10px}
+#proof{background:#f4f1ff;color:var(--ink);border-radius:10px;padding:14px;margin-top:16px;font-size:14px}
+#change{font:600 14px/1.65 var(--mono);color:#492696;margin:4px 0 10px;overflow-wrap:anywhere}
+.follow{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:7px}
+.experiment,.machine{min-width:0}
 button{border:1px solid var(--rule);background:white;color:var(--ink);font-weight:650;padding:12px 19px}
 #next{background:var(--violet);color:white;flex:1;border-color:transparent}
 button:hover{filter:brightness(.93)}

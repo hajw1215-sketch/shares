@@ -15,6 +15,7 @@ try {
     const expected = Math.max(0, qty * unit - off)
     const candidate = quotes[name](...args)
     const ok = candidate === expected
+    const previous = active
     if (ok) active = name
     const live = quotes[active](...args)
     if (live !== expected || (name === 'broken') === ok) throw Error('Unexpected sample result')
@@ -25,7 +26,11 @@ try {
     el('expected').textContent = money(expected)
     el('actual').textContent = money(candidate)
     el('actual').className = ok ? 'pass' : 'fail'
-    el('active').textContent = active + ' / ' + samples[active].digest.slice(0,8)
+    const identify = key => key + ' / ' + samples[key].digest.slice(0,8)
+    el('active').textContent = identify(active)
+    const verified = previous === 'baseline' && active === 'repaired' && ok
+    el('proof').hidden = !verified
+    el('change').textContent = verified ? identify(previous) + ' → ' + identify(active) : ''
     const copy = {
       baseline: ['Baseline running', 'The kiosk subtracts the discount and stops at zero. Try the update that adds the discount instead.', 'Try broken update', 'broken'],
       broken: ['Update rejected', 'The candidate added the discount. The baseline is still serving orders. Apply the repair and watch the active version.', 'Apply repair', 'repaired'],
