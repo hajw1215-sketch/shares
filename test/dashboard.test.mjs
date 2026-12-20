@@ -89,7 +89,15 @@ test('offline dashboard runs the bundled modules and never needs a host',async (
   assert.doesNotMatch(page,/<script src=|<link rel="stylesheet"/)
   const js = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n')
   const fleet = runInNewContext(js.replace(/startConsole\(\)\s*$/, 'browserFleet(samples)'),{atob})
-  const [first,,third] = fleet.read()
+  const [first,second,third] = fleet.read()
+  assert.equal(second.state,'unavailable')
+  assert.equal(second.price,undefined)
+  assert.throws(()=>fleet.act('02','resume','stale'))
+  fleet.act('02','resume',second.recovery.id)
+  assert.equal(fleet.read()[1].digest,second.recovery.digest)
+  assert.equal(fleet.read()[1].price,'12.50')
+  fleet.act('02','drill')
+  assert.notEqual(fleet.read()[1].recovery.id,second.recovery.id)
   assert.equal(first.price,'12.50')
   assert.equal(first.last.revision,'broken')
   assert.equal(third.state,'offline')
@@ -101,4 +109,36 @@ test('offline dashboard runs the bundled modules and never needs a host',async (
   assert.equal(fleet.read()[2].state,'online')
   fleet.act('01','toggle')
   assert.equal(fleet.read()[0].digest,undefined)
+})
+
+test('a read-only monitor strips the recovery ticket, and lost replies never retry',async () => {
+  let attempts = 0
+  const recovery = { id:'aaaa0000-0000-0000-0000-000000000000', revision:'kiosk', digest:'a'.repeat(64) }
+  const exchange = async ({op}) => {
+    if (op==='resume') { attempts++; throw Error('reply lost') }
+    return {ok:false,recovery}
+  }
+  const readOnly = monitor({id:'01',exchange})
+  await readOnly.poll()
+  assert.equal(readOnly.get().recovery,undefined)
+  assert.equal(await readOnly.resume(recovery.id),false)
+  const device = monitor({id:'01',allowRecovery:true,exchange})
+  await device.poll()
+  await assert.rejects(device.resume(recovery.id),/reply lost/)
+  await device.poll()
+  assert.equal(attempts,1)
+})
+
+test('an accepted recovery needs a matching fresh readback',async () => {
+  const id = 'aaaa0000-0000-0000-0000-000000000000'
+  let stopped = true
+  const d = monitor({id:'01',allowRecovery:true,exchange:async req=>{
+    if (req.op==='resume') {
+      stopped = false
+      return {ok:true,active:'demo',digest:'b'.repeat(64),rendered:'Total 12.50'}
+    }
+    return stopped ? {ok:false,recovery:{id,revision:'demo',digest:'b'.repeat(64)}} : read(req)
+  }})
+  await d.poll()
+  await assert.rejects(d.resume(id),/mismatch/)
 })

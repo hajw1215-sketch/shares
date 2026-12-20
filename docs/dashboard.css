@@ -68,6 +68,9 @@ h2{font-size:19px;letter-spacing:-.5px}
 summary{cursor:pointer;color:var(--purple);font-weight:600}
 code{display:block;padding:8px 0;word-break:break-all}
 #hint{font-size:14px;margin:14px 0 0}
+#recovery{padding:12px 14px;border-radius:10px;background:#fff3d8;color:#74410b;margin-top:12px}
+#recovery.done{background:#def8ed;color:#056349}
+#target{font:14px/1.5 var(--mono);margin-top:4px}
 .buttons{flex-wrap:wrap}
 .buttons button{margin-top:14px;flex:auto;min-height:42px}
 .primary{border-color:transparent;color:white;background:var(--purple)}

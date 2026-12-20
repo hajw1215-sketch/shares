@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createPrivateKey, createPublicKey, randomUUID, X509Certificate } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { parseEnv } from 'node:util';
 import test from 'node:test';
 import { createServer as reservePort } from 'node:net';
 import { callDevice, listenForDevice } from '../shared/network.mjs';
-import { observe, pairedSource } from '../developer/dashboard.mjs';
+import { observe, pairedSource, serve } from '../developer/dashboard.mjs';
 import { FieldAgent } from '../field/agent.mjs';
 import { DeveloperAgent } from '../developer/agent.mjs';
 import { compileWat } from '../developer/wat.mjs';
@@ -79,6 +79,7 @@ test('the dashboard follows a real paired agent over pinned mutual TLS', { skip 
   });
   await once(listener, 'listening');
   const source = await pairedSource(path);
+  assert.equal((await source.exchange({op:'drillReady'})).ready,false);
   assert.equal((await observe(source.exchange)).state, 'idle');
   const writer = new DeveloperAgent(r => callDevice(r, developer),
     createPrivateKey(readFileSync(developer.SHARES_RELEASE_SIGN_FILE)));
@@ -170,3 +171,76 @@ test('the client sends data only after CA, address and optional pin checks', { s
   assert.deepEqual(await callDevice({ status: true }, env), { ok: true });
   assert.equal(listener.messages(), 2);
 });
+
+test('packaged field process, paired drill and remote dashboard recover one incident over mTLS',
+  { skip, timeout: 50000 }, async t => {
+    const host = Object.values(networkInterfaces()).flat().find(i => i?.internal && i.family === 'IPv4').address;
+    const sock = reservePort();
+    sock.listen(0, host);
+    await once(sock, 'listening');
+    const port = sock.address().port;
+    await new Promise(done => sock.close(done));
+    // Windows keeps the field working directory open until the child exits.
+    // Register cleanup before pairedFixture registers directory removal.
+    let app, child, closed;
+    t.after(async () => {
+      if (app) await app.close();
+      child?.kill();
+      await closed;
+    });
+    const { path } = pairedFixture(t, host, port);
+    const env = process.env.SystemRoot ? { SystemRoot:process.env.SystemRoot } : {};
+    child = spawn(process.execPath, ['--env-file=field.env','app/field/main.mjs','--lan','--drill'],
+      { cwd:join(path, 'field'), env, windowsHide:true, stdio:['pipe','ignore','pipe'] });
+    closed = once(child, 'close');
+    let output = '';
+    child.stderr.on('data', chunk => { output += chunk; });
+    const waitFor = async check => {
+      for (let i=0; i<100; i++) {
+        if (await check()) return;
+        await new Promise(resolve => setTimeout(resolve, 80));
+      }
+      assert.fail('Timed out waiting for the paired test process');
+    };
+    await waitFor(() => output.includes('Kiosk listener ready.'));
+    const source = await pairedSource(path, true);
+    const entry = fileURLToPath(new URL('../developer/trial.mjs', import.meta.url));
+    const run = spawnSync(process.execPath, [entry, '--pair', path, '--drill'], {
+      encoding:'utf8', timeout:25000, windowsHide:true, env:{...process.env,SHARES_CODEX_BIN:'must-not-run'}
+    });
+    assert.equal(run.status,0,run.stderr);
+    const report = JSON.parse(run.stdout);
+    assert.equal(report.mode,'paired-test-device');
+    assert.equal(report.sourceOrigin,'bundled-wat');
+    assert.equal(report.rejected.actual,1750);
+    assert.equal(report.verified.corrected.actual,1250);
+    app = await serve([source]);
+    const headers = {'X-ShareS':'dashboard'};
+    const read = async () => (await (await fetch(app.url+'/state',{headers})).json())[0];
+    await waitFor(async () => (await read()).state === 'online');
+    const before = await read();
+    assert.equal((await source.exchange({op:'drillReady'})).ready,false);
+    assert.equal(before.digest,report.verified.digest);
+    assert.equal((await fetch(app.url+'/drill',{method:'POST',headers:{...headers,origin:app.url}})).status,404);
+    child.stdin.write('drill\n');
+    await waitFor(async () => (await read()).state === 'unavailable');
+    const incident = await read();
+    assert.equal(incident.active,undefined);
+    assert.equal(incident.recovery.digest,before.digest);
+    const resume = (id, device=source.id) => fetch(app.url+'/resume',{method:'POST',headers:{
+      ...headers,origin:app.url,'X-Device':device,'X-Incident':id
+    }});
+    assert.equal((await resume(randomUUID())).status,409);
+    assert.equal((await resume(incident.recovery.id,'wrong-device')).status,409);
+    assert.equal((await resume(incident.recovery.id)).status,204);
+    assert.equal((await resume(incident.recovery.id)).status,409);
+    const after = await read();
+    assert.equal(after.state,'online');
+    assert.equal(after.active,before.active);
+    assert.equal(after.digest,before.digest);
+    assert.equal(after.price,'12.50');
+    assert.equal(after.last.kind,'stopped');
+    const checks = await source.exchange({op:'test'});
+    assert.equal(checks.ok,true);
+    assert.ok(checks.checks.every(c => c.actual === c.expected));
+  });

@@ -301,3 +301,45 @@ test('a queued correction cannot use an older failure on the same live baseline'
 
   assert.equal((await repair(failureB)).active, fixed.revision);
 });
+
+test('only the current stopped worker can be recovered, with a verified local payload', async t => {
+  const agent = new FieldAgent(publicKey,{allowRecovery:true});
+  t.after(()=>agent.close());
+  const signed = packet('v1',quoteModule(CLAMPED));
+  const request = {op:'release',packet:signed};
+  const resume = incident => agent.handle({op:'resume',incident});
+  const stop = async () => {
+    const exited = new Promise(resolve => agent.child.once('exit',resolve));
+    agent.child.kill();
+    await exited;
+    return (await agent.handle({op:'status'})).recovery;
+  };
+  const live = await agent.handle(request);
+  assert.equal((await resume('missing')).ok,false);
+  const first = await stop();
+  assert.deepEqual((await agent.handle({op:'status'})).recovery,first);
+  assert.equal((await agent.handle({op:'resume',incident:first.id,packet:signed})).ok,false);
+  const attempts = await Promise.all([resume(first.id),resume(first.id)]);
+  assert.deepEqual(attempts[0],live);
+  assert.equal(attempts[1].ok,false);
+  const second = await stop();
+  assert.notEqual(first.id,second.id);
+  assert.equal((await resume(first.id)).ok,false);
+  await agent.handle({op:'release', packet:packet('v2',quoteModule(CLAMPED))});
+  assert.equal((await resume(second.id)).ok,false);
+  const third = await stop();
+  agent.packets.set(agent.healthy,{...signed,signature:'invalid'});
+  assert.equal((await resume(third.id)).ok,false);
+  assert.equal((await agent.handle({op:'status'})).active,null);
+});
+
+test('field recovery is off by default even for a stopped quote worker', async t => {
+  const agent = new FieldAgent(publicKey);
+  t.after(()=>agent.close());
+  await agent.handle({op:'release',packet:packet('sample',quoteModule(CLAMPED))});
+  const exit = new Promise(resolve=>agent.child.once('exit',resolve));
+  agent.child.kill();
+  await exit;
+  assert.equal((await agent.handle({op:'status'})).recovery,undefined);
+  assert.equal((await agent.handle({op:'resume',incident:'missing'})).ok,false);
+});

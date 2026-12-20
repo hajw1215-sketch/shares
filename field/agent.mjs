@@ -1,6 +1,6 @@
 // Verify signed releases and keep a healthy kiosk live while testing candidates.
 import { fork } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { isQuoteApp } from '../shared/app.mjs';
 import { verifyRelease } from '../shared/protocol.mjs';
@@ -39,7 +39,11 @@ function matchesReleaseIdentity(requested, revision, digest) {
 }
 
 export class FieldAgent {
-  constructor(publicKey) {
+  constructor(publicKey, { allowRecovery = false, drill = false } = {}) {
+    this.allowRecovery = allowRecovery;
+    this.drill = drill;
+    this.incident = null;
+    this.packets = new WeakMap();
     this.publicKey = publicKey;
     this.healthy = null;
     this.previousHealthy = null;
@@ -90,6 +94,7 @@ export class FieldAgent {
       const response = await this.exchange({ op: 'render', ...release, replay: this.lastQuoteFailure?.input }, candidate);
       const previous = this.child;
       this.child = candidate;
+      this.incident = null;
       this.rendered = response.rendered;
       if (isAlive(previous)) previous.kill();
     } catch (error) {
@@ -157,7 +162,41 @@ export class FieldAgent {
       const { id, ...state } = await this.exchange({ op: 'status' });
       return state;
     } catch {
-      return { ok: false, active: null, rendered: null, error: 'Kiosk unavailable' };
+      const response = { ok: false, active: null, rendered: null, error: 'Kiosk unavailable' };
+      if (!isAlive(this.child) && this.healthy?.digest && this.allowRecovery) {
+        if (!this.incident) {
+          const { revision, digest } = this.healthy;
+          this.incident = { id: randomUUID(), revision, digest };
+          this.log(revision, 'Worker stopped', digest);
+        }
+        response.recovery = { ...this.incident };
+      }
+      return response;
+    }
+  }
+
+  // A recovery can only re-open the previously verified in-memory quote module.
+  // Consume this incident before launching. A later failure needs a fresh observation.
+  async resume(request) {
+    const incident = this.incident;
+    if (!this.allowRecovery || !incident || isAlive(this.child) || !this.healthy?.digest
+        || request.incident !== incident.id || Object.keys(request).length !== 2
+        || this.healthy.revision !== incident.revision || this.healthy.digest !== incident.digest) {
+      return { ok: false, error: 'Recovery unavailable or incident changed' };
+    }
+    this.incident = null;
+    try {
+      const packet = this.packets.get(this.healthy);
+      const release = verifyRelease(packet, this.publicKey);
+      if (packet.digest !== incident.digest || release.revision !== incident.revision) throw Error();
+      await this.activate({ ...release, digest: packet.digest });
+      const state = await this.readStatus();
+      if (!state.ok || state.active !== incident.revision || state.digest !== incident.digest
+          || state.rendered !== 'Total 12.50') throw Error();
+      return state;
+    } catch {
+      this.log(incident.revision, 'Recovery not confirmed', incident.digest);
+      return { ok: false, error: 'Recovery not confirmed' };
     }
   }
 
@@ -200,9 +239,13 @@ export class FieldAgent {
 
   async dispatch(request) {
     if (this.closed) return { ok: false, ...this.activeState(), error: 'Agent closed' };
+    if (request?.op === 'drillReady') {
+      return { ok: true, ready: this.drill && this.allowRecovery && !this.healthy && !this.child };
+    }
     if (request?.op === 'logs') return { ok: true, entries: this.entries.map(entry => ({ ...entry })) };
     if (request?.op === 'status') return this.readStatus();
     if (request?.op === 'test') return this.testActive();
+    if (request?.op === 'resume') return this.resume(request);
     if (request?.op !== 'release') return { ok: false, ...this.activeState(), error: 'Unknown operation' };
 
     if (Object.hasOwn(request, 'expectedActive')) {
@@ -228,6 +271,7 @@ export class FieldAgent {
     }
     if (isQuoteApp(release.template)) {
       release.digest = createHash('sha256').update(release.template).digest('hex');
+      if (this.allowRecovery) this.packets.set(release, Object.freeze({ ...request.packet }));
     }
     try {
       await this.activate(release);

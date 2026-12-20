@@ -8,9 +8,11 @@ import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { compileWat, readSmallText } from './wat.mjs';
+import { callDevice } from '../shared/network.mjs';
 
 const checkout = fileURLToPath(new URL('../', import.meta.url));
 const USAGE = [
+  'Empty paired test device with a bundled repair: node developer/trial.mjs --pair <pair-root> --drill',
   'Local sample without a model: node developer/trial.mjs --local --sample',
   'Codex on an empty test device: node developer/trial.mjs --ai (--local | --pair <pair-root>)',
 ].join('\n');
@@ -176,6 +178,11 @@ async function localPair(processes, pair) {
 
 function parseCommand(args) {
   if (args.length === 1 && args[0] === '--help') return null;
+  if (args.includes('--drill')) {
+    if (args.length !== 3 || args[0] !== '--pair' || !args[1] || args[1].startsWith('--')
+        || args[2] !== '--drill') throw new Error(USAGE);
+    return { pair: args[1], sample: true, drill: true };
+  }
   if (args.includes('--sample')) {
     if (args.length !== 2 || !args.includes('--local')) throw new Error(USAGE);
     return { local: true, sample: true };
@@ -194,12 +201,12 @@ function matchedFailure(test, diagnosis) {
     && check.actual === check.expected);
 }
 
-export function summarizeTrial({ local, sample = false, artifacts, seed, diagnosed, fixed, verified, compiled }) {
+export function summarizeTrial({ local, sample = false, drill = false, artifacts, seed, diagnosed, fixed, verified, compiled }) {
   const { diagnosis } = diagnosed;
   const corrected = matchedFailure(verified.test, diagnosis);
   if (diagnosed.recovered.status.active !== seed.revision
       || diagnosed.recovered.status.digest !== seed.releaseDigest
-      || (sample && !local) || fixed.sourceOrigin !== (sample ? 'bundled-wat' : 'codex-cli')
+      || (drill ? local || !sample : sample && !local) || fixed.sourceOrigin !== (sample ? 'bundled-wat' : 'codex-cli')
       || compiled.sourceSha256 !== fixed.sourceSha256
       || fixed.revision === seed.revision || fixed.revision === diagnosed.failed
       || (sample && compiled.digest === seed.releaseDigest)
@@ -236,6 +243,11 @@ async function trial(options) {
       if (pair === resolve(checkout) || within(checkout, pair)) throw new Error('The pair must be outside the checkout.');
     }
     const { directory, env: identity } = await pairedEnvironment(pair, 'developer');
+    if (options.drill) {
+      stage = 'drill';
+      const ready = await callDevice({ op: 'drillReady' }, identity);
+      if (ready?.ok !== true || ready.ready !== true) throw Error();
+    }
     const work = await mkdtemp(join(directory, 'trial-'));
     const receipt = join(work, 'diagnosis.json');
     const wat = options.sample ? join(checkout, 'examples', 'kiosk.repaired.wat') : join(work, 'fixed.wat');
@@ -256,12 +268,13 @@ async function trial(options) {
       : await repair('auto', receipt, revisions[2], wat);
     const verified = await repair('verify', revisions[2], wat);
     return summarizeTrial({
-      local: options.local, sample: options.sample, artifacts, seed, diagnosed, fixed, verified,
+      local: options.local, sample: options.sample, drill: options.drill, artifacts, seed, diagnosed, fixed, verified,
       compiled: await compileWat(await readSmallText(wat)),
     });
   } catch {
     const guidance = {
       setup: 'Check the paired directory or the local Python/cryptography and loopback listener.',
+      drill: 'Check the pairing and start an empty v0.4.0 field agent with --lan --drill.',
       seed: 'Confirm the paired test device is empty and reachable.',
       diagnose: 'Inspect device status and use recover if a receipt was created.',
       apply: 'Check the bundled repair and the failed pricing case.',

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { summarizeTrial } from '../developer/trial.mjs';
 
-test('the trial requires one source and one target, and never sends the sample to a paired device', () => {
+test('the trial requires explicit paired drill opt-in and rejects mixed target modes', () => {
   const entry = fileURLToPath(new URL('../developer/trial.mjs', import.meta.url));
   const run = (...args) => spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8' });
   const blocked = run('--local');
@@ -14,7 +14,8 @@ test('the trial requires one source and one target, and never sends the sample t
   assert.match(blocked.stderr, /Add --ai/);
   assert.equal(run('--help').status, 0);
   for (const args of [['--local', '--sample', '--ai'], ['--sample', '--pair', 'other'],
-    ['--sample'], ['--sample', '--sample'], ['--local', '--local', '--sample']]) {
+    ['--drill'], ['--local', '--drill'], ['--pair', 'other', '--drill', '--ai'],
+    ['--pair', 'other', '--drill', '--sample'], ['--sample'], ['--sample', '--sample'], ['--local', '--local', '--sample']]) {
     assert.equal(run(...args).status, 1);
   }
   assert.equal(run('--ai', '--local', '--pair', 'other').status, 1);
@@ -36,6 +37,8 @@ test('the trial requires the exact failed input on both reads and matches the lo
   const bundled = { ...trial, sample: true, fixed: { ...trial.fixed, sourceOrigin: 'bundled-wat' } };
   assert.equal(summarizeTrial(bundled).sourceOrigin, 'bundled-wat');
   assert.throws(() => summarizeTrial({ ...bundled, local: false }), /match/);
+  assert.throws(() => summarizeTrial({ ...bundled, drill:true }), /match/);
+  assert.equal(summarizeTrial({ ...bundled, local:false, drill:true }).mode,'paired-test-device');
   assert.throws(() => summarizeTrial({ ...bundled, sample: false }), /match/);
   assert.throws(() => summarizeTrial({ ...trial, sample: true }), /match/);
   const stale = { ...bundled, seed: { ...trial.seed, releaseDigest: 'fixed-digest' },

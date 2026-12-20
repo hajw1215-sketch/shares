@@ -1,8 +1,56 @@
 [![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/)
 
-**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.3.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.3.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.4.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.4.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
 
-ShareS lets you monitor a kiosk, reject a broken WebAssembly release and check which build actually serves orders.
+**The kiosk stopped answering. Can its field agent still respond?** ShareS distinguishes a stopped pricing worker from an unreachable agent. If the agent is reachable, an operator can restore the last signed WebAssembly build and check the live result.
+
+[Try Kiosk 02](https://hajw1215-sketch.github.io/shares/) · [Two-PC guide](#two-pc-recovery) · [한국어 실습 가이드](TWO-PC.ko.md)
+
+In the browser, choose **Restore worker**. The receipt returns to $12.50 on the same build. Compare **Kiosk 03** while disconnected. No restore action is offered without an agent response. The public site simulates the devices in your browser.
+
+**Test scope.** The packaged field process, mutual TLS connection, signed drill, dashboard and live readback have been exercised on one Windows host over loopback. Testing across two physical PCs is still outstanding.
+
+## Two-PC recovery
+
+Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v0.4.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.4.0/ShareS-0.4.0.zip). Older field packages lack the recovery operation.
+
+**1. Developer PC** — In PowerShell at the project root, supply the field PC's address and create a new pair outside the checkout.
+
+```powershell
+npm.cmd ci --ignore-scripts
+python -m pip install -r tools/requirements.txt
+$pair = Join-Path $HOME "shares-pair-040"
+$fieldIP = Read-Host "Private IPv4 address of field PC"
+python tools/pair.py --address $fieldIP --out $pair
+```
+
+Transfer only the generated **field** directory to a private folder on the field PC through a trusted channel. Keep the developer directory private. The default TCP port is 8443.
+
+**2. Field PC** — In the copied field directory, start an empty test agent. Leave this terminal open.
+
+```sh
+node --env-file=field.env app/field/main.mjs --lan --drill
+```
+
+**3. Developer PC** — Wait for `Kiosk listener ready.`. In the original PowerShell window, run the signed trial on the empty agent. This uses a prewritten sample and makes no AI request. It sends a baseline, a faulty update and a repair. Skip the trial if a signed kiosk module is already running.
+
+```powershell
+npm.cmd run trial -- --pair "$pair" --drill
+npm.cmd run dashboard -- --recover-pair "$pair"
+```
+
+Open the printed loopback URL on the developer PC. Note the active revision and full digest. Keep the dashboard on this trusted PC.
+
+**4. Trigger and verify** — Type `drill` in the field terminal and press Enter. This stops only the test kiosk worker. On the developer PC, wait for **Worker down**, review the target and confirm **Restore worker**. Check for **Recovered · same build verified**. The revision and full digest must match the pre-fault values and the reference order must return $12.50. Stop both processes with Ctrl+C.
+
+| Situation | Behavior |
+| --- | --- |
+| Worker stopped | The field agent rechecks the cached signature, starts a fresh worker and reruns the pricing checks. The dashboard reads the live revision, full digest and reference total again. |
+| Agent unreachable | Live values disappear. Check the connection, power and agent locally first. No restart is queued. |
+| Agent restarted | In-memory state is gone. A new signed deployment is needed. |
+| Request lost or stale | Refresh status before acting. A recovery request is bound to one incident on one device. The dashboard never retries a write automatically. |
+
+Use `--lan --allow-recovery` instead of `--lan --drill` for recovery without the local fault exercise. The default `--lan` and `start-field.cmd` keep recovery disabled. On the developer side, `--pair` remains read-only in the dashboard. Use `--recover-pair` only for the devices you intend to restore. A recovery never accepts a new payload or a command to stop the remote worker.
 
 ## Monitor a device
 
@@ -11,8 +59,8 @@ ShareS lets you monitor a kiosk, reject a broken WebAssembly release and check w
 | Mode | Data and controls |
 | --- | --- |
 | Browser demo | Three simulated devices use bundled WebAssembly. Repair, replay and disconnect affect only this tab. No device credentials or network access to an agent. |
-| Local sandbox | A real field agent runs an isolated kiosk worker on your computer. The sandbox signs prewritten releases with an ephemeral key. |
-| Paired monitoring | Poll up to 12 configured agents over pinned mutual TLS. Read-only status and journal access. No deployment, testing or restart buttons. |
+| Local sandbox | A real field agent runs an isolated kiosk worker on your computer. The sandbox signs prewritten releases with an ephemeral key. Choose **Simulate crash**, then **Restore worker**. |
+| Paired monitoring | Poll up to 12 configured agents over pinned mutual TLS. Read-only by default. Enable recovery per device on both ends to restore a stopped worker. |
 
 ### Start the local dashboard
 
@@ -38,8 +86,8 @@ npm run dashboard -- --pair "/path/to/pair-a" --pair "/path/to/pair-b"
 - The dashboard labels devices with the first eight characters of their TLS certificate fingerprint. The **active build** uses the separate module digest. Authentication uses the full certificate pin. The monitor reads the TLS identity without loading the release signing key.
 - Each device is sampled every two seconds, with at most one read cycle in flight per device. The browser refreshes every two seconds. Network errors hide the current build and price. A reading older than ten seconds is marked offline. **Idle** means the agent has no release. **Worker down** means the agent responded but the worker could not report its state.
 - The connection strip shows the last 30 reads for the selected device. Empty slots have no observations. Green means the agent responded, even if its worker stopped. Stripes indicate a missing response.
-- The issue count covers up to 50 retained journal entries per reachable agent. History may include rejected candidates even after a repair. The feed records the last 30 changes observed in this tab, using local observation times. Short transitions between samples can be missed. The dashboard never sends raw logs or device credentials to the browser.
-- For an offline walkthrough, download [ShareS-0.3.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.3.0/ShareS-0.3.0.html) or run `node tools/offline.mjs ShareS-0.3.0.html`. External links require connectivity.
+- Agents retain up to 50 journal entries. The dashboard shows the latest issue category. History may include rejected candidates even after a repair. The feed records the last 30 changes observed in this tab, using local observation times. Short transitions between samples can be missed. The dashboard never sends raw logs or device credentials to the browser.
+- For an offline walkthrough, download [ShareS-0.4.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.4.0/ShareS-0.4.0.html) or run `node tools/offline.mjs ShareS-0.4.0.html`. External links require connectivity.
 
 ## Try the order lab
 
@@ -51,13 +99,11 @@ Choose **No discount** in the [order lab](https://hajw1215-sketch.github.io/shar
 2. Click **Apply repair**. Four checks pass and the active build changes from `ab860b22` to `1f6b2428`. The receipt still says **$15.00**.
 3. Run the signed trial below to verify the same payloads with a separate field process. The browser alone runs bundled WebAssembly locally, without a device, signing keys or model access.
 
-For an offline demo, open [ShareS-lab-0.3.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.3.0/ShareS-lab-0.3.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.3.0.html lab` with a new output filename.
+For an offline demo, open [ShareS-lab-0.4.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.4.0/ShareS-lab-0.4.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.4.0.html lab` with a new output filename.
 
 ## How the Node.js prototype works
 
 The developer process runs the Codex CLI, compiles a proposed repair and signs the release. The field agent runs a small pricing function and keeps the last healthy version if the candidate fails.
-
-**Tested on one Windows laptop** with separate processes over loopback. The two-laptop instructions below are for testing. A run on two physical machines is still unverified.
 
 ```text
 Developer process                                 Field agent
@@ -132,6 +178,8 @@ Read the [trial summary](developer/trial.mjs) in three steps.
 The [verification code](developer/repair.mjs) reads the active revision and digest before and after testing. The [trial tests](test/repair-trial.test.mjs) also cover a mismatched digest and a missing replay.
 
 ## Use a second laptop
+
+For the no-model recovery exercise follow [Two-PC recovery](#two-pc-recovery). The following optional workflow requests one Codex turn on an empty device.
 
 Use an empty test agent on the same private IPv4 subnet. In PowerShell on the developer PC, substitute the laptop's current address. Choose a new folder outside the checkout.
 
