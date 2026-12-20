@@ -17,7 +17,7 @@ export async function standalone(view = 'dashboard') {
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
     .replace(/<link rel="stylesheet" href="(?:dashboard|demo)\.css[^"]*">/, () => '<style>' + css + '</style>')
   if (!lab) page = page.replace('<script type="module" src="dashboard.js','<script src="dashboard.js')
-  for (const name of (lab ? ['modules', scriptName] : ['modules', 'diagnosis', scriptName])) {
+  for (const name of (lab ? ['modules', scriptName] : ['modules', 'access', 'diagnosis', scriptName])) {
     let js = await asset(name + '.js')
     if (name === 'dashboard') {
       const shared = (await asset('fleet.js')).replace(/^export function /gm,'function ')

@@ -185,3 +185,43 @@ li span{grid-column:1/-1}
 .intro a{font-size:14px}
 #incidents{scroll-margin-top:16px}
 @media(min-width:871px){.grid{align-items:stretch}.detail{display:flex;flex-direction:column}.detail .buttons{margin-top:auto;padding-top:14px}}
+
+.accessbar,.identityLine,.userline{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.accessbar{justify-content:space-between;margin:18px 0 12px;color:var(--dim);font-size:14px}
+.accessbar+.panel{margin-top:16px}
+.title{margin-top:18px}
+#login{max-width:440px;margin:7vh auto;padding:30px}
+#login h1{font-size:28px}
+#loginTip,#members p,.fine,#routes p{font-size:14px;line-height:1.55;color:var(--dim);margin-top:10px}
+#login label{display:block;font-size:14px;font-weight:600;margin:18px 0}
+#login input{width:100%;font:inherit;border:1px solid #c8c3d8;border-radius:9px;margin-top:6px;padding:12px}
+#enter{width:100%;min-height:46px}
+#loginError,#members #userError{color:#aa2c3b;font-size:14px;margin-top:10px}
+.userline{margin:12px 0;padding:10px 0;border-bottom:1px solid var(--rule)}
+.userline b{flex:1;min-width:100px}
+#members select:disabled{opacity:.7;cursor:default}
+#members .filters input{min-width:150px}
+#reports{scroll-margin-top:16px}
+#reports>.row{flex-wrap:wrap}
+#summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:18px 0}
+#summary>div{background:#f6f5fb;border-radius:12px;padding:14px;font-size:13px;color:var(--dim)}
+#summary strong{display:block;margin-top:5px;font-size:24px;font-variant-numeric:tabular-nums;color:var(--ink)}
+#summary>div:nth-child(4){background:#eee9ff}
+#summary>div:nth-child(4) strong{color:var(--purple)}
+.barrow{display:grid;grid-template-columns:minmax(100px,1fr) 2fr minmax(220px,1fr);align-items:center;gap:14px;padding:8px 0;font-size:14px}
+.barrow span{text-align:right;color:var(--dim)}
+.barrow meter{width:100%;height:17px}
+meter::-webkit-meter-optimum-value{background:#6a43d2}
+#timeline .badge{white-space:normal}
+#routes p{font-family:var(--mono);font-size:13px}
+@media(max-width:870px){
+#summary{grid-template-columns:repeat(3,1fr)}
+.barrow{grid-template-columns:1fr 1fr;gap:4px}
+.barrow span{grid-column:1/-1;text-align:left;font-size:13px}
+}
+@media(max-width:500px){
+#summary{grid-template-columns:repeat(2,1fr)}
+#summary>div{padding:10px}
+#summary strong{font-size:21px}
+#login{padding:20px}
+}

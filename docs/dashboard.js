@@ -1,4 +1,4 @@
-import { incidentBook, track, recommend } from './fleet.js?v=060'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=070'
 'use strict'
 // The static site never contacts an agent. Only the localhost server sets a different mode.
 function browserFleet(builds, now = () => performance.now()) {
@@ -128,12 +128,14 @@ function startConsole() {
     if (cls) item.className = cls
     return item
   }
+  const access = consoleAccess($,t,demo,begin,paint)
   function words() {
     document.documentElement.lang = ko ? 'ko' : 'en'
     for (const node of document.querySelectorAll('[data-ko]')) {
       node.dataset.en ??= node.textContent
       node.textContent = ko ? node.dataset.ko : node.dataset.en
     }
+    access.words()
     $('lang').textContent = ko ? 'English' : '한국어'
     for (const [id,en,kr] of [['site','Site','지점'],['which','Device history','이력 조회 기기'],['what','Event type','이벤트 유형'],['search','Search devices','기기 검색']])
       $(id).setAttribute('aria-label',t(en,kr))
@@ -217,7 +219,7 @@ function startConsole() {
     $('auto').onclick = () => refresh('auto',d.id)
     let prediction
     try { prediction = diagnose(d) } catch { prediction = 'unknown' }
-    const { plan, check, recent } = recommend(d,prediction,d.events ?? [],Date.now())
+    const { plan, check, recent } = recommend(access.readOnly() ? {...d,recovery:null} : d,prediction,d.events ?? [],Date.now())
     $('plan').hidden = d.state === 'waiting'
     $('frequency').textContent = t('1 h · '+recent+' stops','최근 1시간 · 중단 '+recent+'건')
     $('step').textContent = ({
@@ -284,6 +286,7 @@ function startConsole() {
       : t('Dashboard connection lost. Retrying automatically.','대시보드 연결이 끊겼습니다. 자동으로 다시 연결합니다.')
     $('refresh').disabled = busy
     renderIncidents()
+    renderReport()
     const filter = $('filter').value
     const query = $('search').value.trim().toLowerCase()
     const shown = devices.filter(d => ($('site').value === '' || d.site === $('site').value)
@@ -371,6 +374,11 @@ function startConsole() {
       $('toggle').hidden = !demo
       $('toggle').textContent = offline ? t('Reconnect','다시 연결') : t('Disconnect','연결 끊기')
       $('toggle').onclick = () => refresh('toggle',d.id)
+      if (access.readOnly()) {
+        for (const id of ['auto','action','resume','drill','toggle']) $(id).hidden = true
+        $('hint').hidden = false
+        $('hint').textContent = t('Viewer access · monitoring and reports only.','조회자 권한 · 상태 확인과 리포트 조회만 가능합니다.')
+      }
       $('auto').disabled = $('resume').disabled = $('drill').disabled = $('toggle').disabled = $('action').disabled = pending.has(d.id) || error === 'connection'
     }
     $('events').replaceChildren(...events.map(item => {
@@ -406,10 +414,11 @@ function startConsole() {
       (filter === 'all' || (filter === 'alerts' ? e.delivery !== 'off'
         : filter === 'failed' ? ['failed','unknown'].includes(e.delivery) : e.kind === filter)))
     const failed = demo ? !disk : devices.some(d=>d.storage==='error')
-    const active = devices.some(d=>d.alerts)
+    const channels = [...new Set(devices.flatMap(d=>d.channels ?? []))]
+    const channel = key=>({telegram:'Telegram',discord:'Discord',webhook:'Webhook'})[key]
     $('storage').textContent = (failed ? t('History unavailable · memory only','저장 불가 · 메모리에만 보관')
       : demo ? t('Browser history','브라우저에 저장') : devices.some(d=>d.storage==='disk') ? t('Saved on developer PC','개발자 PC에 저장') : t('Session only','세션에만 저장'))
-      + ' · ' + (demo ? t('Simulated alerts','모의 알림') : active ? t('Webhook on','웹훅 켜짐') : t('Webhook off','웹훅 꺼짐'))
+      + ' · ' + (demo ? t('Simulated alerts','모의 알림') : channels.length ? channels.map(channel).join(' + ') : t('Alerts off','알림 꺼짐'))
     $('download').disabled = !visibleEvents.length
     const kind = e=>({
       link:t('Agent connection','에이전트 연결 장애'),worker:t('Worker outage','워커 중단'),
@@ -423,6 +432,10 @@ function startConsole() {
     const delivery = e=>({off:t('Log only','기록만'),preview:t('Preview','미리보기'),
       sent:t('Delivered','전송 성공'),failed:t('Failed','전송 실패'),queued:t('Queued','대기 중'),unknown:t('Unconfirmed','전송 미확인')})[e.delivery]
     const last = visibleEvents.find(e=>e.delivery !== 'off')
+    $('routes').hidden = !last
+    $('routeLabel').textContent = demo ? t('Telegram & Discord preview · no messages sent','Telegram · Discord 미리보기 · 실제 전송 없음') : t('Latest delivery by channel','최근 알림의 채널별 결과')
+    $('routeText').textContent = !last ? '' : demo ? formatAlert(last) :
+      Object.entries(last.channels ?? {}).map(([key,value])=>channel(key)+' · '+delivery({delivery:value})).join(' / ') || delivery(last)
     $('inbox').hidden = !!visibleEvents.length && !last
     $('inbox').className = ['failed','unknown'].includes(last?.delivery) ? 'problem' : ''
     $('inbox').textContent = last
@@ -445,22 +458,54 @@ function startConsole() {
         paint()
         $('detail').scrollIntoView({block:'center'})
       }
-      row.append(time,jump,element('span',eventText(e),e.change),element('span',delivery(e),'badge '+e.delivery))
+      row.append(time,jump,element('span',eventText(e),e.change),element('span',e.channels ? Object.entries(e.channels).map(([key,value])=>channel(key)+(value==='sent'?' ✓':' ×')).join(' · ') : delivery(e),'badge '+e.delivery))
       return row
     }))
   }
-  $('download').onclick = () => {
-    const file = new Blob([JSON.stringify(visibleEvents,null,2)],{type:'application/json'})
+  function download(data,type,name) {
     const link = element('a','')
-    link.href = URL.createObjectURL(file)
-    link.download = 'shares-incidents.json'
+    link.href = URL.createObjectURL(new Blob([data],{type}))
+    link.download = name
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  $('download').onclick = () => download(JSON.stringify(visibleEvents,null,2),'application/json','shares-incidents.json')
+  const metrics = () => report(devices,Number($('window').value),Date.now())
+  $('csv').onclick = () => download(reportCsv(metrics()),'text/csv','shares-report.csv')
+  $('window').onchange = renderReport
+  function renderReport() {
+    const {totals,rows} = metrics()
+    const seconds = ms => ms === null ? '—' : (ms/1000).toFixed(1)+t(' s','초')
+    const signature = JSON.stringify([ko,rows])
+    if ($('summary').dataset.signature === signature) return
+    $('summary').dataset.signature = signature
+    const fields = [
+      [t('Worker stops','워커 중단'),totals.worker],[t('Link losses','연결 장애'),totals.link],
+      [t('Worker restored','워커 정상화'),totals.restored],[t('Mean recovery','평균 복구 시간'),seconds(totals.meanMs)],
+      [t('Auto-verified','자동 복구 검증'),totals.verified],[t('Alert issues','알림 실패·미확인'),totals.failedAlerts]
+    ]
+    $('summary').replaceChildren(...fields.map(([title,value])=>{
+      const card = element('div','')
+      card.append(element('span',title),element('strong',String(value)))
+      return card
+    }))
+    const max = Math.max(1,...rows.map(r=>r.link+r.worker))
+    $('breakdown').replaceChildren(...rows.map(r=>{
+      const row = element('div','','barrow')
+      const meter = element('meter','')
+      meter.min = 0
+      meter.max = max
+      meter.value = r.worker+r.link
+      meter.setAttribute('aria-label',label(r.device)+t(' incidents',' 장애 건수'))
+      row.append(element('b',label(r.device)),meter,
+        element('span',t('Worker ','워커 ')+r.worker+t(' · Link ',' · 연결 ')+r.link+t(' · Mean ',' · 평균 ')+seconds(r.meanMs)))
+      return row
+    }))
   }
   let generation = 0
   const failures = new Set()
   async function refresh(op, id, ticket) {
-    if (op && pending.has(id)) return
+    if (op && (access.readOnly() || pending.has(id))) return
     if (op) pending.add(id)
     else if (busy) return
     else busy = true
@@ -472,13 +517,15 @@ function startConsole() {
         ingest(fleet.read())
       } else {
         if (op) {
-          const headers = { 'X-ShareS':'dashboard','X-Device':id }
+          const headers = { ...access.headers(),'X-Device':id }
           if (ticket) headers['X-Incident'] = ticket.id
           const reply = await fetch('/'+op,{method:'POST',headers,signal:AbortSignal.timeout(20000)})
+          if (reply.status===401) { location.reload(); return }
           if (!reply.ok) throw Error()
         }
         request = ++generation
-        const reply = await fetch('/fleet',{headers:{'X-ShareS':'dashboard'},signal:AbortSignal.timeout(4000)})
+        const reply = await fetch('/fleet',{headers:access.headers(),signal:AbortSignal.timeout(4000)})
+        if (reply.status===401) { location.reload(); return }
         if (!reply.ok) throw Error()
         const rows = await reply.json()
         if (request === generation) ingest(rows)
@@ -518,12 +565,15 @@ function startConsole() {
       paint()
     }
   }
-  $('lang').onclick = () => { ko = !ko; words(); paint() }
+  $('lang').onclick = () => { ko = !ko; words(); if (!$('workspace').hidden) paint() }
   $('site').onchange = $('which').onchange = $('what').onchange = $('filter').onchange = paint
   $('search').oninput = paint
   $('refresh').onclick = () => { failures.clear(); error = ''; refresh() }
+  function begin() {
+    refresh()
+    setInterval(() => refresh(),2000)
+  }
   words()
-  refresh()
-  setInterval(() => refresh(),2000)
+  if (demo) begin()
 }
 startConsole()

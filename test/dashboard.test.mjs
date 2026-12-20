@@ -1,3 +1,4 @@
+import { adminHeaders } from '../tools/session-fixture.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
@@ -44,6 +45,7 @@ test('one slow peer cannot stall other devices, and paired routes are read only'
   const sources = [{id:'1',exchange:()=>new Promise(()=>{})},{id:'2',exchange:read}]
   const app = await serve(sources)
   t.after(()=>app.close())
+  Object.assign(headers,await adminHeaders(app))
   const { url } = app
   assert.match(url,/^http:\/\/127\.0\.0\.1:/)
   const page = await (await fetch(url)).text()
@@ -62,6 +64,7 @@ test('one slow peer cannot stall other devices, and paired routes are read only'
 test('the local dashboard exercises the actual signed field agent and sees the build change',async t => {
   const app = await serve([await sandbox()])
   t.after(()=>app.close())
+  Object.assign(headers,await adminHeaders(app))
   const { url } = app
   let [d] = await state(url)
   for (let i=0; i<50 && d.state==='waiting'; i++) {

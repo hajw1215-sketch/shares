@@ -1,11 +1,13 @@
 // Local console. Paired recovery requires opt-in at both ends and a current incident.
+import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { generateKeyPairSync } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
 import { resolve, dirname, join } from 'node:path'
 import { homedir } from 'node:os'
-import { recorder, webhook } from './incidents.mjs'
+import { accounts } from './accounts.mjs'
+import { recorder, destinations } from './incidents.mjs'
 import { fileURLToPath } from 'node:url'
 import { FieldAgent } from '../field/agent.mjs'
 import { callDevice } from '../shared/network.mjs'
@@ -175,6 +177,7 @@ export async function serve(sources, options = {}) {
     throw Error('Choose 1 to 12 distinct devices.')
   const local = sources.every(s => typeof s.action === 'function')
   if (!local && sources.some(s => s.action)) throw Error('Cannot mix real and test sources')
+  const access = await accounts(options.accountFile)
   const books = await Promise.all(sources.map(s=>recorder(s,options)))
   let closing = false
   const mode = local ? 'sandbox' : sources.some(s=>s.allowRecovery) ? 'recovery' : 'paired'
@@ -186,6 +189,7 @@ export async function serve(sources, options = {}) {
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
   const files = new Map([
     ['/', ['text/html', page]],
+    ['/access.js', ['text/javascript', await read('docs/access.js')]],
     ['/fleet.js', ['text/javascript', await read('docs/fleet.js')]],
     ['/diagnosis.js', ['text/javascript', await read('docs/diagnosis.js')]],
     ['/dashboard.js', ['text/javascript', await read('docs/dashboard.js')]],
@@ -206,21 +210,31 @@ export async function serve(sources, options = {}) {
     const path = req.url.split('?')[0]
     if (files.has(path) && req.method === 'GET') {
       const [type, body] = files.get(path)
-      return send(200, body, type)
+      return send(200,path === '/' && access.needsSetup() ? body.replace('<html ','<html data-setup="yes" ') : body,type)
     }
     if (req.headers['x-shares'] !== 'dashboard') return send(403)
+    if (req.method === 'POST' && req.headers.origin !== 'http://' + host) return send(403)
+    if (!await access.current()) return send(401)
+    if (['/login','/logout','/users'].includes(path)) return access.handle(req,path,send)
+    const session = access.session(req)
+    if (!session) return send(401)
+    const snapshot = device => {
+      const row = device.get()
+      if (session.role === 'viewer') delete row.recovery
+      return row
+    }
     if (path === '/state' && req.method === 'GET')
-      return send(200, JSON.stringify(devices.map(d => d.get())), 'application/json')
+      return send(200, JSON.stringify(devices.map(snapshot)), 'application/json')
     if (path === '/fleet' && req.method === 'GET') {
       const fleet = devices.map((d,i)=>({
-        ...d.get(), site:sources[i].site, name:sources[i].name, ...books[i].view()
+        ...snapshot(d), site:sources[i].site, name:sources[i].name, ...books[i].view()
       }))
       return send(200,JSON.stringify(fleet),'application/json')
     }
     const restore = path === '/resume' && mode !== 'paired'
     if (req.method !== 'POST' || (!restore && (!local || !['/repair', '/replay', '/drill'].includes(path))))
       return send(404)
-    if (req.headers.origin !== 'http://' + host) return send(403)
+    if (session.role === 'viewer') return send(403)
     const id = req.headers['x-device'] ?? (local && !restore && devices.length === 1 ? sources[0].id : null)
     const index = sources.findIndex(source=>source.id === id)
     if (index < 0 || busy.has(id) || closing) return send(409)
@@ -249,6 +263,7 @@ export async function serve(sources, options = {}) {
   refresh()
   const timer = setInterval(refresh, 2000)
   return {
+    setup:access.setup,
     url: 'http://127.0.0.1:' + server.address().port,
     async close() {
       closing = true
@@ -269,7 +284,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     try {
       const alerts = args.at(-1) === '--alerts'
       if (alerts) args.pop()
-      const notify = alerts ? webhook(process.env.SHARES_ALERT_URL) : null
+      const notify = alerts ? destinations(process.env) : null
       const local = !args.length || (args.length === 1 && ['--auto-recover','--sandbox-fleet'].includes(args[0]))
       if (local && args[0] === '--sandbox-fleet') {
         for (const [id,site] of [['01','North'],['02','North'],['03','South']])
@@ -281,15 +296,22 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         sources.push(await pairedSource(args[i+1], args[i] === '--recover-pair'))
       }
       const directory = join(homedir(),'.shares',local ? 'sandbox-history' : 'fleet-history')
-      const app = await serve(sources,{directory,notify})
+      const accountFile = join(homedir(),'.shares','accounts.json')
+      const app = await serve(sources,{directory,notify,accountFile})
+      if (app.setup) console.log('One-time administrator setup code: ' + app.setup)
       console.log((local ? 'Local signed sandbox' : sources.some(s=>s.allowRecovery) ? 'Paired devices · recovery requested' : 'Paired devices · read only') + '  ' + app.url)
-      console.log('Devices: ' + sources.length + ' · Webhook: ' + (alerts ? 'enabled' : 'off'))
+      console.log('Devices: ' + sources.length + ' · Notifications: ' + (alerts ? 'enabled' : 'off'))
+      if (process.platform==='win32' && process.env.SHARES_OPEN_BROWSER==='1') {
+        const browser = spawn(join(process.env.SystemRoot,'explorer.exe'),[app.url],{stdio:'ignore'})
+        browser.on('error',()=>console.error('Open the printed address in your browser.'))
+        browser.unref()
+      }
       const stop = () => { process.off('SIGINT', stop); process.off('SIGTERM', stop); void app.close() }
       process.on('SIGINT', stop)
       process.on('SIGTERM', stop)
     } catch {
       await Promise.all(sources.map(s => s.close?.()))
-      console.error('Cannot start dashboard. Check the fleet file, pair folders, pins and optional alert URL.\n' + usage)
+      console.error('Cannot start dashboard. Check the account store, fleet file, pair folders, pins and optional alert settings.\n' + usage)
       process.exitCode = 1
     }
   }

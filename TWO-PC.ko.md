@@ -1,6 +1,36 @@
-# ShareS v0.6.0 · 여러 현장 PC 관리와 장애 복구
+# ShareS v0.7.0 · 여러 현장 PC 관리와 장애 복구
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=060) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-0.6.0.zip) · [English guide](README.md#two-pc-recovery)
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=070) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-0.7.0.zip) · [English guide](README.md#two-pc-recovery)
+
+## Windows 설치와 자동 실행
+
+1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-Setup-0.7.0-win-x64.exe)을 받습니다. **코드 서명이 없는 설치 파일**입니다. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-0.7.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v0.7.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
+2. 설치를 확인하면 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\0.7.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 콘솔은 열어 두세요.
+3. 실제 현장에서는 아래 절차로 먼저 페어링하세요. **Fleet dashboard**는 개발자 PC의 비공개 `fleet.json`을 사용합니다. **Field agent**는 신뢰하는 `field.env`로 LAN 에이전트를 시작하며 초기 배포와 수동·자동 복구는 꺼져 있습니다. 서명 배포와 복구 허용은 아래 명령으로 진행하세요.
+4. 로그인할 때 자동으로 실행하려면 **Launch this mode when I sign in to Windows**에 체크하고 **Save settings**를 누르세요. 기본값은 꺼짐이며 현재 사용자가 Windows에 로그인한 뒤 시작됩니다. 체크를 해제하고 저장하면 자동 실행이 해제됩니다.
+5. 종료는 콘솔에서 Ctrl+C를 누릅니다. 삭제는 프로그램을 종료한 후 같은 설치 파일을 다시 실행하세요. 실행 설정, 계정, 장애 이력, 페어링 파일은 유지됩니다.
+
+## 관리자 등록과 권한
+
+기존 버전에서 옮기는 경우를 포함해 로컬 대시보드를 처음 열 때 콘솔의 일회용 코드로 관리자를 만듭니다. 아이디는 영문 소문자로 시작하는 3~32자로 소문자, 숫자, 마침표, 밑줄, 하이픈을 쓸 수 있습니다. 비밀번호는 12~128자로 설정하세요. 계정은 `~/.shares/accounts.json`에 저장되며 비밀번호는 무작위 솔트을 붙여 scrypt로 해시합니다. Windows 사용자별 대시보드는 하나만 실행하세요. 새로고침하거나 8시간이 지나면 다시 로그인해야 합니다.
+
+- **조회자**는 기기 상태와 이력을 보고 리포트를 내보냅니다.
+- **운영자**는 실습과 기기에서 허용한 복구도 실행합니다.
+- **관리자**는 계정 관리에서 다른 사용자를 추가하고 역할을 바꾸거나 계정을 삭제할 수 있습니다. 변경된 사용자의 세션은 무효화됩니다. 이 권한은 로컬 웹 대시보드 안에서 적용됩니다.
+
+## 장애 통계와 채팅 알림
+
+**통계 리포트 → 24시간·7일·30일 → CSV 저장**으로 전체 및 기기별 워커 중단, 연결 끊김, 복구, 자동 복구 검증과 보류, 알림 문제 건수를 받습니다. 기기별 최근 100개 이벤트를 기준으로 하며 이력 필터와 별개입니다. 평균 복구 시간은 기간 안에 해소된 워커 장애의 전체 관측 시간으로 계산합니다. CSV의 시간은 UTC, 소요 시간은 밀리초입니다. 표본이 없으면 평균은 비어 있습니다.
+
+개발자 PC에서 다음 환경 변수 중 사용할 채널만 비공개로 설정하세요. Telegram 봇에 메시지 전송 권한이 있어야 합니다.
+
+| 채널 | 환경 변수 |
+| --- | --- |
+| Telegram | `SHARES_TELEGRAM_TOKEN`과 `SHARES_TELEGRAM_CHAT` (숫자 채팅 ID 또는 @채널명) |
+| Discord | `SHARES_DISCORD_WEBHOOK` (쿼리와 프래그먼트를 제외한 discord.com HTTPS 웹훅 주소) |
+| 일반 JSON | `SHARES_ALERT_URL` |
+
+런처의 **Send alerts to configured channels**를 켜거나 아래 명령 끝에 `--alerts`를 붙여야 전송됩니다. 자동 실행 때도 해당 환경 변수가 필요합니다. 로컬 실습도 켜면 실제 메시지가 전송됩니다. 채널별 결과는 이력에서 확인하세요. 공개 웹 데모는 역할과 전송 내용을 모의로 보여주며 비밀번호나 토큰을 받지 않습니다.
 
 ## 복구 범위
 
@@ -25,12 +55,12 @@
 npm.cmd ci --ignore-scripts
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r tools/requirements.txt
-$pair = Join-Path $HOME "shares-pair-060"
+$pair = Join-Path $HOME "shares-pair-070"
 $fieldIP = Read-Host "현장 PC의 사설 IPv4 주소"
 .\.venv\Scripts\python.exe tools/pair.py --address $fieldIP --out $pair
 ```
 
-페어링 폴더는 저장소 밖의 새 경로를 사용하세요. 이미 있으면 다른 이름을 선택하세요. 기본 포트는 TCP 8443입니다. 생성된 **field 폴더만** 신뢰할 수 있는 방법으로 현장 PC의 비공개 폴더에 옮깁니다. 개발자용 서명 키가 들어 있는 `developer` 폴더는 전송하지 마세요. 예전 페어링에 들어 있는 에이전트는 v0.6.0 명령을 지원하지 않습니다.
+페어링 폴더는 저장소 밖의 새 경로를 사용하세요. 이미 있으면 다른 이름을 선택하세요. 기본 포트는 TCP 8443입니다. 생성된 **field 폴더만** 신뢰할 수 있는 방법으로 현장 PC의 비공개 폴더에 옮깁니다. 개발자용 서명 키가 들어 있는 `developer` 폴더는 전송하지 마세요. 예전 페어링에 들어 있는 에이전트는 v0.7.0 명령을 지원하지 않습니다.
 
 ## 2. 현장 PC에서 실습 모드 시작
 

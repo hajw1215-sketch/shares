@@ -1,3 +1,4 @@
+import { adminHeaders } from '../tools/session-fixture.mjs'
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createPrivateKey, createPublicKey, randomUUID, X509Certificate } from 'node:crypto';
@@ -216,7 +217,7 @@ for (const automatic of [false,true]) test(
     assert.equal(report.rejected.actual,1750);
     assert.equal(report.verified.corrected.actual,1250);
     app = await serve([source]);
-    const headers = {'X-ShareS':'dashboard'};
+    const headers = await adminHeaders(app);
     const read = async () => (await (await fetch(app.url+'/state',{headers})).json())[0];
     await waitFor(async () => (await read()).state === 'online');
     const before = await read();
@@ -295,7 +296,7 @@ test('one dashboard tracks two independent packaged agents over mTLS and targets
       assert.equal((await agent.release(site,template)).ok,true);
     }
     app = await serve(sources);
-    const headers = {'X-ShareS':'dashboard'};
+    const headers = await adminHeaders(app);
     async function until(...states) {
       for (let i=0;i<100;i++) {
         const rows = await (await fetch(app.url+'/fleet',{headers})).json();

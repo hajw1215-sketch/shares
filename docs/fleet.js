@@ -17,10 +17,16 @@ export function incidentBook(saved) {
     throw Error('Invalid policy state')
   book.phase = saved.phase
   book.idle = saved.idle === true
-  book.events = saved.events.map(({at,kind,change,ms,delivery}) => {
+  book.events = saved.events.map(({at,kind,change,ms,delivery,channels}) => {
     if (!stamp(at) || !kinds.includes(kind) || !changes.includes(change)
       || !(ms === null || stamp(ms)) || !deliveries.includes(delivery)) throw Error('Invalid event')
-    return {at,kind,change,ms,delivery:delivery === 'queued' ? 'unknown' : delivery}
+    const row = {at,kind,change,ms,delivery:delivery === 'queued' ? 'unknown' : delivery}
+    if (channels) {
+      row.channels = {}
+      for (const name of ['telegram','discord','webhook'])
+        if (['failed','sent'].includes(channels[name])) row.channels[name] = channels[name]
+    }
+    return row
   })
   return book
 }
@@ -87,4 +93,40 @@ export function recommend(d, prediction, events, now) {
   if (recent > 1) return result('watch','stable')
   if (prediction === 'unknown') return result('inspect','fresh')
   return result('monitor','stable')
+}
+
+export function formatAlert({device,at,kind,change,ms}) {
+  const cause = {worker:'Worker outage',link:'Connection loss',held:'Automatic restart paused',failed:'Recovery unconfirmed'}[kind]
+  return ['ShareS',device,cause,change,ms === null ? '' : (ms/1000).toFixed(1)+' s',new Date(at).toISOString()]
+    .filter(Boolean).join(' · ')
+}
+
+// Metrics count observations in a rolling window. Only closed worker outages
+// contribute to the mean. An empty sample is distinct from a zero duration.
+export function report(devices,days,now) {
+  const since = now-days*86400000
+  function tally(events) {
+    const rows = events.filter(e=>e.at>=since && e.at<=now)
+    const count = (kind,change)=>rows.filter(e=>e.kind===kind && e.change===change).length
+    const closed = rows.filter(e=>e.kind==='worker' && e.change==='cleared' && e.ms!==null)
+    return {
+      worker:count('worker','opened'), link:count('link','opened'), restored:closed.length,
+      meanMs:closed.length ? Math.round(closed.reduce((sum,e)=>sum+e.ms,0)/closed.length) : null,
+      verified:count('verified','observed'), held:count('held','observed'),
+      failedAlerts:rows.filter(e=>['failed','unknown'].includes(e.delivery)).length
+    }
+  }
+  return {
+    since,until:now,totals:tally(devices.flatMap(d=>d.events??[])),
+    rows:devices.map(d=>({device:d.id,...tally(d.events??[])}))
+  }
+}
+
+export function reportCsv(data) {
+  const columns = ['device','worker','link','restored','meanMs','verified','held','failedAlerts']
+  const rows = [...data.rows,{device:'ALL',...data.totals}]
+  return ['fromUTC,toUTC,'+columns.join(','),...rows.map(row=>[
+    new Date(data.since).toISOString(),new Date(data.until).toISOString(),
+    ...columns.map(key=>key==='device' ? 'id-'+row.device.replace(/[^a-z0-9_-]/gi,'') : row[key] ?? '')
+  ].join(','))].join('\r\n')+'\r\n'
 }

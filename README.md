@@ -1,14 +1,36 @@
-[![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/?v=060)
+[![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/?v=070)
 
-**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=060)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.6.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.6.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=070)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.7.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.7.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
 
 **Two kiosks stopped responding. Which one can you safely recover?** ShareS tracks connection loss and worker exits independently, keeps a history for each device and suggests what to check before taking action.
 
-[Try the fleet dashboard](https://hajw1215-sketch.github.io/shares/?v=060) · [Connect multiple PCs](#manage-a-fleet) · [한국어 가이드](TWO-PC.ko.md)
+[Download Windows x64 Setup](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-Setup-0.7.0-win-x64.exe) · [Installation and access](#windows-setup-and-access) · [Connect multiple PCs](#manage-a-fleet) · [한국어 가이드](TWO-PC.ko.md)
 
 1. On Kiosk 02, read the **AI recovery plan** and click **Enable auto-recovery**. Check the verified build and $12.50 receipt.
 2. Click **Simulate crash** within 60 seconds. Compare the updated plan with Kiosk 03, which has lost contact. A disconnected agent cannot receive a remote restore.
 3. Open **Incidents & alerts**, filter by device, then export the filtered JSON. The public site uses three simulated kiosks and local storage. Alerts are previews. Reloading starts a fresh simulation with the previous incident history.
+
+4. Switch **Preview role** to **Viewer** to see the read-only dashboard. Open **Incident report**, choose a period and export CSV. The public demo never asks for a password or connects to field PCs.
+
+## Windows setup and access
+
+1. Download the [Windows x64 installer and SHA-256 checksums](https://github.com/hajw1215-sketch/shares/releases/tag/v0.7.0). The installer is **unsigned**. Check its hash with `Get-FileHash` and follow your organization's software policy. It uses .NET Framework 4.8 and includes Node.js 24.24.0 and wabt.
+2. Confirm per-user installation under `%LOCALAPPDATA%\ShareS\0.7.0`. Open **ShareS** from Start, select **Practice dashboard** and choose **Save and launch**. For a paired fleet, choose **Fleet dashboard** and select your private `fleet.json`. **Field agent** accepts a trusted `field.env` for LAN mode. It starts empty with recovery disabled. Use the [source workflow](#two-pc-recovery) for initial pairing, signed deployments and on-site recovery flags.
+3. To run the selected mode at Windows sign-in, check **Launch this mode when I sign in to Windows** and save. It uses the current user's [Startup folder](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows). It is off by default and requires an interactive sign-in. Clear the checkbox and save to disable it. Stop the console with Ctrl+C. To uninstall, close ShareS and rerun the same installer. It retains `launch.txt` in the parent folder, accounts, history and private pairing data.
+
+**First login for every local dashboard mode, including upgrades from v0.6.0.** Open the printed loopback address, use the one-time setup code from that console and create an administrator. Choose a 3–32 character name starting with a lowercase letter, using lowercase letters, digits, dots, underscores and hyphens. Use a unique 12–128 character password. Keep `~/.shares/accounts.json` private. It contains salts and scrypt hashes. Use one dashboard process per Windows user. The console requires sign-in on refresh and expires sessions after eight hours. Protect the Windows account and private files too. Dashboard roles apply only to the local HTTP console.
+
+| Role | Permissions |
+| --- | --- |
+| Viewer | Read device status and history, export reports |
+| Operator | Viewer permissions, practice actions and permitted manual recovery |
+| Administrator | Operator permissions plus adding, reassigning and removing other accounts |
+
+Changing or removing a role revokes that account's sessions. An administrator cannot edit their own role. Device-side recovery permissions still apply.
+
+**Build Setup from source** on Windows x64 with Python 3.10+, .NET Framework 4.8 and the [official runtime ZIP](https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip). Run `npm ci --ignore-scripts`, then `python windows/build.py ShareS-Setup.exe node-v24.24.0-win-x64.zip`. The builder checks the pinned runtime SHA-256. To test installation, shortcuts, login, signed pricing and removal in an isolated temporary directory, run `(Start-Process .\ShareS-Setup.exe -ArgumentList '--self-test' -Wait -PassThru).ExitCode` in PowerShell. Expect zero.
+
+### Run from source
 
 To run three independent signed workers on one PC with Node.js 22+, open a checkout and run the following commands.
 
@@ -44,13 +66,20 @@ The developer dashboard records transitions while its process is running, even w
 
 Outage durations are measured between developer observations and can include monitoring gaps. Brief changes between polls may be missed. A link coming back closes only the connectivity incident. A running worker closes its outage. A separate verification entry records the field agent's automatic recovery time. Past pricing errors are observations, not new outage alerts.
 
-**Webhook delivery is optional.** Set `SHARES_ALERT_URL` privately in the dashboard environment to an HTTPS receiver you control. Append `--alerts` as the final flag. For a local test receiver, HTTP is allowed only on 127.0.0.1 or ::1. Keep the URL out of the repository, browser and fleet file.
+**Incident report** counts the last 24 hours, 7 days or 30 days across the fleet, independent of history filters. Counts are limited to the retained 100 events per device. The mean includes the full observed duration of each worker outage cleared in the period, including those opened earlier. A blank mean indicates no samples. CSV includes UTC bounds, per-device and combined counts, mean milliseconds, verified automatic recoveries, held attempts and failed or unconfirmed alert events. One event can affect multiple channels.
+
+**Chat delivery is optional.** Set one or more destinations privately in the dashboard process environment. Only enable the launcher alert checkbox or append `--alerts` when you want live messages. Practice events can also trigger real messages. Keep all credentials out of the browser, repository and fleet configuration.
+
+- [Telegram](https://core.telegram.org/bots/api#sendmessage) uses `SHARES_TELEGRAM_TOKEN` and `SHARES_TELEGRAM_CHAT`. Give the bot permission to post in the intended destination. Use a numeric chat ID or an @channel username.
+- [Discord](https://docs.discord.com/developers/resources/webhook#execute-webhook) uses `SHARES_DISCORD_WEBHOOK`. Supply the channel's HTTPS webhook URL on discord.com without query or fragment. Mentions are disabled. Both chat integrations check for a message ID and record outcomes independently.
+
+**Generic JSON webhook.** Set `SHARES_ALERT_URL` privately in the dashboard environment to an HTTPS receiver you control. Append `--alerts` as the final flag. For a local test receiver, HTTP is allowed only on 127.0.0.1 or ::1. Keep the URL out of the repository, browser and fleet file.
 
 ```sh
 npm run dashboard -- --fleet "/path/to/fleet.json" --alerts
 ```
 
-Each JSON POST contains only the short device ID, observation time in Unix milliseconds, event type, transition and optional duration in milliseconds.
+Each generic webhook POST contains only the short device ID, observation time in Unix milliseconds, event type, transition and optional duration in milliseconds.
 
 ```json
 {"device":"1a2b3c4d","at":1797700000000,"kind":"worker","change":"cleared","ms":4050}
@@ -65,18 +94,18 @@ The receiver gets worker and connection incidents opening and clearing, plus sep
 - **Local AI.** The [k-nearest-neighbors classifier](docs/diagnosis.js) compares the current observation to synthetic incident examples. It uses state, exit category, recovery result, journal history and a normalized price error when available. It requires two agreeing neighbors among three and limits the distance to the closest case. It can abstain. The labels are hypotheses, with no measured accuracy on production incidents. No external inference request is made by the dashboard.
 - **Optional Codex report.** On a paired developer PC with a signed-in native Codex CLI, run `npm run diagnose -- --pair "<pair-root>"` and optionally append `--ko`. This requests one model turn using your account. The [report command](developer/diagnose.mjs) reads one observation and sends categories, ticket availability, receipt match and a rounded, bounded price-error ratio. It excludes identifiers, addresses, raw logs, orders, keys and source. It prints a hypothesis, evidence, uncertainty, a check, a recovery recommendation and a stop condition. It has no recovery or deployment step. The default CLI model can be overridden with `SHARES_CODEX_MODEL`.
 
-**Test scope.** Two packaged agents with distinct identities ran concurrently over mutual TLS on one Windows PC. Tests also covered 12 simulated sources, a local webhook receiver and injected Codex responses. Multiple physical PCs, production receivers and live Codex reports remain unverified.
+**Test scope.** Two packaged agents with distinct identities ran concurrently over mutual TLS on one Windows PC. Tests also covered 12 simulated sources, a local webhook receiver, simulated Telegram and Discord responses and injected Codex responses. Multiple physical PCs, production receivers and live Codex reports remain unverified.
 
 ## Two-PC recovery
 
-Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v0.6.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-0.6.0.zip). Older field packages lack automatic recovery.
+Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v0.7.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-0.7.0.zip). Older field packages lack automatic recovery.
 
 **1. Developer PC** — In PowerShell at the project root, supply the field PC's address and create a new pair outside the checkout.
 
 ```powershell
 npm.cmd ci --ignore-scripts
 python -m pip install -r tools/requirements.txt
-$pair = Join-Path $HOME "shares-pair-060"
+$pair = Join-Path $HOME "shares-pair-070"
 $fieldIP = Read-Host "Private IPv4 address of field PC"
 python tools/pair.py --address $fieldIP --out $pair
 ```
@@ -111,7 +140,7 @@ Use `--lan --auto-recover` for automatic recovery alone. Add `--allow-recovery` 
 
 ## Monitor a device
 
-[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=060) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
+[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=070) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
 
 | Mode | Data and controls |
 | --- | --- |
@@ -144,7 +173,7 @@ npm run dashboard -- --pair "/path/to/pair-a" --pair "/path/to/pair-b"
 - Each device is sampled every two seconds, with at most one read cycle in flight per device. The browser refreshes every two seconds. Network errors hide the current build and price. A reading older than ten seconds is marked offline. **Idle** means the agent has no release. **Worker down** means the agent responded but the worker could not report its state.
 - The connection strip shows the last 30 reads for the selected device. Empty slots have no observations. Green means the agent responded, even if its worker stopped. Stripes indicate a missing response.
 - Agents retain up to 50 journal entries. The dashboard shows the latest issue category. History may include rejected candidates even after a repair. The feed records the last 30 changes observed in this tab, using local observation times. Short transitions between samples can be missed. The dashboard never sends raw logs or device credentials to the browser.
-- For an offline walkthrough, download [ShareS-0.6.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-0.6.0.html) or run `node tools/offline.mjs ShareS-0.6.0.html`. External links require connectivity.
+- For an offline walkthrough, download [ShareS-0.7.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-0.7.0.html) or run `node tools/offline.mjs ShareS-0.7.0.html`. External links require connectivity.
 
 ## Try the order lab
 
@@ -156,7 +185,7 @@ Choose **No discount** in the [order lab](https://hajw1215-sketch.github.io/shar
 2. Click **Apply repair**. Four checks pass and the active build changes from `ab860b22` to `1f6b2428`. The receipt still says **$15.00**.
 3. Run the signed trial below to verify the same payloads with a separate field process. The browser alone runs bundled WebAssembly locally, without a device, signing keys or model access.
 
-For an offline demo, open [ShareS-lab-0.6.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-lab-0.6.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.6.0.html lab` with a new output filename.
+For an offline demo, open [ShareS-lab-0.7.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-lab-0.7.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.7.0.html lab` with a new output filename.
 
 ## How the Node.js prototype works
 

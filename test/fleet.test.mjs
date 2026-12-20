@@ -1,3 +1,4 @@
+import { adminHeaders } from '../tools/session-fixture.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -110,8 +111,9 @@ test('a slow device locks only its own actions, with no implicit target in a fle
     if (id==='01') {started.resolve();await promise}
   },exchange:async()=>({ok:true,active:null,entries:[]})})))
   t.after(()=>{resolve();return app.close()})
+  const auth = await adminHeaders(app)
   const post = id=>fetch(app.url+'/repair',{method:'POST',headers:{
-    origin:app.url,'X-ShareS':'dashboard',...(id?{'X-Device':id}:{})
+    origin:app.url,...auth,...(id?{'X-Device':id}:{})
   },signal:AbortSignal.timeout(3000)})
   assert.equal((await fetch(app.url+'/fleet')).status,403)
   assert.equal((await post()).status,409)
@@ -143,7 +145,7 @@ test('twelve independent sources can be monitored together, a thirteenth is reje
   }))
   const app = await serve(sources)
   t.after(()=>app.close())
-  const rows = await (await fetch(app.url+'/fleet',{headers:{'X-ShareS':'dashboard'}})).json()
+  const rows = await (await fetch(app.url+'/fleet',{headers:await adminHeaders(app)})).json()
   assert.equal(rows.length,12)
   assert.ok(rows.every(row=>row.state==='online'))
   await assert.rejects(serve([...sources,{id:'extra'}]),/12/)

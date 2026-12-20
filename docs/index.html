@@ -3,16 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShareS · Fleet incidents &amp; AI recovery plans</title>
+<title>ShareS · Fleet access &amp; incident reports</title>
 <meta name="description" content="Monitor sites, review incident history and compare local AI recovery plans. Try three simulated devices or connect a paired field PC from a local dashboard.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="dashboard.css?v=060">
+<link rel="stylesheet" href="dashboard.css?v=070">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.6.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.7.0</small></div>
 <nav><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button id="lang">한국어</button></nav></div></header>
-<main class="wrap">
+<section class="wrap" id="gate" hidden>
+<form id="login" class="panel" method="post">
+<div class="kicker" data-ko="로컬 대시보드">Local console</div>
+<h1 id="loginHeading"></h1><p id="loginTip"></p>
+<label><span data-ko="사용자 이름">Username</span><input id="username" autocomplete="username" required pattern="[a-z][a-z0-9_.\-]{2,31}" maxlength="32"></label>
+<label><span data-ko="비밀번호">Password</span><input id="password" autocomplete="current-password" type="password" required minlength="12" maxlength="128"></label>
+<label id="codeLabel" hidden><span data-ko="콘솔의 일회용 설정 코드">One-time setup code from the console</span><input id="code" autocomplete="off" maxlength="24"></label>
+<button class="primary" id="enter"></button><p role="alert" id="loginError"></p>
+</form></section>
+<main class="wrap" id="workspace" hidden>
+<div class="accessbar">
+<div class="identityLine"><b id="account"></b>
+<select id="previewRole" aria-label="Preview role" hidden><option value="admin" data-ko="관리자">Administrator</option><option value="operator" data-ko="운영자">Operator</option><option value="viewer" data-ko="조회자">Viewer</option></select></div>
+<div class="identityLine"><a href="#reports" data-ko="통계 리포트 ↓">Incident report ↓</a>
+<button id="manage" hidden data-ko="계정 관리">Accounts</button><button id="logout" hidden data-ko="로그아웃">Sign out</button></div></div>
+<section id="members" class="panel" hidden>
+<h2 data-ko="계정 및 권한 관리">Accounts &amp; roles</h2>
+<p data-ko="조회자는 이력과 통계만 볼 수 있고, 운영자는 허용된 기기를 복구할 수 있습니다. 관리자만 계정을 관리합니다.">Viewers can read and export reports. Operators can restore approved devices. Only administrators can manage users.</p>
+<div id="userList"></div>
+<form id="addUser" class="filters" method="post">
+<input id="newName" required minlength="3" maxlength="32" pattern="[a-z][a-z0-9_.\-]{2,31}" autocomplete="off">
+<input id="newSecret" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+<select id="newRole" aria-label="Role"></select><button class="primary" data-ko="계정 추가">Add account</button>
+</form>
+<p id="userError" role="alert"></p></section>
 <div class="title"><div><div class="kicker" id="mode">ShareS</div>
 <h1 data-ko="현장 기기 관리">Fleet dashboard</h1></div>
 <div class="sync"><span id="pulse"></span><span id="sync" role="status"></span><button id="refresh" data-ko="새로고침">Refresh</button></div></div>
@@ -58,11 +82,17 @@
 <div class="buttons"><button id="auto" class="primary" hidden></button><button id="action" class="primary" hidden></button><button id="resume" class="primary" hidden data-ko="워커 복구">Restore worker</button><button id="drill" hidden data-ko="워커 장애 재현">Simulate crash</button><button id="toggle" hidden></button></div>
 </section>
 </div>
+<section class="panel incidents" id="reports">
+<div class="row"><h2 data-ko="장애 통계 리포트">Incident report</h2>
+<div class="identityLine"><select id="window" aria-label="Report period"><option value="1" data-ko="24시간">24 hours</option><option value="7" selected data-ko="7일">7 days</option><option value="30" data-ko="30일">30 days</option></select><button id="csv" data-ko="CSV 저장">Export CSV</button></div></div>
+<div id="summary"></div><div id="breakdown"></div>
+<p class="fine" data-ko="전체 기기의 최근 100건씩 집계합니다. 평균 복구 시간은 기간 내 해소된 워커 장애의 관측 시간 기준입니다.">Based on the last 100 events per device. The mean uses observed durations of worker outages cleared in this period.</p></section>
 <section id="incidents" class="panel incidents">
 <div class="row"><h2 data-ko="장애 이력과 알림">Incidents &amp; alerts</h2><button id="download" data-ko="JSON 저장">Export JSON</button></div>
 <div class="filters"><select id="which" aria-label="Device history"></select>
 <select id="what" aria-label="Event type"><option value="all" data-ko="전체 이벤트">All events</option><option value="worker" data-ko="워커 장애">Worker stops</option><option value="link" data-ko="연결 장애">Connection</option><option value="alerts" data-ko="알림만">Alerts only</option><option value="failed" data-ko="전송 실패">Delivery failed</option></select>
 <span id="storage"></span></div>
+<details id="routes"><summary id="routeLabel"></summary><p id="routeText"></p></details>
 <div id="inbox" role="status"></div>
 <ol id="timeline"></ol>
 </section>
@@ -71,6 +101,7 @@
 <footer><span id="foot"></span><a href="https://github.com/hajw1215-sketch/shares#two-pc-recovery" target="_blank" rel="noreferrer" data-ko="내 기기 연결 방법 ↗">Connect your device ↗</a></footer>
 </main>
 <script src="modules.js"></script>
-<script src="diagnosis.js?v=060"></script>
-<script type="module" src="dashboard.js?v=060"></script>
+<script src="access.js?v=070"></script>
+<script src="diagnosis.js?v=070"></script>
+<script type="module" src="dashboard.js?v=070"></script>
 </body></html>
