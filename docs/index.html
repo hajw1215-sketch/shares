@@ -1,84 +1,54 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="demo">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShareS · Did the patch actually run?</title>
-<meta name="description" content="A working fallback and a repaired kiosk show the same total. Run three tiny WebAssembly modules and find out which one is active.">
-<meta property="og:title" content="ShareS · Did the patch actually run?">
-<meta property="og:description" content="Try a broken kiosk update, keep a healthy version and replay the failure in your browser.">
+<title>ShareS · Device dashboard</title>
+<meta name="description" content="Watch a kiosk reject a bad WebAssembly update and verify the active build. Try a simulated outage or monitor paired agents locally.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
-<meta property="og:url" content="https://hajw1215-sketch.github.io/shares/">
-<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="demo.css?v=020">
+<link rel="stylesheet" href="dashboard.css?v=030">
 </head>
 <body>
-<header><a class="brand" href="./"><img src="mark.svg" width="32" height="32" alt="">ShareS</a>
-<nav><a href="https://github.com/hajw1215-sketch/shares#replay-a-signed-repair">Node.js guide</a><a href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
-<main>
-<p class="eyebrow">WebAssembly &nbsp; / &nbsp; v0.2.0</p>
-<h1>Did the patch actually run?</h1>
-<p class="intro">A rejected update and a working repair can show the same total. Watch which version serves the receipt.</p>
-<noscript>Enable JavaScript to run the sample modules.</noscript>
-<section class="lab" aria-label="Try a kiosk update">
-<div class="machine">
-<div class="screen">
-<div class="line"><span>FIELD KIOSK</span><span class="led">● &nbsp;LOCAL</span></div>
-<div class="receipt">
-<div class="line"><b id="ticket">ORDER 042</b><span>USD</span></div>
-<div class="line"><span id="items"></span><span id="gross"></span></div>
-<div class="line"><span>Discount</span><span id="discount"></span></div>
-<div class="line total"><b>Total</b><strong id="total"></strong></div>
-<div class="barcode"></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.3.0</small></div>
+<nav><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button id="lang">한국어</button></nav></div></header>
+<main class="wrap">
+<div class="title"><div><div class="kicker" id="mode">ShareS</div>
+<h1 data-ko="기기 대시보드">Device dashboard</h1></div>
+<div class="sync"><span id="pulse"></span><span id="sync" role="status"></span><button id="refresh" data-ko="새로고침">Refresh</button></div></div>
+<p id="intro"></p>
+<div class="metrics">
+<div class="hero"><span data-ko="연결된 기기">Connected</span><strong id="connected">—</strong>
+<svg viewBox="0 0 160 80" aria-hidden="true"><path d="M0 55h36l14-26 14 39 21-59 14 46h50" fill="none" stroke="#d4ff91" stroke-width="4" stroke-linejoin="round"/><circle cx="149" cy="55" r="6" fill="#d4ff91"/></svg></div>
+<div><span data-ko="실행 중">Running</span><strong id="running">—</strong><i class="dot online"></i></div>
+<div><span data-ko="연결 끊김">Offline</span><strong id="down">—</strong><i class="dot offline"></i></div>
+<div><span data-ko="기록된 오류">Journal entries</span><strong id="failures">—</strong><i class="dot notice"></i></div>
 </div>
-<div class="line revision"><span>ACTIVE</span><b id="active"></b></div>
-</div>
-</div>
-<div class="experiment">
-<label for="order">Test order</label>
-<select id="order">
-<option>2 × $7.50 · $2.50 discount</option>
-<option>2 × $1.20 · $3.50 discount</option>
-<option>3 × $1.99 · $0.50 discount</option>
-<option>2 × $7.50 · No discount</option>
-</select>
-<div id="result" aria-live="polite" aria-atomic="true">
-<h2 id="heading">Loading the modules…</h2>
-<p id="explain"></p>
-<dl><div><dt>Expected</dt><dd id="expected"></dd></div><div><dt>Candidate</dt><dd id="actual"></dd></div><div><dt>Live total</dt><dd id="live"></dd></div></dl>
-</div>
-<div class="actions"><button id="next" disabled>Apply repair</button><button id="reset" disabled>Reset</button></div>
-<section id="proof" hidden aria-label="Repair evidence">
-<b>Same price, different build</b>
-<div id="change"></div>
-<p>Which detail convinced you the repair ran?</p>
-<div class="follow"><a href="https://github.com/hajw1215-sketch/shares/issues/1" target="_blank" rel="noopener noreferrer">Share one observation ↗</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noopener noreferrer">☆ Star ShareS on GitHub ↗</a></div>
+<div id="warning" role="alert" hidden></div>
+<div class="grid">
+<section class="panel list"><div class="row"><h2 data-ko="기기 목록">Devices</h2>
+<select id="filter" aria-label="Filter devices"><option value="all" data-ko="전체">All devices</option><option value="online" data-ko="실행 중">Running</option><option value="offline" data-ko="연결 끊김">Offline</option><option value="errors" data-ko="오류 기록 있음">With entries</option></select></div>
+<div id="devices"></div><p id="empty" hidden data-ko="조건에 맞는 기기가 없습니다.">No matching devices.</p>
+<div id="history" hidden>
+<div class="row"><b id="historytitle"></b><small id="ratio"></small></div>
+<div id="bars" role="img"></div>
+<div class="row key"><span data-ko="최근 조회 30회">Last 30 reads</span><span data-ko="최신 →">Latest →</span></div>
+</div></section>
+<section class="panel detail" id="detail">
+<div class="row"><h2 id="name"></h2><span class="badge" id="state"></span></div>
+<div class="terminal"><div class="row"><span data-ko="실행 버전">ACTIVE BUILD</span><span id="revision"></span></div>
+<div class="row"><span data-ko="영수증 합계">RECEIPT</span><strong id="price"></strong></div></div>
+<div class="line"><span data-ko="마지막 응답">Last response</span><b id="seen"></b></div>
+<div class="line"><span data-ko="최근 오류">Latest issue</span><b id="issue"></b></div>
+<details id="hashbox"><summary data-ko="모듈 SHA-256 전체 보기">Full payload SHA-256</summary><code id="hash"></code></details>
+<p id="hint"></p>
+<div class="buttons"><button id="action" class="primary" hidden></button><button id="toggle" hidden></button></div>
 </section>
 </div>
-</section>
-<section class="audit" aria-labelledby="audit">
-<div class="audithead"><h2 id="audit">Release checks</h2><span id="score" role="status"></span></div>
-<p id="builds"></p>
-<table>
-<thead><tr><th scope="col">Order</th><th scope="col">Expected</th><th scope="col">Candidate</th><th scope="col">Live</th></tr></thead>
-<tbody>
-<tr id="rowa"><th scope="row">042 · Standard</th><td id="wanta"></td><td id="gota"></td><td id="livea"></td></tr>
-<tr id="rowb"><th scope="row">043 · Capped</th><td id="wantb"></td><td id="gotb"></td><td id="liveb"></td></tr>
-<tr id="rowc"><th scope="row">044 · Three items</th><td id="wantc"></td><td id="gotc"></td><td id="livec"></td></tr>
-<tr id="rowd"><th scope="row">045 · No discount</th><td id="wantd"></td><td id="gotd"></td><td id="lived"></td></tr>
-</tbody>
-</table>
-<p id="reason"></p>
-</section>
-<div class="replay"><div><b>Run a signed repair on your computer</b>
-<p>The browser uses bundled modules. The local trial runs two processes and checks signatures over loopback. No AI account needed.</p></div>
-<a href="https://github.com/hajw1215-sketch/shares#replay-a-signed-repair">npm run replay ↗</a></div>
-<details><summary>What runs in this browser?</summary>
-<p>Three bundled WebAssembly functions calculate prices in cents. The browser checks all four orders against an independent JavaScript calculation before switching builds. If any check fails, the last working version keeps serving orders. It then replays every order against the active function. The eight characters on the kiosk identify the bundled payload by its SHA-256 prefix.</p>
-<p>The repaired example is prewritten. This page runs locally after loading and uses no model, keys or device connection. The <a href="https://github.com/hajw1215-sketch/shares#try-a-live-repair">Node.js trial</a> adds signing, paired processes and an optional workflow with Codex. Testing so far covers one physical laptop.</p></details>
-<footer><a href="https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l">Read the experiment ↗</a><a href="https://github.com/hajw1215-sketch/shares/issues/1">Share feedback ↗</a><a href="https://hajw1215-sketch.github.io/pii-guardrail-evals/">Try RedactDiff ↗</a></footer>
+<section class="panel feed"><div class="row"><h2 data-ko="최근 활동">Recent activity</h2><span id="scope"></span></div>
+<ol id="events"></ol></section>
+<footer><span id="foot"></span><a href="https://github.com/hajw1215-sketch/shares#monitor-a-device" target="_blank" rel="noreferrer" data-ko="내 기기 연결 방법 ↗">Connect your device ↗</a></footer>
 </main>
 <script src="modules.js"></script>
-<script src="demo.js?v=020"></script>
+<script src="dashboard.js?v=030"></script>
 </body></html>

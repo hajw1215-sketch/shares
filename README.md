@@ -1,16 +1,57 @@
 [![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/)
 
-**[Run the browser demo](https://hajw1215-sketch.github.io/shares/)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.2.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.2.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.3.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.3.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+
+ShareS lets you monitor a kiosk, reject a broken WebAssembly release and check which build actually serves orders.
+
+## Monitor a device
+
+[Open the dashboard](https://hajw1215-sketch.github.io/shares/) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
+
+| Mode | Data and controls |
+| --- | --- |
+| Browser demo | Three simulated devices use bundled WebAssembly. Repair, replay and disconnect affect only this tab. No device credentials or network access to an agent. |
+| Local sandbox | A real field agent runs an isolated kiosk worker on your computer. The sandbox signs prewritten releases with an ephemeral key. |
+| Paired monitoring | Poll up to 12 configured agents over pinned mutual TLS. Read-only status and journal access. No deployment, testing or restart buttons. |
+
+### Start the local dashboard
+
+Use Node.js 22+ in a fresh checkout. No Python, AI account or second machine is needed for the sandbox.
+
+```sh
+git clone https://github.com/hajw1215-sketch/shares.git
+cd shares
+npm ci --ignore-scripts
+npm run dashboard
+```
+
+Open the printed `http://127.0.0.1` URL on the same computer. Use **Replay failed update** to return to the baseline and reject the broken candidate again. Stop with Ctrl+C. Use a trusted computer, since other local users may be able to reach this loopback service. Keep the port private.
+
+### Monitor paired agents
+
+After [pairing your devices](#use-a-second-laptop) and starting each field agent, run the dashboard from the checkout. Each argument is a pair root containing its private `developer` directory. Give each field agent its own pair. Omit the second flag for one device.
+
+```sh
+npm run dashboard -- --pair "/path/to/pair-a" --pair "/path/to/pair-b"
+```
+
+- The dashboard labels devices with the first eight characters of their TLS certificate fingerprint. The **active build** uses the separate module digest. Authentication uses the full certificate pin. The monitor reads the TLS identity without loading the release signing key.
+- Each device is sampled every two seconds, with at most one read cycle in flight per device. The browser refreshes every two seconds. Network errors hide the current build and price. A reading older than ten seconds is marked offline. **Idle** means the agent has no release. **Worker down** means the agent responded but the worker could not report its state.
+- The connection strip shows the last 30 reads for the selected device. Empty slots have no observations. Green means the agent responded, even if its worker stopped. Stripes indicate a missing response.
+- The issue count covers up to 50 retained journal entries per reachable agent. History may include rejected candidates even after a repair. The feed records the last 30 changes observed in this tab, using local observation times. Short transitions between samples can be missed. The dashboard never sends raw logs or device credentials to the browser.
+- For an offline walkthrough, download [ShareS-0.3.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.3.0/ShareS-0.3.0.html) or run `node tools/offline.mjs ShareS-0.3.0.html`. External links require connectivity.
+
+## Try the order lab
 
 **Did the fix run, or did the kiosk just keep the old version?** Both can display `Total 12.50`. ShareS checks which signed WebAssembly module is active and replays the exact input that failed.
 
-Choose **No discount** in the [browser demo](https://hajw1215-sketch.github.io/shares/). The candidate, the live kiosk and the expected price all say **$15.00**. Should this update ship?
+Choose **No discount** in the [order lab](https://hajw1215-sketch.github.io/shares/lab.html). The candidate, the live kiosk and the expected price all say **$15.00**. Should this update ship?
 
 1. **Release checks** shows that the candidate passed just one of four orders. The other three catch a discount added instead of subtracted. The kiosk keeps the baseline.
 2. Click **Apply repair**. Four checks pass and the active build changes from `ab860b22` to `1f6b2428`. The receipt still says **$15.00**.
 3. Run the signed trial below to verify the same payloads with a separate field process. The browser alone runs bundled WebAssembly locally, without a device, signing keys or model access.
 
-For an offline demo, open [ShareS-0.2.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.2.0/ShareS-0.2.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-0.2.0.html` with a new output filename.
+For an offline demo, open [ShareS-lab-0.3.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.3.0/ShareS-lab-0.3.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.3.0.html lab` with a new output filename.
 
 ## How the Node.js prototype works
 

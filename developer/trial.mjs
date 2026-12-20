@@ -31,7 +31,7 @@ async function rolePath(root, name) {
   return target;
 }
 
-async function pairedEnvironment(root, role) {
+export async function pairedEnvironment(root, role, readOnly = false) {
   const directory = await rolePath(root, role);
   const config = parseEnv(await readSmallText(await rolePath(directory, role + '.env')));
   const developer = role === 'developer';
@@ -40,7 +40,7 @@ async function pairedEnvironment(root, role) {
     : ['SHARES_PORT', 'SHARES_BIND_ADDRESS'];
   const env = Object.fromEntries(settings.map(key => [key, config[key] ?? '']));
   const release = developer ? 'SHARES_RELEASE_SIGN_FILE' : 'SHARES_RELEASE_VERIFY_FILE';
-  for (const key of [...FILES, release]) env[key] = await rolePath(directory, config[key]);
+  for (const key of (readOnly ? FILES : [...FILES, release])) env[key] = await rolePath(directory, config[key]);
   return { directory, env };
 }
 

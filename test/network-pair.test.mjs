@@ -9,16 +9,22 @@ import { createServer } from 'node:tls';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import test from 'node:test';
-import { callDevice } from '../shared/network.mjs';
+import { createServer as reservePort } from 'node:net';
+import { callDevice, listenForDevice } from '../shared/network.mjs';
+import { observe, pairedSource } from '../developer/dashboard.mjs';
+import { FieldAgent } from '../field/agent.mjs';
+import { DeveloperAgent } from '../developer/agent.mjs';
+import { compileWat } from '../developer/wat.mjs';
 import { encodeMessage } from '../shared/protocol.mjs';
 
 const pairingTool = fileURLToPath(new URL('../tools/pair.py', import.meta.url));
 const python = process.env.SHARES_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const available = spawnSync(python, ['-c', 'import cryptography'], { stdio: 'ignore' }).status === 0;
 
-function pairedFixture(t, address) {
+function pairedFixture(t, address, port) {
   const path = join(homedir(), `shares-pair-test-${randomUUID()}`);
   const args = [pairingTool, '--address', address, '--out', path];
+  if (port) args.push('--port', String(port));
   const output = spawnSync(python, args, { encoding: 'utf8' });
   assert.equal(output.status, 0, output.stderr);
   t.after(() => rmSync(path, { recursive: true }));
@@ -56,6 +62,36 @@ async function listen(t, env, host) {
 }
 
 const skip = available ? false : 'The pairing fixture requires Python and cryptography.';
+
+test('the dashboard follows a real paired agent over pinned mutual TLS', { skip }, async t => {
+  const host = Object.values(networkInterfaces()).flat().find(i => i?.internal && i.family === 'IPv4').address;
+  const sock = reservePort();
+  sock.listen(0, host);
+  await once(sock, 'listening');
+  const port = sock.address().port;
+  await new Promise(done => sock.close(done));
+  const { path, developer, field } = pairedFixture(t, host, port);
+  const kiosk = new FieldAgent(createPublicKey(readFileSync(field.SHARES_RELEASE_VERIFY_FILE)));
+  const listener = listenForDevice('--lan', kiosk, field);
+  t.after(async () => {
+    await new Promise(done => listener.close(done));
+    await kiosk.close();
+  });
+  await once(listener, 'listening');
+  const source = await pairedSource(path);
+  assert.equal((await observe(source.exchange)).state, 'idle');
+  const writer = new DeveloperAgent(r => callDevice(r, developer),
+    createPrivateKey(readFileSync(developer.SHARES_RELEASE_SIGN_FILE)));
+  for (const name of ['baseline', 'broken', 'repaired']) {
+    const file = new URL('../examples/kiosk.' + name + '.wat', import.meta.url);
+    const { template } = await compileWat(readFileSync(file, 'utf8'));
+    await writer.release(name, template);
+    const snapshot = await observe(source.exchange);
+    assert.equal(snapshot.active, name === 'broken' ? 'baseline' : name);
+    assert.equal(snapshot.price, '12.50');
+    assert.equal(snapshot.failures, name === 'baseline' ? 0 : 1);
+  }
+});
 
 test('pairing output is separated, pinned and protected against overwrite', { skip }, t => {
   const host = Object.values(networkInterfaces()).flat().find(

@@ -5,14 +5,18 @@ import { fileURLToPath } from 'node:url'
 
 const asset = name => readFile(new URL('../docs/' + name, import.meta.url), 'utf8')
 
-export async function standalone() {
+export async function standalone(view = 'dashboard') {
+  if (!['dashboard','lab'].includes(view)) throw Error('Choose dashboard or lab')
+  const lab = view === 'lab'
+  const scriptName = lab ? 'demo' : 'dashboard'
   const logo = Buffer.from(await asset('mark.svg')).toString('base64')
-  const css = await asset('demo.css')
-  let page = (await asset('index.html'))
+  const css = await asset(scriptName + '.css')
+  let page = (await asset(lab ? 'lab.html' : 'index.html'))
     .replaceAll('"mark.svg"', '"data:image/svg+xml;base64,' + logo + '"')
-    .replace('class="brand" href="./"', 'class="brand" href="#order"')
-    .replace(/<link rel="stylesheet" href="demo\.css[^"]*">/, () => '<style>' + css + '</style>')
-  for (const name of ['modules', 'demo']) {
+    .replaceAll('href="./"', 'href="https://hajw1215-sketch.github.io/shares/"')
+    .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
+    .replace(/<link rel="stylesheet" href="(?:dashboard|demo)\.css[^"]*">/, () => '<style>' + css + '</style>')
+  for (const name of ['modules', scriptName]) {
     const js = await asset(name + '.js')
     if (/<\/script/i.test(js)) throw Error('Cannot safely inline ' + name)
     const script = new RegExp('<script src="' + name + '\\.js[^"]*"></script>')
@@ -23,6 +27,6 @@ export async function standalone() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length !== 3) throw Error('Usage: node tools/offline.mjs <new-output.html>')
-  await writeFile(process.argv[2], await standalone(), { flag: 'wx' })
+  if (![3,4].includes(process.argv.length)) throw Error('Usage: node tools/offline.mjs <new-output.html> [dashboard|lab]')
+  await writeFile(process.argv[2], await standalone(process.argv[3]), { flag: 'wx' })
 }

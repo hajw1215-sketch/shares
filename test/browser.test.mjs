@@ -9,7 +9,7 @@ const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 const bundle = await read('docs/modules.js')
 
 test('the offline HTML embeds all assets and replays a misleading receipt', async () => {
-  const page = await standalone()
+  const page = await standalone('lab')
   assert.doesNotMatch(page, /<script src=|<link rel="stylesheet"|src="mark.svg"/)
   assert.ok(page.includes(await read('docs/demo.css')))
   assert.ok(page.includes('data:image/svg+xml;base64,'))
@@ -37,7 +37,7 @@ test('browser samples match the WebAssembly examples and their payload hashes', 
 })
 
 test('each kiosk order keeps the baseline, replays the repair and resets', async () => {
-  const html = await read('docs/index.html')
+  const html = await read('docs/lab.html')
   const elements = Object.fromEntries([...html.matchAll(/ id="([a-z]+)"/g)].map(m => [m[1],{}]))
   const { order, next, reset, active, total, actual } = elements
   order.selectedIndex = 0
