@@ -145,3 +145,22 @@ test('an accepted recovery needs a matching fresh readback',async () => {
   await d.poll()
   await assert.rejects(d.resume(id),/mismatch/)
 })
+
+test('offline enrollment selects a fourth kiosk and verifies the sample module once',async()=>{
+  const page = await standalone()
+  const js = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n')
+  const fleet = runInNewContext(js.replace(/startConsole\(\)\s*$/, 'browserFleet(samples)'),{atob})
+  const data = {code:'DEMO-04',name:'Lobby',site:'West'}
+  assert.throws(()=>fleet.enroll({...data,code:'unknown'}))
+  assert.equal(fleet.enroll(data).id,'04')
+  assert.throws(()=>fleet.enroll(data))
+  const d = fleet.read()[3]
+  const update = {id:d.id,from:d.active,previous:d.digest,digest:d.update.digest,target:d.update.revision}
+  assert.throws(()=>fleet.deploy({...update,previous:'stale'}))
+  fleet.deploy(update)
+  const after = fleet.read()[3]
+  assert.equal(after.price,'12.50')
+  assert.equal(after.digest,d.update.digest)
+  assert.equal(after.attempt.result,'verified')
+  assert.throws(()=>fleet.deploy(update))
+})

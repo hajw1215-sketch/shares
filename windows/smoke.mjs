@@ -13,3 +13,19 @@ try {
   assert.equal(row.price,'12.50')
   assert.equal(row.state,'online')
 } finally { await app.close() }
+
+// Also start an empty registry and serve all scripts without needing a pair.
+import { startCenter } from '../developer/center.mjs'
+import { mkdtemp,rmdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+const directory = await mkdtemp(join(tmpdir(),'shares-center-'))
+const center = await startCenter(directory,{},[],0)
+try {
+  assert.ok(center.setup)
+  assert.match(await (await fetch(center.url)).text(),/data-mode="center"/)
+  assert.equal((await fetch(center.url+'/center.js')).status,200)
+} finally {
+  await center.close()
+  await rmdir(directory)
+}

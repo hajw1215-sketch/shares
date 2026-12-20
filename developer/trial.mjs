@@ -274,7 +274,7 @@ async function trial(options) {
   } catch {
     const guidance = {
       setup: 'Check the paired directory or the local Python/cryptography and loopback listener.',
-      drill: 'Check the pairing and start an empty v0.7.0 field agent with --lan --drill.',
+      drill: 'Check the pairing and start an empty v0.8.0 field agent with --lan --drill.',
       seed: 'Confirm the paired test device is empty and reachable.',
       diagnose: 'Inspect device status and use recover if a receipt was created.',
       apply: 'Check the bundled repair and the failed pricing case.',

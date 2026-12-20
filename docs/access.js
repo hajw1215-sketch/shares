@@ -2,6 +2,7 @@
 // Public preview never asks for credentials. Live tokens stay in this tab's memory.
 function consoleAccess($,t,demo,ready,repaint) {
   let user = demo ? {role:'admin'} : null
+  const center = document.documentElement.dataset.mode==='center'
   const setup = document.documentElement.dataset.setup === 'yes'
   const roles = () => ({admin:t('Administrator','관리자'),operator:t('Operator','운영자'),viewer:t('Viewer','조회자')})
   function options(select,role) {
@@ -9,6 +10,7 @@ function consoleAccess($,t,demo,ready,repaint) {
     select.value = role
   }
   function words() {
+    if (center) $('gate').querySelector('.kicker').textContent=t('Management server','중앙 관리 서버')
     $('gate').hidden = !!user
     $('workspace').hidden = !user
     $('previewRole').hidden = !demo
@@ -21,7 +23,7 @@ function consoleAccess($,t,demo,ready,repaint) {
     $('codeLabel').hidden = !setup
     $('code').required = setup
     $('loginHeading').textContent = $('enter').textContent = setup ? t('Create administrator','관리자 만들기') : t('Sign in','로그인')
-    $('loginTip').textContent = setup ? t('Use 3–32 lowercase letters, digits, dots, underscores or hyphens. Start with a letter. Choose a password of at least 12 characters.','영문 소문자로 시작하는 3~32자 아이디와 12자 이상 비밀번호를 사용하세요. 숫자와 . _ - 도 쓸 수 있습니다.') : t('Sign in with your local ShareS account.','로컬 ShareS 계정으로 로그인하세요.')
+    $('loginTip').textContent = setup ? t('Use 3–32 lowercase letters, digits, dots, underscores or hyphens. Start with a letter. Choose a password of at least 12 characters.','영문 소문자로 시작하는 3~32자 아이디와 12자 이상 비밀번호를 사용하세요. 숫자와 . _ - 도 쓸 수 있습니다.') : center ? t('Use your ShareS management server account.','중앙 관리 서버 계정으로 로그인하세요.') : t('Sign in with your local ShareS account.','로컬 ShareS 계정으로 로그인하세요.')
     $('password').autocomplete = setup ? 'new-password' : 'current-password'
     $('newName').placeholder = t('Username','사용자 이름')
     $('newSecret').placeholder = t('Password · 12+ characters','비밀번호 12자 이상')
@@ -100,5 +102,5 @@ function consoleAccess($,t,demo,ready,repaint) {
     await change(data)
     if (!$('userError').textContent) $('newName').value = ''
   }
-  return {words,headers,readOnly:()=>user?.role==='viewer'}
+  return {words,headers,api,admin:()=>user?.role==='admin',readOnly:()=>user?.role==='viewer'}
 }

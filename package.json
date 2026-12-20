@@ -1,6 +1,6 @@
 {
   "name": "shares-kiosk",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "A signed kiosk release and recovery loop.",
@@ -10,6 +10,8 @@
   },
   "scripts": {
     "diagnose": "node developer/diagnose.mjs",
+    "center": "node developer/center.mjs",
+    "invite": "node developer/invite.mjs",
     "dashboard": "node developer/dashboard.mjs",
     "demo": "node developer/demo.mjs",
     "repair": "node developer/repair.mjs",

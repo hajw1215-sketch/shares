@@ -1,6 +1,6 @@
-import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=070'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=080'
 'use strict'
-// The static site never contacts an agent. Only the localhost server sets a different mode.
+// The static site never contacts an agent. Only a ShareS server sets a different mode.
 function browserFleet(builds, now = () => performance.now()) {
   function load(item) {
     const bytes = Uint8Array.from(atob(item.wasm), c => c.charCodeAt(0))
@@ -65,6 +65,22 @@ function browserFleet(builds, now = () => performance.now()) {
   crash(fleet[1])
   fleet[2].connected = false
   return {
+    enroll({name,site,code}) {
+      const valid = s=>/^[\p{L}\p{N} ._-]{1,36}$/u.test(s) && s.trim()===s
+      if (fleet.length!==3 || code!=='DEMO-04' || !valid(name) || !valid(site)) throw Error()
+      const d = {id:'04',connected:true,failures:0,last:null,name,site}
+      release(d,'baseline')
+      fleet.push(d)
+      return {id:d.id}
+    },
+    deploy({id,from,previous,target,digest}) {
+      const d = fleet.find(item=>item.id===id)
+      if (!d?.connected || !d.worker || from!==d.active || previous!==builds[d.active].digest ||
+          target!=='repaired' || digest!==builds.repaired.digest || previous===digest) throw Error()
+      release(d,target)
+      if (d.active!==target || d.worker(...cases[0])!==1250) throw Error()
+      d.attempt = {result:'verified',revision:target,at:Date.now(),actor:'demo',digest}
+    },
     read() {
       return fleet.map(d => {
         tick(d)
@@ -75,7 +91,8 @@ function browserFleet(builds, now = () => performance.now()) {
         return { id:d.id, policy:d.policy, state:'online', lastSeen:d.lastSeen, active:d.active,
           digest:builds[d.active].digest, price:(d.worker(...cases[0])/100).toFixed(2),
           failures:d.failures, last:d.last }
-      })
+      }).map((d,i)=>({...d,name:fleet[i].name,site:fleet[i].site,attempt:fleet[i].attempt,
+        update:{revision:'repaired',digest:builds.repaired.digest}}))
     },
     act(id, op, incident) {
       const d = fleet.find(d => d.id === id)
@@ -101,7 +118,7 @@ function browserFleet(builds, now = () => performance.now()) {
 function startConsole() {
   const $ = id => document.getElementById(id)
   const mode = document.documentElement.dataset.mode
-  const demo = mode === 'demo', paired = mode === 'paired' || mode === 'recovery'
+  const demo = mode === 'demo', center = mode === 'center', paired = center || mode === 'paired' || mode === 'recovery'
   const fleet = demo ? browserFleet(samples) : null
   let ko = navigator.language.startsWith('ko')
   const books = new Map(), storageKey = 'shares-demo-incidents-v6'
@@ -129,6 +146,13 @@ function startConsole() {
     return item
   }
   const access = consoleAccess($,t,demo,begin,paint)
+  const management = centerControls({$,t,access,fleet,enabled:center || demo,pending,label,refresh,
+    select(id) {
+      $('site').value = ''
+      $('search').value = ''
+      $('filter').value = 'all'
+      selected = id
+    }})
   function words() {
     document.documentElement.lang = ko ? 'ko' : 'en'
     for (const node of document.querySelectorAll('[data-ko]')) {
@@ -142,9 +166,11 @@ function startConsole() {
     $('search').placeholder = t('Name or device ID','기기 이름 또는 ID')
     $('filter').setAttribute('aria-label',t('Filter devices','기기 필터'))
     $('mode').textContent = demo ? t('Browser demo · simulated devices','웹 데모 · 가상 기기')
+      : center ? t('Management server · private fleet','중앙 관리 서버 · 사설망')
       : mode === 'recovery' ? t('Paired · recovery requested','페어링 · 복구 모드')
       : paired ? t('Paired devices · read only','페어링된 기기 · 읽기 전용') : t('Local sandbox · signed releases','로컬 실습 · 서명된 배포')
-    $('intro').textContent = demo ? t('Enable auto-recovery on Kiosk 02. Review the incident and alert preview below. All three devices are simulated.','가상 키오스크 02에서 자동 복구를 켜 보세요. 아래에서 장애 이력과 알림 미리보기를 확인할 수 있습니다.')
+    $('intro').textContent = demo ? t('Simulated devices only. No external connections or messages.','가상 기기로만 실습하며 외부 기기 연결과 메시지 전송은 없습니다.')
+      : center ? t('Updates require host approval and an administrator.','호스트에서 허용한 기기에 관리자만 업데이트를 적용할 수 있습니다.')
       : mode === 'recovery' ? t('Only opted-in devices can restore their last signed build after a worker stops.','복구를 허용한 기기에서만 워커 중단 후 마지막으로 검증한 모듈을 다시 실행합니다.')
       : paired ? t('Monitoring paired agents. This view cannot test, deploy or restart a device.','연결한 에이전트를 조회합니다. 여기서는 테스트, 배포, 재시작을 실행하지 않습니다.')
       : t('These temporary agents run signed sample modules on this computer.','이 컴퓨터에서 임시 현장 에이전트와 서명된 예제 모듈로 실습합니다.')
@@ -164,7 +190,7 @@ function startConsole() {
         const prior = book.phase
         const changes = track(book,d,Date.now(),'preview')
         changed ||= changes.length > 0 || book.phase !== prior
-        d.site = d.id === '03' ? 'South' : 'North'
+        d.site ??= d.id === '03' ? 'South' : 'North'
         d.events = book.events
       }
       const prev = devices.find(p => p.id === d.id)
@@ -295,6 +321,7 @@ function startConsole() {
     const d = shown.find(item => item.id === selected) ?? shown[0]
     if (d?.id !== selected) $('hashbox').open = false
     selected = d?.id
+    management.render(d,devices,error==='connection')
     $('empty').hidden = !!d
     $('analysis').hidden = true
     $('detail').hidden = $('history').hidden = !d
@@ -312,9 +339,18 @@ function startConsole() {
         const identity = element('span','','identity')
         identity.append(name)
         b.append(identity,element('span',state(item.state),'badge '+item.state))
-        b.onclick = () => { selected = item.id; $('hashbox').open = false; paint() }
+        b.onclick = () => {
+          selected = item.id
+          $('hashbox').open = false
+          paint()
+          if (matchMedia('(max-width:870px)').matches) $('detail').scrollIntoView({block:'start'})
+        }
         return b
       }))
+      if (matchMedia('(max-width:870px)').matches) {
+        const active = list.querySelector('[aria-pressed="true"]')
+        if (active) list.scrollLeft += active.getBoundingClientRect().left-list.getBoundingClientRect().left-4
+      }
       if (focus) Array.from(list.children).find(b => b.dataset.device === focus)?.focus({ preventScroll:true })
     }
     if (d) {
@@ -507,7 +543,7 @@ function startConsole() {
   async function refresh(op, id, ticket) {
     if (op && (access.readOnly() || pending.has(id))) return
     if (op) pending.add(id)
-    else if (busy) return
+    else if (busy && !id) return
     else busy = true
     let request
     try {

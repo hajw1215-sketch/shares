@@ -1,3 +1,7 @@
+import { startCenter } from '../developer/center.mjs'
+import { invite,stage } from '../developer/registry.mjs'
+import { request as tlsRequest } from 'node:https'
+import { setTimeout as delay } from 'node:timers/promises'
 import { adminHeaders } from '../tools/session-fixture.mjs'
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -322,3 +326,136 @@ test('one dashboard tracks two independent packaged agents over mTLS and targets
     assert.equal(right.events[0].change,'opened');
     assert.doesNotMatch(JSON.stringify([left,right]),/SHARES_|127\.0\.0\.1|developer\.env/);
   });
+
+test('center enrolls a live pinned pair once, enforces roles and verifies signed deployment across restarts',{skip},async t=>{
+  const address = '127.0.0.1'
+  const reserve = reservePort()
+  reserve.listen(0,address)
+  await once(reserve,'listening')
+  const port = reserve.address().port
+  const {path,field,developer} = pairedFixture(t,address,port)
+  await new Promise(done=>reserve.close(done))
+  const kiosk = new FieldAgent(createPublicKey(readFileSync(field.SHARES_RELEASE_VERIFY_FILE)))
+  const dir = join(path,'center')
+  const tls = {SHARES_CENTER_CERT:field.SHARES_CERT_FILE,SHARES_CENTER_KEY:field.SHARES_KEY_FILE}
+  await assert.rejects(startCenter(dir,tls,['--https',address],0),/locally/)
+  await assert.rejects(startCenter(dir,tls,['--https','10.0.0.5'],0),/mismatch/)
+  const listener = listenForDevice('--lan',kiosk,field)
+  await once(listener,'listening')
+  let app
+  t.after(async()=>{
+    await app?.close()
+    await new Promise(done=>listener.close(done))
+    await kiosk.close()
+  })
+  app = await startCenter(dir,{},[],0)
+  const credentials = {name:'manager',password:randomUUID()}
+  const post = (route,data,token)=>fetch(app.url+route,{method:'POST',headers:{
+    'X-ShareS':'dashboard',origin:app.url,'Content-Type':'application/json',Authorization:'Bearer '+token
+  },body:JSON.stringify(data)})
+  async function login(data) {
+    const reply = await post('/login',data)
+    assert.equal(reply.status,200)
+    return (await reply.json()).token
+  }
+  const get = async token=>{
+    const rows = await (await fetch(app.url+'/fleet',{headers:{'X-ShareS':'dashboard',Authorization:'Bearer '+token}})).json()
+    assert.ok(!JSON.stringify(rows).includes('pem'))
+    return rows
+  }
+  const admin = await login({...credentials,code:app.setup})
+  assert.deepEqual(await get(admin),[])
+  const limited = {name:'tech',password:randomUUID()}
+  assert.equal((await post('/users',{...limited,action:'create',role:'operator'},admin)).status,200)
+  const operator = await login(limited)
+  const old = await invite(dir,path,{},Date.now()-901000)
+  const {code,id} = await invite(dir,path,{updates:true})
+  assert.equal((await post('/enroll',{},null)).status,401)
+  assert.equal((await post('/deploy',{},null)).status,401)
+  const registration = {code,name:'Lobby',site:'서울'}
+  assert.equal((await post('/enroll',registration,operator)).status,403)
+  assert.equal((await post('/enroll',{...registration,code:old.code},admin)).status,409)
+  assert.equal((await post('/enroll',{...registration,name:'../bad'},admin)).status,409)
+  const race = await Promise.all([1,2].map(()=>post('/enroll',registration,admin)))
+  assert.deepEqual(race.map(r=>r.status).sort(),[201,409])
+  assert.equal((await post('/enroll',registration,admin)).status,409)
+  assert.equal((await post('/enroll',{...registration,code:(await invite(dir,path)).code},admin)).status,409)
+  let device
+  for (let i=0;i<60;i++) {
+    ;[device] = await get(admin)
+    if (device.state==='idle') break
+    await delay(50)
+  }
+  assert.equal(device.state,'idle')
+  assert.equal(device.id,id)
+  assert.equal((await get(operator))[0].update,undefined)
+  const request = {id,from:null,previous:null,target:device.update.revision,digest:device.update.digest}
+  assert.equal((await post('/deploy',request,operator)).status,403)
+  assert.equal((await post('/deploy',{...request,target:'other'},admin)).status,409)
+  const agent = new DeveloperAgent(req=>callDevice(req,developer),readFileSync(developer.SHARES_RELEASE_SIGN_FILE))
+  const baseline = await compileWat(readFileSync(new URL('../examples/kiosk.baseline.wat',import.meta.url),'utf8'))
+  await agent.release('baseline',baseline.template)
+  assert.equal((await post('/deploy',request,admin)).status,409)
+  assert.equal((await agent.status()).active,'baseline')
+  for (let i=0;i<60;i++) {
+    if ((await get(admin))[0].active==='baseline') break
+    await delay(50)
+  }
+  Object.assign(request,{from:'baseline',previous:baseline.digest})
+  assert.equal((await post('/deploy',request,admin)).status,204)
+  const [active] = await get(admin)
+  assert.equal(active.active,'repaired')
+  assert.equal(active.digest,request.digest)
+  assert.equal(active.attempt.result,'verified')
+  assert.equal(active.price,'12.50')
+  assert.equal((await post('/deploy',request,admin)).status,409)
+  await app.close()
+  app = await startCenter(dir,{},[],0)
+  const [persisted] = await get(await login(credentials))
+  assert.equal(persisted.attempt.actor,'manager')
+  assert.equal(persisted.id,id)
+  await app.close()
+  const faulty = {SHARES_KIOSK_WAT:fileURLToPath(new URL('../examples/kiosk.broken.wat',import.meta.url)),SHARES_KIOSK_REVISION:'bad-pricing'}
+  app = await startCenter(dir,faulty,[],0)
+  const fresh = await login(credentials)
+  let latest
+  for (let i=0;i<60;i++) {
+    latest = (await get(fresh))[0]
+    if (latest.state==='online') break
+    await delay(50)
+  }
+  assert.equal(latest.active,'repaired')
+  const bad = {id,from:latest.active,previous:latest.digest,target:latest.update.revision,digest:latest.update.digest}
+  assert.equal((await post('/deploy',bad,fresh)).status,409)
+  assert.equal((await get(fresh))[0].attempt.result,'rejected')
+  assert.equal((await agent.status()).digest,request.digest)
+  await app.close()
+  const readonly = join(path,'readonly')
+  app = await startCenter(readonly,{},[],0)
+  const observer = await login({...credentials,code:app.setup})
+  const readOnlyCode = (await invite(readonly,path)).code
+  assert.equal((await post('/enroll',{...registration,code:readOnlyCode,updates:true},observer)).status,201)
+  assert.equal((await post('/deploy',request,observer)).status,403)
+  assert.equal((await get(observer))[0].update,undefined)
+  await app.close()
+  app = await startCenter(dir,tls,['--https',address],0)
+  const send = (origin)=>new Promise((resolve,reject)=>{
+    const req = tlsRequest(app.url+'/login',{method:'POST',ca:readFileSync(field.SHARES_CA_FILE),
+      headers:{origin,'X-ShareS':'dashboard','Content-Type':'application/json'}},res=>{
+      res.resume()
+      resolve(res.statusCode)
+    })
+    req.on('error',reject)
+    req.end(JSON.stringify(credentials))
+  })
+  assert.equal(await send('http://127.0.0.1'),403)
+  assert.equal(await send(app.url),200)
+})
+
+test('only the host selects the staged kiosk module and revision',async()=>{
+  assert.equal((await stage()).revision,'repaired')
+  await assert.rejects(stage({SHARES_KIOSK_REVISION:'missing'}))
+  const file = fileURLToPath(new URL('../examples/kiosk.baseline.wat',import.meta.url))
+  await assert.rejects(stage({SHARES_KIOSK_WAT:file,SHARES_KIOSK_REVISION:'bad build'}))
+  assert.equal((await stage({SHARES_KIOSK_WAT:file,SHARES_KIOSK_REVISION:'jan-2'})).revision,'jan-2')
+})

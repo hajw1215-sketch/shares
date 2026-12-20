@@ -12,7 +12,7 @@ const passwordOK = p => typeof p === 'string' && p.trim().length >= 12 && p.leng
 const digest = (p,salt) => derive(p,salt,32,{N:131072,r:8,p:1,maxmem:192*1024*1024})
 const visible = ({name,role}) => ({name,role})
 
-async function body(req) {
+export async function body(req) {
   if (req.headers['content-type'] !== 'application/json') throw Error()
   let data = ''
   req.setEncoding('utf8')

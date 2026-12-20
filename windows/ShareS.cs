@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyVersion("0.8.0.0")]
 [assembly: AssemblyProduct("ShareS")]
 class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -39,7 +39,7 @@ class ShareS {
     }
 
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","0.7.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","0.8.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
     static void Install() {
@@ -111,14 +111,34 @@ class ShareS {
         if (args.Length==1 && args[0]=="--self-test") return Verify();
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
-        string text = remove ? "Remove ShareS 0.7.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained."
-            : "Install ShareS 0.7.0 for your Windows account?\n\nIncludes Node.js and a Start menu shortcut.\nStart at sign-in is optional and off by default.";
+        string text = remove ? "Remove ShareS 0.8.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained."
+            : "Install ShareS 0.8.0 for your Windows account?\n\nIncludes Node.js and a Start menu shortcut.\nStart at sign-in is optional and off by default.";
         if (MessageBox.Show(text+"\n\n"+folder,"ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
         if (remove) { Remove(); MessageBox.Show("ShareS removed.","ShareS Setup"); }
         else { Install(); Process.Start(Path.Combine(folder,"ShareS.exe")); }
         return 0;
     }
 #else
+    static void Invite() {
+        using (var file = new OpenFileDialog {Filter="Developer identity|developer.env"}) {
+            if (file.ShowDialog()!=DialogResult.OK) return;
+            var parent = Directory.GetParent(Path.GetDirectoryName(file.FileName));
+            if (parent==null || !String.Equals(file.FileName,Path.Combine(parent.FullName,"developer","developer.env"),StringComparison.OrdinalIgnoreCase))
+                throw new Exception("Choose developer.env in the private developer folder.");
+            var permission = MessageBox.Show("Allow administrators to deploy signed kiosk modules to this device?\n\nYes: enable updates\nNo: monitoring only\nCancel: do not issue a code",
+                "ShareS enrollment",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2);
+            if (permission==DialogResult.Cancel) return;
+            var args = "developer/invite.mjs \""+parent.FullName+"\"" + (permission==DialogResult.Yes ? " --updates":"");
+            using (var run = Process.Start(new ProcessStartInfo(Path.Combine(root,"node.exe"),args) {
+                WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
+            })) {
+                string output = run.StandardOutput.ReadToEnd().Trim();
+                run.WaitForExit();
+                if (run.ExitCode!=0) throw new Exception("Could not issue a code. Check the pair folder.");
+                MessageBox.Show(output+"\n\nUse Add device in the management server. Keep this code private.","ShareS enrollment");
+            }
+        }
+    }
     static void Launch(string[] cfg) {
         if (cfg.Length!=3 || cfg[1].Contains("\"")) throw new InvalidDataException();
         bool field = cfg[0]=="2";
@@ -129,7 +149,7 @@ class ShareS {
             args = "--env-file=field.env \""+Path.Combine(root,"field","main.mjs")+"\" --lan";
         } else {
             if (cfg[0]=="1" && !File.Exists(cfg[1])) throw new Exception("Select your private fleet.json.");
-            args = "developer/dashboard.mjs " + (cfg[0]=="1" ? "--fleet \""+cfg[1]+"\"" : "--sandbox-fleet");
+            args = cfg[0]=="3" ? "developer/center.mjs" : "developer/dashboard.mjs " + (cfg[0]=="1" ? "--fleet \""+cfg[1]+"\"" : "--sandbox-fleet");
             if (cfg[2]=="yes") args += " --alerts";
         }
         var start = new ProcessStartInfo(Path.Combine(root,"node.exe"),args) {
@@ -145,12 +165,12 @@ class ShareS {
             if (Owned(Link,Application.ExecutablePath)) Launch(cfg);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   0.7.0", ClientSize=new Size(500,356), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   0.8.0", ClientSize=new Size(500,356), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
             ForeColor=Color.FromArgb(78,41,181),Left=22,Top=16,Width=456,Height=42 });
         var mode = new ComboBox { Left=24,Top=68,Width=450,DropDownStyle=ComboBoxStyle.DropDownList };
-        mode.Items.AddRange(new [] {"Practice dashboard  •  Three signed workers","Fleet dashboard  •  Private fleet.json","Field agent  •  Private field.env (LAN)"});
+        mode.Items.AddRange(new [] {"Practice dashboard  •  Three signed workers","Fleet dashboard  •  Private fleet.json","Field agent  •  Private field.env (LAN)","Management server  •  Local console"});
         mode.SelectedIndex=Int32.Parse(cfg[0]);
         var path = new TextBox {Left=24,Top=112,Width=350,Text=cfg[1],ReadOnly=true};
         var browse = new Button {Left=385,Top=110,Width=90,Height=32,Text="Browse…"};
@@ -159,12 +179,18 @@ class ShareS {
         var info = new Label {Left=24,Top=225,Width=450,Height=55};
         Action update = delegate {
             browse.Enabled=mode.SelectedIndex!=0;
+            browse.Text=mode.SelectedIndex==3 ? "Invite…" : "Browse…";
+            path.Text=mode.SelectedIndex==3 ? "Use Invite for an existing private pair" : path.Text;
             alerts.Enabled=mode.SelectedIndex!=2;
             info.Text=mode.SelectedIndex==2 ? "Only use a field.env you trust. The LAN agent starts empty. Manual and automatic recovery are disabled in this mode."
                 : "Keep the console open. On first launch, use the setup code shown there. Press Ctrl+C in that console to stop.";
         };
         mode.SelectedIndexChanged += delegate {path.Clear();alerts.Checked=false;autorun.Checked=false;update();};
         browse.Click += delegate {
+            if (mode.SelectedIndex==3) {
+                try { Invite(); } catch (Exception err) { MessageBox.Show(err.Message,"ShareS"); }
+                return;
+            }
             using (var file = new OpenFileDialog {Filter=mode.SelectedIndex==2 ? "Field identity|field.env":"Fleet configuration|*.json"})
                 if (file.ShowDialog()==DialogResult.OK) path.Text=file.FileName;
         };
@@ -172,8 +198,8 @@ class ShareS {
         var run = new Button {Left=230,Top=294,Width=244,Height=38,Text="Save and launch",BackColor=Color.FromArgb(78,41,181),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
         EventHandler apply = delegate(object sender,EventArgs e) {
             try {
-                if (mode.SelectedIndex>0 && !File.Exists(path.Text)) throw new Exception("Choose a configuration file first.");
-                string[] next = {mode.SelectedIndex.ToString(),path.Text,alerts.Checked ? "yes":"no"};
+                if ((mode.SelectedIndex==1 || mode.SelectedIndex==2) && !File.Exists(path.Text)) throw new Exception("Choose a configuration file first.");
+                string[] next = {mode.SelectedIndex.ToString(),mode.SelectedIndex==3 ? "" : path.Text,alerts.Checked ? "yes":"no"};
                 if (autorun.Checked) Shortcut(Link,Application.ExecutablePath,"--startup");
                 else if (Owned(Link,Application.ExecutablePath)) File.Delete(Link);
                 File.WriteAllLines(prefs,next);

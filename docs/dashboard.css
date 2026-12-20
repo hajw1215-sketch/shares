@@ -225,3 +225,53 @@ meter::-webkit-meter-optimum-value{background:#6a43d2}
 #summary strong{font-size:21px}
 #login{padding:20px}
 }
+
+.centerbar,#rollout{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:#eee9ff;color:#372069;border-radius:15px;margin:15px 0 10px}
+.centerbar p,#buildResult{font-size:14px;margin-top:4px;color:#574b74}
+.centerbar button,#reviewBuild{flex:none}
+#rollout{display:block;padding:14px;border-radius:12px}
+#buildChange{font:13px/1.5 var(--mono);margin-top:4px}
+#buildResult:empty{display:none}
+#buildResult{font-size:13px}
+dialog{color:var(--ink);border:0;border-radius:20px;padding:24px;width:min(440px,92vw);box-shadow:0 18px 65px #16093e33}
+dialog::backdrop{background:#180c3b70}
+dialog label{display:block;font-size:14px;font-weight:600;margin:14px 0}
+dialog input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #cec9dc;font:16px "Segoe UI",sans-serif;margin-top:4px}
+dialog input:read-only{background:#f1edff;color:var(--purple);font-family:var(--mono)}
+#regError{color:#942333;font-size:14px}
+#regSubmit{width:100%;min-height:46px;margin-top:8px}
+#confirmTarget{font-weight:600;margin:18px 0}
+#confirmDigest{background:#f6f5fb;padding:12px;border-radius:8px;margin-top:5px}
+.mobileTabs{display:none}
+#fleet,#detail,#workspace{scroll-margin-top:10px}
+@media(max-width:870px){
+  html{scroll-padding-bottom:85px}
+  #workspace{padding-bottom:calc(65px + env(safe-area-inset-bottom))}
+  .mobileTabs{position:fixed;display:flex;align-items:stretch;background:#fff;gap:0;bottom:0;left:0;right:0;z-index:5;border-top:1px solid var(--rule);box-shadow:0 -4px 16px #27145309;padding-bottom:env(safe-area-inset-bottom)}
+  .mobileTabs a{flex:1;display:grid;place-items:center;min-height:54px;color:#534967;font-size:14px}
+  .mobileTabs a:active,.mobileTabs a:focus,body:not(:has(:target)) .mobileTabs a:first-child,#workspace:target .mobileTabs a:first-child,#fleet:target~.mobileTabs a:nth-child(2),#reports:target~.mobileTabs a:nth-child(3),#incidents:target~.mobileTabs a:nth-child(4){background:#f1edff;color:var(--purple);box-shadow:inset 0 3px 0 var(--purple)}
+  #devices{scroll-snap-type:x proximity}
+  .unit{scroll-snap-align:start}
+  button,select,input,.buttons button{min-height:44px}
+  #workspace input,#login input,#workspace select{font-size:16px}
+  .centerbar{padding:14px;gap:8px}
+  .centerbar p{font-size:13px}
+  #rollout .row,.terminal .row,.accessbar .identityLine{flex-wrap:wrap}
+  #revision{max-width:100%;white-space:normal}
+  .identity,.identity>span,.panel,.row>*{min-width:0}
+  #detail{order:0}
+  #analysis{order:1}
+  .list>.row select{max-width:60%}
+  .userline b{overflow-wrap:anywhere}
+  #login{margin-top:3vh}
+}
+@media(max-width:420px){
+  .centerbar{align-items:start;flex-wrap:wrap}
+  .centerbar button{width:100%}
+  .bar nav{gap:8px}
+  .bar nav a{font-size:12px}
+  .identityLine{gap:7px}
+  .filters select{max-width:100%}
+  .row{flex-wrap:wrap}
+  dialog{padding:18px}
+}

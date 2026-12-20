@@ -6,7 +6,9 @@ import { generateKeyPairSync } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
 import { resolve, dirname, join } from 'node:path'
 import { homedir } from 'node:os'
-import { accounts } from './accounts.mjs'
+import { createServer as httpsServer } from 'node:https'
+import { localPeers } from '../shared/network.mjs'
+import { accounts, body as requestBody } from './accounts.mjs'
 import { recorder, destinations } from './incidents.mjs'
 import { fileURLToPath } from 'node:url'
 import { FieldAgent } from '../field/agent.mjs'
@@ -173,14 +175,18 @@ export function monitor(source, onSample = () => {}) {
 }
 
 export async function serve(sources, options = {}) {
-  if (!sources.length || sources.length > 12 || new Set(sources.map(s => s.id)).size !== sources.length)
+  const {center,https} = options
+  if ((!sources.length && !center) || sources.length > 12 || new Set(sources.map(s => s.id)).size !== sources.length)
     throw Error('Choose 1 to 12 distinct devices.')
-  const local = sources.every(s => typeof s.action === 'function')
+  const local = !center && sources.every(s => typeof s.action === 'function')
   if (!local && sources.some(s => s.action)) throw Error('Cannot mix real and test sources')
   const access = await accounts(options.accountFile)
+  if (https && (!center || access.needsSetup())) throw Error('Initialize the administrator locally before enabling HTTPS.')
+  const address = https ? https.address : '127.0.0.1'
+  const accept = https ? localPeers(address) : null
   const books = await Promise.all(sources.map(s=>recorder(s,options)))
   let closing = false
-  const mode = local ? 'sandbox' : sources.some(s=>s.allowRecovery) ? 'recovery' : 'paired'
+  const mode = center ? 'center' : local ? 'sandbox' : sources.some(s=>s.allowRecovery) ? 'recovery' : 'paired'
   const devices = sources.map((source,i)=>monitor(source,d=>{
     if (!closing) books[i].sample(d)
   }))
@@ -189,6 +195,7 @@ export async function serve(sources, options = {}) {
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
   const files = new Map([
     ['/', ['text/html', page]],
+    ['/center.js', ['text/javascript', await read('docs/center.js')]],
     ['/access.js', ['text/javascript', await read('docs/access.js')]],
     ['/fleet.js', ['text/javascript', await read('docs/fleet.js')]],
     ['/diagnosis.js', ['text/javascript', await read('docs/diagnosis.js')]],
@@ -197,15 +204,19 @@ export async function serve(sources, options = {}) {
     ['/mark.svg', ['image/svg+xml', await read('docs/mark.svg')]]
   ])
   const busy = new Set()
-  const server = createServer(async (req, res) => {
+  const server = https ? httpsServer({key:https.key,cert:https.cert,minVersion:'TLSv1.3'}) : createServer()
+  const authority = ()=>address+(https && server.address().port===443 ? '' : ':'+server.address().port)
+  const origin = ()=>(https ? 'https://' : 'http://')+authority()
+  server.on('request',async (req, res) => {
     const send = (code, body = '', type = 'text/plain') => {
       res.writeHead(code, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" })
       res.end(body)
     }
-    const host = '127.0.0.1:' + server.address().port
-    if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://' + host)
+    if (closing || (accept && !accept(req.socket.remoteAddress))) return send(403)
+    const host = authority()
+    if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== origin())
       || req.headers['sec-fetch-site'] === 'cross-site') return send(403)
     const path = req.url.split('?')[0]
     if (files.has(path) && req.method === 'GET') {
@@ -213,11 +224,37 @@ export async function serve(sources, options = {}) {
       return send(200,path === '/' && access.needsSetup() ? body.replace('<html ','<html data-setup="yes" ') : body,type)
     }
     if (req.headers['x-shares'] !== 'dashboard') return send(403)
-    if (req.method === 'POST' && req.headers.origin !== 'http://' + host) return send(403)
+    if (req.method === 'POST' && req.headers.origin !== origin()) return send(403)
     if (!await access.current()) return send(401)
     if (['/login','/logout','/users'].includes(path)) return access.handle(req,path,send)
     const session = access.session(req)
     if (!session) return send(401)
+    if (center && req.method==='POST' && ['/enroll','/deploy'].includes(path)) {
+      if (session.role!=='admin') return send(403)
+      const authorized = async ()=>!closing && await access.current() && access.session(req)?.role==='admin'
+      try {
+        const data = await requestBody(req)
+        if (!await authorized()) return send(403)
+        if (path==='/enroll') {
+          const source = await center.enroll(data,authorized)
+          const book = await recorder(source,options)
+          const device = monitor(source,d=>{ if (!closing) book.sample(d) })
+          books.push(book)
+          devices.push(device)
+          sources.push(source)
+          void device.poll()
+          return send(201,JSON.stringify({id:source.id}),'application/json')
+        }
+        const i = sources.findIndex(s=>s.id===data.id)
+        if (!sources[i]?.deploy) return send(403)
+        if (busy.has(data.id)) return send(409)
+        busy.add(data.id)
+        try {
+          const ok = await sources[i].deploy(data,session.name,devices[i],authorized)
+          return send(ok ? 204 : 409)
+        } finally { busy.delete(data.id) }
+      } catch { return send(409) }
+    }
     const snapshot = device => {
       const row = device.get()
       if (session.role === 'viewer') delete row.recovery
@@ -227,7 +264,8 @@ export async function serve(sources, options = {}) {
       return send(200, JSON.stringify(devices.map(snapshot)), 'application/json')
     if (path === '/fleet' && req.method === 'GET') {
       const fleet = devices.map((d,i)=>({
-        ...snapshot(d), site:sources[i].site, name:sources[i].name, ...books[i].view()
+        ...snapshot(d), ...(center && session.role==='admin' ? {update:sources[i].update,attempt:sources[i].attempt} : {}),
+        site:sources[i].site, name:sources[i].name, ...books[i].view()
       }))
       return send(200,JSON.stringify(fleet),'application/json')
     }
@@ -253,7 +291,7 @@ export async function serve(sources, options = {}) {
       send(204)
     } catch { send(503) } finally { busy.delete(id) }
   })
-  server.listen(0, '127.0.0.1')
+  server.listen(options.port ?? 0, address)
   await once(server, 'listening')
   const refresh = () => devices.forEach((d,i) => {
     const current = d.get()
@@ -264,7 +302,7 @@ export async function serve(sources, options = {}) {
   const timer = setInterval(refresh, 2000)
   return {
     setup:access.setup,
-    url: 'http://127.0.0.1:' + server.address().port,
+    url: origin(),
     async close() {
       closing = true
       clearInterval(timer)

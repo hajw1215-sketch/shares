@@ -1,0 +1,28 @@
+// Pre-authorize a paired device locally. No network endpoint accepts key material.
+import { spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { invite,home } from './registry.mjs'
+
+try {
+  const args = process.argv.slice(2)
+  const create = args[0]==='--new'
+  if (create) args.shift()
+  const input = args.shift()
+  if (!input || input.startsWith('--') || args.some(a=>!['--updates','--recover'].includes(a))) throw Error()
+  const pair = create ? join(homedir(),'shares-pair-'+randomUUID()) : input
+  if (create) {
+    const tool = fileURLToPath(new URL('../tools/pair.py',import.meta.url))
+    const result = spawnSync(process.platform==='win32' ? 'python':'python3',
+      [tool,'--address',input,'--out',pair],{stdio:'inherit'})
+    if (result.status!==0) throw Error()
+    console.log('Private pair folder:',pair)
+  }
+  const result = await invite(home,pair,{updates:args.includes('--updates'),recover:args.includes('--recover')})
+  console.log('Device',result.id,'· one-time enrollment code (15 minutes):',result.code)
+} catch {
+  console.error('Check the pair. Usage: npm run invite -- <pair-root> [--updates] [--recover] or use --new <field-ip> instead of the pair root.')
+  process.exitCode=1
+}

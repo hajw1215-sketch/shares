@@ -1,11 +1,62 @@
-# ShareS v0.7.0 · 여러 현장 PC 관리와 장애 복구
+# ShareS v0.8.0 · 중앙 관리 서버와 키오스크 업데이트
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=070) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-0.7.0.zip) · [English guide](README.md#two-pc-recovery)
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=080) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-0.8.0.zip) · [English guide](README.md#two-pc-recovery)
+
+## 모바일에서 먼저 체험하기
+
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=080)에서 **＋ 기기 등록 → 등록하고 상태 확인 → 업데이트 검토 → 업데이트 적용** 순서로 진행하세요. 예제 코드 `DEMO-04`로 가상 기기 4번이 추가됩니다. 실행 버전이 `baseline`에서 `repaired`로 바뀌고 12.50달러 영수증이 유지되는지 확인하세요. 하단 메뉴로 개요, 기기, 통계, 이력을 이동합니다. 공개 데모는 브라우저 안에서만 동작합니다.
+
+## 중앙 관리 서버 시작
+
+사설망의 관리용 PC 한 대에서 Windows 런처 **Management server → Save and launch**를 선택하세요. 소스 ZIP을 사용하는 경우 Node.js 22 이상이 설치된 PC에서 다음 명령으로 시작합니다.
+
+```powershell
+npm.cmd ci --ignore-scripts
+npm.cmd run center
+```
+
+관리 PC에서 `http://127.0.0.1:8740`을 열고 콘솔의 일회용 설정 코드로 최초 관리자를 만듭니다. 중앙 서버 계정은 기존 로컬 대시보드 계정과 별개입니다. 등록 정보, 기기별 최근 배포 결과, 계정과 이력은 `~/.shares/center`에 저장됩니다. 이 폴더는 비공개로 유지하고 서버는 하나만 실행하세요. 브라우저를 닫아도 서버가 실행되는 동안 최대 12대의 상태를 2초마다 확인합니다.
+
+### 기기 등록
+
+- **이미 페어링한 경우** Windows 런처에서 **Management server → Invite…**를 누르고 해당 기기의 `developer\developer.env`를 선택합니다. 서명 업데이트를 허용하려면 Yes, 모니터링만 하려면 No를 선택하세요. 소스에서는 별도 창에서 `npm.cmd run invite -- "C:\private\pair" --updates`를 실행합니다. 업데이트 권한은 기본으로 꺼져 있습니다. 수동 복구까지 필요하면 `--recover`를 추가하고 현장에서도 복구를 허용하세요.
+- **새 기기인 경우** 관리 PC에 Python 3.10 이상과 `tools/requirements.txt`의 패키지를 준비한 뒤 새 PowerShell 창에서 아래 명령을 실행합니다. 예시 IP는 현장 PC의 실제 사설 IPv4 주소로 바꾸세요.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r tools/requirements.txt
+$env:Path = (Resolve-Path .\.venv\Scripts).Path + ";" + $env:Path
+npm.cmd run invite -- --new 192.168.1.42 --updates
+```
+
+설치판만 있는 경우 `%LOCALAPPDATA%\ShareS\0.8.0` 폴더에서 같은 Python 준비 과정을 거친 뒤 마지막 명령 대신 `.\node.exe developer/invite.mjs --new 192.168.1.42 --updates`를 실행하세요. 생성된 경로에서 **field 폴더만** 안전하게 현장 PC로 전달합니다. 현장 PC에서 런처의 **Field agent**로 `field.env`를 선택하거나 Node.js가 있다면 `start-field.cmd`를 실행하세요. 기본 포트는 TCP 8443입니다.
+
+현장 에이전트를 실행한 뒤 중앙 서버에서 관리자 계정으로 **＋ 기기 등록**을 누르고 15분 동안 유효한 일회용 코드, 고유한 기기 이름과 지점을 입력하세요. 등록할 때 서버가 상호 TLS와 고정된 인증서 지문으로 기기를 확인합니다. 표시된 기기 ID와 발급 화면의 ID를 대조하세요. 시간이 지나면 기존 페어링으로 코드를 다시 발급하세요.
+
+### 서명된 원격 업데이트
+
+업데이트를 허용한 기기가 대기 중이거나 실행 중이면 관리자가 **업데이트 검토 → 대상 기기·버전·SHA-256 확인 → 업데이트 적용**을 진행합니다. 서버가 해당 기기의 키로 서명하고 현장에서 서명과 계산 테스트를 확인합니다. 이후 서버가 실행 버전, 해시, 12.50달러 영수증을 재확인해야 검증 완료로 표시됩니다. 결과가 미확인이면 실제 실행 버전부터 확인하세요.
+
+대상은 **ShareS 키오스크의 WebAssembly 가격 계산 모듈**로 한정됩니다. Windows, 에이전트 자체, 다른 프로그램은 변경하지 않습니다. 에이전트를 재시작하면 메모리의 워커는 사라지므로 대기 상태에서 다시 배포하세요. 기본 `repaired`는 실습용입니다. 검토한 모듈을 준비할 때는 서버를 종료한 뒤 `SHARES_KIOSK_WAT`에 WAT 파일의 절대 경로, `SHARES_KIOSK_REVISION`에 버전 이름을 함께 설정하고 서버를 다시 시작하세요.
+
+### 휴대폰에서 실제 서버 열기
+
+최초 관리자 등록 후 Ctrl+C로 로컬 서버를 종료합니다. 관리 PC의 사설 IPv4 주소가 IP SAN에 포함되고 휴대폰이 신뢰하는 별도 PEM 인증서 체인과 개인 키를 준비하세요. 아래의 경로와 IP를 바꾸고 서버를 실행합니다.
+
+```powershell
+$env:SHARES_CENTER_CERT = "C:\private\center-chain.pem"
+$env:SHARES_CENTER_KEY = "C:\private\center-key.pem"
+npm.cmd run center -- --https 192.168.1.10
+```
+
+설치판에서는 설치 폴더의 `.\node.exe developer/center.mjs --https 192.168.1.10`을 사용합니다. 같은 서브넷의 휴대폰에서 출력된 HTTPS 주소로 로그인하세요. TLS 1.3을 사용하며 기본 실행은 관리 PC 내부 접속만 허용합니다. 인터넷에 포트를 공개하거나 인증서 경고를 무시하지 마세요. 알림을 켤 때는 마지막에 `--alerts`를 붙입니다.
 
 ## Windows 설치와 자동 실행
 
-1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v0.7.0/ShareS-Setup-0.7.0-win-x64.exe)을 받습니다. **코드 서명이 없는 설치 파일**입니다. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-0.7.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v0.7.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
-2. 설치를 확인하면 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\0.7.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 콘솔은 열어 두세요.
+v0.7.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시 실행해 바로가기를 제거한 뒤 v0.8.0을 설치하세요. 기존 로컬 계정과 이력은 유지됩니다.
+
+1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-Setup-0.8.0-win-x64.exe)을 받습니다. **코드 서명이 없는 설치 파일**입니다. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-0.8.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v0.8.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
+2. 설치를 확인하면 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\0.8.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 콘솔은 열어 두세요.
 3. 실제 현장에서는 아래 절차로 먼저 페어링하세요. **Fleet dashboard**는 개발자 PC의 비공개 `fleet.json`을 사용합니다. **Field agent**는 신뢰하는 `field.env`로 LAN 에이전트를 시작하며 초기 배포와 수동·자동 복구는 꺼져 있습니다. 서명 배포와 복구 허용은 아래 명령으로 진행하세요.
 4. 로그인할 때 자동으로 실행하려면 **Launch this mode when I sign in to Windows**에 체크하고 **Save settings**를 누르세요. 기본값은 꺼짐이며 현재 사용자가 Windows에 로그인한 뒤 시작됩니다. 체크를 해제하고 저장하면 자동 실행이 해제됩니다.
 5. 종료는 콘솔에서 Ctrl+C를 누릅니다. 삭제는 프로그램을 종료한 후 같은 설치 파일을 다시 실행하세요. 실행 설정, 계정, 장애 이력, 페어링 파일은 유지됩니다.
@@ -60,7 +111,7 @@ $fieldIP = Read-Host "현장 PC의 사설 IPv4 주소"
 .\.venv\Scripts\python.exe tools/pair.py --address $fieldIP --out $pair
 ```
 
-페어링 폴더는 저장소 밖의 새 경로를 사용하세요. 이미 있으면 다른 이름을 선택하세요. 기본 포트는 TCP 8443입니다. 생성된 **field 폴더만** 신뢰할 수 있는 방법으로 현장 PC의 비공개 폴더에 옮깁니다. 개발자용 서명 키가 들어 있는 `developer` 폴더는 전송하지 마세요. 예전 페어링에 들어 있는 에이전트는 v0.7.0 명령을 지원하지 않습니다.
+페어링 폴더는 저장소 밖의 새 경로를 사용하세요. 이미 있으면 다른 이름을 선택하세요. 기본 포트는 TCP 8443입니다. 생성된 **field 폴더만** 신뢰할 수 있는 방법으로 현장 PC의 비공개 폴더에 옮깁니다. 개발자용 서명 키가 들어 있는 `developer` 폴더는 전송하지 마세요. 실습에는 이 버전에서 생성한 에이전트를 권장합니다.
 
 ## 2. 현장 PC에서 실습 모드 시작
 
