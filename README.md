@@ -1,43 +1,82 @@
-[![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/?v=050)
+[![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/?v=060)
 
-**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=050)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.5.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.5.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=060)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.6.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.6.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
 
-**What if the pricing worker crashes while your dashboard is closed?** With automatic recovery enabled, the field agent can restore its last signed WebAssembly build on its own. Local AI suggests what to check, and the agent verifies the result independently.
+**Two kiosks stopped responding. Which one can you safely recover?** ShareS tracks connection loss and worker exits independently, keeps a history for each device and suggests what to check before taking action.
 
-[Try Kiosk 02](https://hajw1215-sketch.github.io/shares/?v=050) · [Two-PC guide](#two-pc-recovery) · [한국어 실습 가이드](TWO-PC.ko.md)
+[Try the fleet dashboard](https://hajw1215-sketch.github.io/shares/?v=060) · [Connect multiple PCs](#manage-a-fleet) · [한국어 가이드](TWO-PC.ko.md)
 
-1. Click **Enable auto-recovery** on Kiosk 02. Watch for the same build, a $12.50 receipt and the elapsed recovery time.
-2. Click **Simulate crash** within 60 seconds. The agent pauses, and **AI diagnosis** explains the repeated stop. Review the evidence and click **Restore worker** to intervene.
-3. Select Kiosk 01. Its rejected update missed the correct price by twice the discount. The model suggests a sign error. Kiosk 03 has no connection, so its worker state remains unknown.
+1. On Kiosk 02, read the **AI recovery plan** and click **Enable auto-recovery**. Check the verified build and $12.50 receipt.
+2. Click **Simulate crash** within 60 seconds. Compare the updated plan with Kiosk 03, which has lost contact. A disconnected agent cannot receive a remote restore.
+3. Open **Incidents & alerts**, filter by device, then export the filtered JSON. The public site uses three simulated kiosks and local storage. Alerts are previews. Reloading starts a fresh simulation with the previous incident history.
 
-The public demo simulates three devices and runs real WebAssembly in the browser. Try a real child process locally with Node.js 22+.
+To run three independent signed workers on one PC with Node.js 22+, open a checkout and run the following commands.
 
 ```sh
 npm ci --ignore-scripts
-npm run dashboard -- --auto-recover
+npm run dashboard -- --sandbox-fleet
 ```
 
-Open the printed loopback address and choose **Simulate crash**. Watch the attempt counter and the full module hash. Omit the flag to keep manual recovery. Stop the sandbox with Ctrl+C.
+Open the printed loopback address. Kiosk 02 has automatic recovery enabled. The other two require manual intervention. Stop the sandbox with Ctrl+C.
+
+## Manage a fleet
+
+[Pair each field PC separately](#two-pc-recovery) on a trusted private network. Keep the developer folders and fleet configuration outside the checkout. Copy [the example](examples/fleet.example.json) to a private `fleet.json` and edit it.
+
+```json
+[
+  { "name": "Lobby", "site": "North", "pair": "./pairs/lobby", "recover": true },
+  { "name": "Cafe", "site": "South", "pair": "./pairs/cafe", "recover": false }
+]
+```
+
+```sh
+npm run dashboard -- --fleet "/path/to/fleet.json"
+```
+
+- Use 1–12 distinct pair roots. Paths resolve relative to the JSON file. Choose a unique name and a site for each device. Labels allow letters, numbers, spaces, periods, underscores and hyphens up to 36 characters.
+- **Read-only by default.** Set `recover` to the boolean `true` only for approved targets. The field agent must also allow manual recovery. A separate on-site startup flag controls automatic recovery. Search by name or fingerprint prefix and filter by site or state. Different devices can recover concurrently. Each device accepts one dashboard action at a time.
+- **Recovery advice** combines the local AI classification, current status, recovery permission and observed stops in the past hour. For example, repeated exits prompt an on-site review. Each plan includes a check. A recommendation never starts a recovery.
+
+### History and alerts
+
+The developer dashboard records transitions while its process is running, even when its tab is closed. Use one dashboard process per pair. Each full certificate fingerprint has a separate JSON file in `~/.shares/fleet-history`. Local practice uses `~/.shares/sandbox-history`. The latest 100 events per device survive restarts. If storage fails the dashboard shows a warning and keeps the current session in memory. Treat the directory and exported files as private.
+
+Outage durations are measured between developer observations and can include monitoring gaps. Brief changes between polls may be missed. A link coming back closes only the connectivity incident. A running worker closes its outage. A separate verification entry records the field agent's automatic recovery time. Past pricing errors are observations, not new outage alerts.
+
+**Webhook delivery is optional.** Set `SHARES_ALERT_URL` privately in the dashboard environment to an HTTPS receiver you control. Append `--alerts` as the final flag. For a local test receiver, HTTP is allowed only on 127.0.0.1 or ::1. Keep the URL out of the repository, browser and fleet file.
+
+```sh
+npm run dashboard -- --fleet "/path/to/fleet.json" --alerts
+```
+
+Each JSON POST contains only the short device ID, observation time in Unix milliseconds, event type, transition and optional duration in milliseconds.
+
+```json
+{"device":"1a2b3c4d","at":1797700000000,"kind":"worker","change":"cleared","ms":4050}
+```
+
+The receiver gets worker and connection incidents opening and clearing, plus separate automatic recovery holds and failures. Repeated polls do not resend the same transition. Delivery is best effort with a four-second timeout, up to eight outstanding notifications per device, no redirects and no retries. A 2xx response means the endpoint accepted the POST. Use **Delivery failed** to find failed or unconfirmed attempts. Disabling alerts does not replay earlier events when they are enabled later.
 
 ## Recovery policy and AI diagnosis
 
 - **Off by default.** Only a local startup flag enables automatic recovery. The field agent tracks the active child process, waits three seconds after exit, then tries once. It verifies the cached signed packet, reruns pricing tests and checks the live revision, SHA-256 and $12.50 receipt. It needs neither a model nor a dashboard connection.
 - **Stop conditions.** A second exit within 60 seconds of the previous attempt stays on hold until intervention. A failed verification also stops automation. Review the incident before a manual restore or a separate signed deployment. Closing the agent cancels pending work. A replacement build invalidates the old recovery. Counters and payloads live in memory.
 - **Local AI.** The [k-nearest-neighbors classifier](docs/diagnosis.js) compares the current observation to synthetic incident examples. It uses state, exit category, recovery result, journal history and a normalized price error when available. It requires two agreeing neighbors among three and limits the distance to the closest case. It can abstain. The labels are hypotheses, with no measured accuracy on production incidents. No external inference request is made by the dashboard.
-- **Optional Codex report.** On a paired developer PC with a signed-in native Codex CLI, run `npm run diagnose -- --pair "<pair-root>"` and optionally append `--ko`. This requests one model turn using your account. The [report command](developer/diagnose.mjs) reads one observation and sends categories, receipt match and a rounded, bounded price-error ratio. It excludes identifiers, addresses, raw logs, orders, keys and source. It prints a hypothesis, evidence, uncertainty and one check. It has no recovery or deployment step. The default CLI model can be overridden with `SHARES_CODEX_MODEL`.
+- **Optional Codex report.** On a paired developer PC with a signed-in native Codex CLI, run `npm run diagnose -- --pair "<pair-root>"` and optionally append `--ko`. This requests one model turn using your account. The [report command](developer/diagnose.mjs) reads one observation and sends categories, ticket availability, receipt match and a rounded, bounded price-error ratio. It excludes identifiers, addresses, raw logs, orders, keys and source. It prints a hypothesis, evidence, uncertainty, a check, a recovery recommendation and a stop condition. It has no recovery or deployment step. The default CLI model can be overridden with `SHARES_CODEX_MODEL`.
 
-**Test scope.** The packaged field process, mutual TLS connection, signed drill, dashboard and live readback have been exercised on one Windows host over loopback. Testing across two physical PCs is still outstanding.
+**Test scope.** Two packaged agents with distinct identities ran concurrently over mutual TLS on one Windows PC. Tests also covered 12 simulated sources, a local webhook receiver and injected Codex responses. Multiple physical PCs, production receivers and live Codex reports remain unverified.
 
 ## Two-PC recovery
 
-Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v0.5.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.5.0/ShareS-0.5.0.zip). Older field packages lack automatic recovery.
+Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v0.6.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-0.6.0.zip). Older field packages lack automatic recovery.
 
 **1. Developer PC** — In PowerShell at the project root, supply the field PC's address and create a new pair outside the checkout.
 
 ```powershell
 npm.cmd ci --ignore-scripts
 python -m pip install -r tools/requirements.txt
-$pair = Join-Path $HOME "shares-pair-050"
+$pair = Join-Path $HOME "shares-pair-060"
 $fieldIP = Read-Host "Private IPv4 address of field PC"
 python tools/pair.py --address $fieldIP --out $pair
 ```
@@ -72,7 +111,7 @@ Use `--lan --auto-recover` for automatic recovery alone. Add `--allow-recovery` 
 
 ## Monitor a device
 
-[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=050) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
+[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=060) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
 
 | Mode | Data and controls |
 | --- | --- |
@@ -105,7 +144,7 @@ npm run dashboard -- --pair "/path/to/pair-a" --pair "/path/to/pair-b"
 - Each device is sampled every two seconds, with at most one read cycle in flight per device. The browser refreshes every two seconds. Network errors hide the current build and price. A reading older than ten seconds is marked offline. **Idle** means the agent has no release. **Worker down** means the agent responded but the worker could not report its state.
 - The connection strip shows the last 30 reads for the selected device. Empty slots have no observations. Green means the agent responded, even if its worker stopped. Stripes indicate a missing response.
 - Agents retain up to 50 journal entries. The dashboard shows the latest issue category. History may include rejected candidates even after a repair. The feed records the last 30 changes observed in this tab, using local observation times. Short transitions between samples can be missed. The dashboard never sends raw logs or device credentials to the browser.
-- For an offline walkthrough, download [ShareS-0.5.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.5.0/ShareS-0.5.0.html) or run `node tools/offline.mjs ShareS-0.5.0.html`. External links require connectivity.
+- For an offline walkthrough, download [ShareS-0.6.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-0.6.0.html) or run `node tools/offline.mjs ShareS-0.6.0.html`. External links require connectivity.
 
 ## Try the order lab
 
@@ -117,7 +156,7 @@ Choose **No discount** in the [order lab](https://hajw1215-sketch.github.io/shar
 2. Click **Apply repair**. Four checks pass and the active build changes from `ab860b22` to `1f6b2428`. The receipt still says **$15.00**.
 3. Run the signed trial below to verify the same payloads with a separate field process. The browser alone runs bundled WebAssembly locally, without a device, signing keys or model access.
 
-For an offline demo, open [ShareS-lab-0.5.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.5.0/ShareS-lab-0.5.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.5.0.html lab` with a new output filename.
+For an offline demo, open [ShareS-lab-0.6.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-lab-0.6.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.6.0.html lab` with a new output filename.
 
 ## How the Node.js prototype works
 
@@ -219,7 +258,7 @@ The developer folder keeps the diagnosis and generated WAT in a unique trial dir
 - The live trial sends the failed WAT, revision, one numeric failure and pricing contract to Codex. It defaults to `gpt-6.2-sol` at medium effort. Set `SHARES_CODEX_BIN` to the native executable's absolute path or `SHARES_CODEX_MODEL` to an available model. Use synthetic inputs only.
 - The LAN listener checks the local subnet and mutual TLS. The repair client also pins the server certificate. A pair expires after 90 days. Generate a new pair after expiry or address changes. **Keep identities outside Git.** The explicit `--external` flag in place of `--lan` removes the subnet check. This increases exposure to trusted certificate holders. Keep the trial on a private network.
 - The kiosk accepts receipt templates and small, stateless `quote(i32, i32, i32) -> i32` modules. Inputs are nonnegative integer quantities and cents whose product fits a signed 32-bit integer. The worker rejects imports, memory and start functions. It has a two-second execution budget. The live tests include fixed cases, randomized cases and the latest failed input.
-- This prototype stores active state and up to 50 journal entries in memory. Restarting the agent clears them. General app installation, persistent rollback across reboots, fleet management and durable replay protection are outside this demo's scope.
+- This prototype stores active state and up to 50 journal entries in memory. Restarting the agent clears them. General app installation, persistent rollback across reboots, remote OS administration and durable replay protection are outside this demo's scope.
 
 ## What evidence would you want?
 

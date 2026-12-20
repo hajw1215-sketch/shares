@@ -135,3 +135,53 @@ li span{grid-column:1/-1}
 .detail{order:-1}
 .list:has(#empty:not([hidden])){order:-2}
 }
+
+.filters{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
+.filters input,.filters select{min-width:0;max-width:100%}
+.filters input{font:inherit;font-size:14px;border-radius:9px;border:1px solid #d8d3e6;color:var(--ink);padding:8px 12px;flex:1 1 130px}
+#site{max-width:48%}
+#devices{max-height:310px}
+.plan{margin:14px 0;padding:13px 15px;border:1px solid #d6cafa;background:#f7f5ff;border-radius:12px}
+.plan .row{flex-wrap:wrap;gap:4px}
+.plan b{color:var(--purple)}
+.plan p{font-size:14px;margin-top:6px}
+#verify,#storage,#frequency{font:13px/1.45 "Segoe UI",sans-serif;color:var(--dim)}
+.incidents{margin-top:16px}
+#storage{margin-left:auto}
+#inbox{font-size:14px;background:#eeebff;color:#4520a8;border-radius:9px;padding:11px 14px;margin:10px 0}
+#inbox.problem{background:#fff0f1;color:#a4283b}
+#timeline{max-height:330px}
+#timeline li{grid-template-columns:minmax(142px,1fr) 1.25fr 2fr auto;gap:14px}
+#timeline button{color:var(--purple);background:transparent;border:0;padding:4px 0;text-align:left}
+#timeline button:hover{text-decoration:underline}
+#timeline .sent,#timeline .cleared{color:#056349}
+#timeline .failed,#timeline .opened{color:#a4283b}
+#timeline .badge{justify-self:start}
+#name{min-width:0}
+#which{max-width:min(100%,310px)}
+#plan[hidden]+#hint{margin-top:12px}
+@media(max-width:870px){
+.grid{display:grid;grid-template-columns:minmax(0,1fr)}
+.list{display:contents}
+.list>.row{order:-5;margin:8px 0 0}
+.list>.filters{order:-4;margin:0}
+#devices,#empty{order:-3}
+#devices{display:flex;overflow:auto;padding:4px}
+.unit{width:auto;flex:0 0 auto;min-width:185px;max-width:80vw}
+#analysis,#history{background:white;border:1px solid var(--rule);border-radius:14px;padding:15px;margin:0}
+#history{order:2}
+#timeline li{grid-template-columns:1fr auto;gap:5px}
+#timeline li span{grid-column:auto}
+#storage{margin-left:0;flex-basis:100%}
+}
+@media(max-width:480px){
+.filters select{font-size:12px;padding:9px 6px}
+#timeline li{font-size:13px}
+#timeline time{font-size:12px}
+.incidents .row{flex-wrap:wrap}
+}
+
+.intro{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.intro a{font-size:14px}
+#incidents{scroll-margin-top:16px}
+@media(min-width:871px){.grid{align-items:stretch}.detail{display:flex;flex-direction:column}.detail .buttons{margin-top:auto;padding-top:14px}}

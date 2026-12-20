@@ -1,6 +1,6 @@
-# ShareS v0.5.0 · PC 두 대로 키오스크 워커 복구하기
+# ShareS v0.6.0 · 여러 현장 PC 관리와 장애 복구
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=050) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.5.0/ShareS-0.5.0.zip) · [English guide](README.md#two-pc-recovery)
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=060) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.6.0/ShareS-0.6.0.zip) · [English guide](README.md#two-pc-recovery)
 
 ## 복구 범위
 
@@ -25,12 +25,12 @@
 npm.cmd ci --ignore-scripts
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r tools/requirements.txt
-$pair = Join-Path $HOME "shares-pair-050"
+$pair = Join-Path $HOME "shares-pair-060"
 $fieldIP = Read-Host "현장 PC의 사설 IPv4 주소"
 .\.venv\Scripts\python.exe tools/pair.py --address $fieldIP --out $pair
 ```
 
-페어링 폴더는 저장소 밖의 새 경로를 사용하세요. 이미 있으면 다른 이름을 선택하세요. 기본 포트는 TCP 8443입니다. 생성된 **field 폴더만** 신뢰할 수 있는 방법으로 현장 PC의 비공개 폴더에 옮깁니다. 개발자용 서명 키가 들어 있는 `developer` 폴더는 전송하지 마세요. 예전 페어링에 들어 있는 에이전트는 v0.5.0 명령을 지원하지 않습니다.
+페어링 폴더는 저장소 밖의 새 경로를 사용하세요. 이미 있으면 다른 이름을 선택하세요. 기본 포트는 TCP 8443입니다. 생성된 **field 폴더만** 신뢰할 수 있는 방법으로 현장 PC의 비공개 폴더에 옮깁니다. 개발자용 서명 키가 들어 있는 `developer` 폴더는 전송하지 마세요. 예전 페어링에 들어 있는 에이전트는 v0.6.0 명령을 지원하지 않습니다.
 
 ## 2. 현장 PC에서 실습 모드 시작
 
@@ -76,6 +76,42 @@ npm.cmd run dashboard -- --recover-pair "$pair"
 npm.cmd run diagnose -- --pair "$pair" --ko
 ```
 
-기기 상태와 오류 분류, 종료 유형, 복구 결과, 금액 일치 여부와 할인액 대비 오차 비율을 요약해 Codex에 한 번 보냅니다. 실제 주문, 원본 로그, 기기 식별자, 주소, 키, 소스는 요청에 넣지 않습니다. 원인 가설, 근거, 불확실성, 확인 방법을 출력합니다. 이 명령으로 복구나 배포를 실행할 수 없습니다.
+기기 상태와 오류 분류, 복구 요청 가능 여부, 종료 유형, 복구 결과, 금액 일치 여부와 할인액 대비 오차 비율을 요약해 Codex에 한 번 보냅니다. 실제 주문, 원본 로그, 기기 식별자, 주소, 키, 소스는 요청에 넣지 않습니다. 원인 가설, 근거, 불확실성, 확인 방법, 권장 복구 절차와 중단 조건을 출력합니다. 이 명령으로 복구나 배포를 실행할 수 없습니다.
 
 실험 기록을 공유할 때는 실제 IP, 인증서, 키, 환경 파일, 폴더 경로와 원본 로그를 제외하세요. 테스트 환경과 관찰한 상태 전환만으로도 충분합니다.
+
+## 6. 여러 현장 PC 등록
+
+실제 기기 없이 먼저 실습하려면 1단계의 npm 설치 후 `npm.cmd run dashboard -- --sandbox-fleet`를 실행하세요. 독립된 워커 3개가 실행되며 02번만 자동 복구됩니다. 공개 웹 데모는 기기 3대를 브라우저에서 모의 실행하고 장애 이력만 브라우저에 보관합니다. 새로고침하면 모의 기기는 초기 상태로 돌아갑니다.
+
+실제 현장 PC마다 1~2단계에서 만든 별도 페어링을 사용합니다. 비어 있는 테스트 기기는 3단계의 실습 배포를 한 번씩 실행하세요. 개발자 PC에 페어링별 대시보드를 따로 띄우지 말고 저장소 밖의 비공개 폴더에 [예제](examples/fleet.example.json)를 복사해 `fleet.json`으로 저장하세요.
+
+```json
+[
+  { "name": "Lobby", "site": "North", "pair": "./pairs/lobby", "recover": true },
+  { "name": "Cafe", "site": "South", "pair": "./pairs/cafe", "recover": false }
+]
+```
+
+경로는 JSON 파일 기준입니다. 고유한 기기 이름과 지점을 입력하세요. 등록 가능한 기기는 최대 12대입니다. `recover`는 생략하면 읽기 전용이며 수동 복구를 허용하려면 현장 설정과 이 값이 모두 켜져 있어야 합니다. 예제의 Lobby만 수동 복구 요청이 가능합니다.
+
+```powershell
+$fleet = Read-Host "fleet.json 전체 경로"
+npm.cmd run dashboard -- --fleet "$fleet"
+```
+
+지점, 상태, 이름이나 지문 앞 8자리로 대상을 찾습니다. 서로 다른 기기는 동시에 복구할 수 있습니다. **AI 복구 제안**은 로컬 분류 결과와 현재 상태, 권한, 최근 한 시간 동안 관측한 중단 횟수를 반영합니다. 반복 장애에는 현장 점검을 우선 제안하며, 조치 후 확인할 항목도 표시합니다. 제안만으로 명령을 실행하지 않습니다.
+
+## 7. 장애 이력 보관과 알림 전송
+
+개발자 대시보드 프로세스가 실행되는 동안 브라우저 탭을 닫아도 관측을 계속합니다. 기기별 최근 100건이 개발자 PC의 `$HOME/.shares/fleet-history`에 저장됩니다. 실습용은 `$HOME/.shares/sandbox-history`를 사용합니다. 저장 오류가 표시되면 해당 세션은 메모리에만 기록됩니다. **장애 이력과 알림**에서 기기와 유형을 선택해 JSON으로 저장할 수 있습니다.
+
+연결 장애와 워커 중단의 시작·해소 시각을 구분합니다. 대시보드의 관측 간격으로 계산하므로 중간에 감시를 중단한 시간도 포함될 수 있고 짧은 장애는 놓칠 수 있습니다. 에이전트가 직접 측정한 자동 복구 시간은 별도 항목입니다.
+
+웹훅은 기본으로 꺼져 있습니다. 신뢰하는 HTTPS JSON 수신 주소를 개발자 PC의 비공개 환경 변수 `SHARES_ALERT_URL`에 설정한 경우에만 아래 명령을 실행합니다. 주소는 저장소, 설정 JSON, 공개 데모에 넣지 마세요. 로컬 테스트에서는 127.0.0.1 또는 ::1만 HTTP를 허용합니다.
+
+```powershell
+npm.cmd run dashboard -- --fleet "$fleet" --alerts
+```
+
+워커 중단과 연결 장애의 발생·해소, 자동 복구 보류·실패가 전송 대상입니다. 기기 지문 앞 8자리, 관측 시각, 이벤트 종류와 변화, 해당 시 소요 시간만 보냅니다. [전송 예시](README.md#history-and-alerts)를 참고하세요. 같은 상태는 반복 전송하지 않습니다. 기기당 대기 건수는 최대 8개이며 4초 후 시간 초과로 처리합니다. 리디렉션과 재전송은 하지 않습니다. 성공은 수신 서버의 2xx 응답을 의미합니다. **전송 실패** 필터에서 실패 및 미확인 기록을 확인하세요.

@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShareS · Automatic recovery &amp; local AI diagnosis</title>
-<meta name="description" content="Diagnose a kiosk incident locally and watch automatic recovery verify the same WebAssembly build. Try three simulated devices or connect a paired field PC from a local dashboard.">
+<title>ShareS · Fleet incidents &amp; AI recovery plans</title>
+<meta name="description" content="Monitor sites, review incident history and compare local AI recovery plans. Try three simulated devices or connect a paired field PC from a local dashboard.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="dashboard.css?v=050">
+<link rel="stylesheet" href="dashboard.css?v=060">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.5.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.6.0</small></div>
 <nav><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button id="lang">한국어</button></nav></div></header>
 <main class="wrap">
 <div class="title"><div><div class="kicker" id="mode">ShareS</div>
-<h1 data-ko="기기 대시보드">Device dashboard</h1></div>
+<h1 data-ko="현장 기기 관리">Fleet dashboard</h1></div>
 <div class="sync"><span id="pulse"></span><span id="sync" role="status"></span><button id="refresh" data-ko="새로고침">Refresh</button></div></div>
-<p id="intro"></p>
+<div class="intro"><p id="intro"></p><a href="#incidents" data-ko="장애 이력 보기 ↓">View incidents ↓</a></div>
 <div class="metrics">
 <div class="hero"><span data-ko="연결된 기기">Connected</span><strong id="connected">—</strong>
 <svg viewBox="0 0 160 80" aria-hidden="true"><path d="M0 55h36l14-26 14 39 21-59 14 46h50" fill="none" stroke="#d4ff91" stroke-width="4" stroke-linejoin="round"/><circle cx="149" cy="55" r="6" fill="#d4ff91"/></svg></div>
@@ -28,6 +28,7 @@
 <div class="grid">
 <section class="panel list"><div class="row"><h2 data-ko="기기 목록">Devices</h2>
 <select id="filter" aria-label="Filter devices"><option value="all" data-ko="전체">All devices</option><option value="online" data-ko="실행 중">Running</option><option value="unavailable" data-ko="실행 중단">Worker down</option><option value="offline" data-ko="연결 끊김">Offline</option><option value="errors" data-ko="오류 기록 있음">With entries</option></select></div>
+<div class="filters"><select id="site" aria-label="Site"></select><input type="search" id="search" aria-label="Search devices" maxlength="80"></div>
 <div id="devices"></div><p id="empty" hidden data-ko="조건에 맞는 기기가 없습니다.">No matching devices.</p>
 <div id="history" hidden>
 <div class="row"><b id="historytitle"></b><small id="ratio"></small></div>
@@ -39,7 +40,7 @@
 <strong id="cause"></strong>
 <p id="evidence"></p><p id="advice"></p>
 <details><summary data-ko="분석 방법과 한계">How this estimate works</summary>
-<p data-ko="합성 장애 사례 중 관측값과 가장 가까운 3건을 비교합니다. 실제 원인은 현장 확인이 필요합니다. 분석 결과로 기기를 제어하지 않습니다.">The model compares the three nearest synthetic examples. Confirm the cause on site. Predictions cannot control a device.</p></details>
+<p data-ko="합성 장애 사례 중 관측값과 가장 가까운 3건을 비교합니다. 실제 원인은 현장 확인이 필요합니다. 복구 제안은 분류 결과와 최근 중단 이력, 기기별 권한을 조합합니다. 제안이 자동으로 실행되지는 않습니다.">The model compares the three nearest synthetic examples. Confirm the cause on site. Recovery plans combine this prediction with recent stops and device permissions. Recommendations cannot control a device.</p></details>
 </aside></section>
 <section class="panel detail" id="detail">
 <div class="row"><h2 id="name"></h2><span class="badge" id="state"></span></div>
@@ -50,15 +51,26 @@
 <details id="hashbox"><summary data-ko="모듈 SHA-256 전체 보기">Full payload SHA-256</summary><code id="hash"></code></details>
 <div id="recovery" role="status" hidden><b id="outcome"></b><div id="target"></div></div>
 <div class="policy" id="policy" hidden><div class="row"><b id="phase"></b><span id="stats"></span></div><p id="explain"></p></div>
+<div class="plan" id="plan" hidden>
+<div class="row"><b data-ko="AI 복구 제안">AI recovery plan</b><small id="frequency"></small></div>
+<p id="step"></p><p id="verify"></p></div>
 <p id="hint"></p>
 <div class="buttons"><button id="auto" class="primary" hidden></button><button id="action" class="primary" hidden></button><button id="resume" class="primary" hidden data-ko="워커 복구">Restore worker</button><button id="drill" hidden data-ko="워커 장애 재현">Simulate crash</button><button id="toggle" hidden></button></div>
 </section>
 </div>
+<section id="incidents" class="panel incidents">
+<div class="row"><h2 data-ko="장애 이력과 알림">Incidents &amp; alerts</h2><button id="download" data-ko="JSON 저장">Export JSON</button></div>
+<div class="filters"><select id="which" aria-label="Device history"></select>
+<select id="what" aria-label="Event type"><option value="all" data-ko="전체 이벤트">All events</option><option value="worker" data-ko="워커 장애">Worker stops</option><option value="link" data-ko="연결 장애">Connection</option><option value="alerts" data-ko="알림만">Alerts only</option><option value="failed" data-ko="전송 실패">Delivery failed</option></select>
+<span id="storage"></span></div>
+<div id="inbox" role="status"></div>
+<ol id="timeline"></ol>
+</section>
 <section class="panel feed"><div class="row"><h2 data-ko="최근 활동">Recent activity</h2><span id="scope"></span></div>
 <ol id="events"></ol></section>
 <footer><span id="foot"></span><a href="https://github.com/hajw1215-sketch/shares#two-pc-recovery" target="_blank" rel="noreferrer" data-ko="내 기기 연결 방법 ↗">Connect your device ↗</a></footer>
 </main>
 <script src="modules.js"></script>
-<script src="diagnosis.js?v=050"></script>
-<script src="dashboard.js?v=050"></script>
+<script src="diagnosis.js?v=060"></script>
+<script type="module" src="dashboard.js?v=060"></script>
 </body></html>

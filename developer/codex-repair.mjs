@@ -147,7 +147,7 @@ export async function suggestWithCodex(prompt, env = process.env) {
 }
 
 export async function reportWithCodex(prompt, env = process.env) {
-  const required = ['hypothesis', 'evidence', 'uncertainty', 'nextCheck'];
+  const required = ['hypothesis', 'evidence', 'uncertainty', 'nextCheck', 'recoveryPlan', 'stopCondition'];
   const properties = Object.fromEntries(required.map(key => [key, { type:'string' }]));
   return readJsonAnswer(await query(prompt, env, {
     type: 'object', properties, required, additionalProperties: false,

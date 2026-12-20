@@ -260,3 +260,64 @@ for (const automatic of [false,true]) test(
     assert.equal(checks.ok,true);
     assert.ok(checks.checks.every(c => c.actual === c.expected));
   });
+
+test('one dashboard tracks two independent packaged agents over mTLS and targets only the authorized one',
+  { skip, timeout: 45000 }, async t => {
+    const host = '127.0.0.1';
+    const children = [], sources = [];
+    let app;
+    t.after(async () => {
+      await app?.close();
+      for (const { child, closed } of children) {
+        child.kill();
+        await closed;
+      }
+    });
+    for (const site of ['North','South']) {
+      const socket = reservePort();
+      socket.listen(0,host);
+      await once(socket,'listening');
+      const port = socket.address().port;
+      await new Promise(done=>socket.close(done));
+      const {path,developer} = pairedFixture(t,host,port);
+      const child = spawn(process.execPath,['--env-file=field.env','app/field/main.mjs','--lan','--drill'],{
+        cwd:join(path,'field'),env:process.env.SystemRoot ? {SystemRoot:process.env.SystemRoot} : {},
+        windowsHide:true,stdio:['pipe','ignore','pipe']
+      });
+      children.push({child,closed:once(child,'close')});
+      const [msg] = await once(child.stderr,'data',{signal:AbortSignal.timeout(5000)});
+      assert.match(String(msg),/Kiosk listener ready/);
+      const source = {...await pairedSource(path,site==='North'),site};
+      sources.push(source);
+      const agent = new DeveloperAgent(source.exchange,createPrivateKey(readFileSync(developer.SHARES_RELEASE_SIGN_FILE)));
+      const file = new URL('../examples/kiosk.baseline.wat',import.meta.url);
+      const {template} = await compileWat(readFileSync(file,'utf8'));
+      assert.equal((await agent.release(site,template)).ok,true);
+    }
+    app = await serve(sources);
+    const headers = {'X-ShareS':'dashboard'};
+    async function until(...states) {
+      for (let i=0;i<100;i++) {
+        const rows = await (await fetch(app.url+'/fleet',{headers})).json();
+        if (rows.every((d,i)=>d.state===states[i])) return rows;
+        await new Promise(done=>setTimeout(done,80));
+      }
+      assert.fail('Fleet status did not converge');
+    }
+    const ready = await until('online','online');
+    assert.deepEqual(ready.map(d=>d.site),['North','South']);
+    for (const {child} of children) child.stdin.write('drill\n');
+    const [a,b] = await until('unavailable','unavailable');
+    assert.equal(b.recovery,undefined);
+    const resume = id=>fetch(app.url+'/resume',{method:'POST',headers:{
+      ...headers,origin:app.url,'X-Device':id,'X-Incident':a.recovery.id
+    }});
+    assert.equal((await resume(b.id)).status,409);
+    assert.equal((await resume(a.id)).status,204);
+    const [left,right] = await until('online','unavailable');
+    assert.equal(left.price,'12.50');
+    assert.equal(left.active,'North');
+    assert.equal(left.events[0].change,'cleared');
+    assert.equal(right.events[0].change,'opened');
+    assert.doesNotMatch(JSON.stringify([left,right]),/SHARES_|127\.0\.0\.1|developer\.env/);
+  });

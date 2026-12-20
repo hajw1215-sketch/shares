@@ -15,3 +15,5 @@ __pycache__/
 replay.json
 diagnosis.json
 fixed.wat
+fleet.json
+shares-incidents.json

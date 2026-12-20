@@ -1,3 +1,4 @@
+import { incidentBook, track, recommend } from './fleet.js?v=060'
 'use strict'
 // The static site never contacts an agent. Only the localhost server sets a different mode.
 function browserFleet(builds, now = () => performance.now()) {
@@ -103,11 +104,20 @@ function startConsole() {
   const demo = mode === 'demo', paired = mode === 'paired' || mode === 'recovery'
   const fleet = demo ? browserFleet(samples) : null
   let ko = navigator.language.startsWith('ko')
+  const books = new Map(), storageKey = 'shares-demo-incidents-v6'
+  let disk = true
+  if (demo) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '{}')
+      for (const id of ['01','02','03']) books.set(id,incidentBook(saved[id]))
+    } catch { disk = false }
+  }
+  const pending = new Set()
   let devices = [], selected = demo ? '02' : undefined, busy = false, error = '', updated
   const events = [], history = new Map(), restored = new Map()
   const t = (en, kr) => ko ? kr : en
   const clock = ms => ms ? new Date(ms).toTimeString().slice(0,8) : '—'
-  const label = id => (paired ? t('Device ','기기 ') : t('Kiosk ','키오스크 ')) + id
+  const label = id => devices.find(d=>d.id===id)?.name || (paired ? t('Device ','기기 ') : t('Kiosk ','키오스크 ')) + id
   const state = key => ({
     online:t('Running','실행 중'), offline:t('Offline','연결 끊김'), idle:t('Idle','대기 중'),
     unavailable:t('Worker down','실행 중단'), waiting:t('Connecting','연결 중')
@@ -125,14 +135,17 @@ function startConsole() {
       node.textContent = ko ? node.dataset.ko : node.dataset.en
     }
     $('lang').textContent = ko ? 'English' : '한국어'
+    for (const [id,en,kr] of [['site','Site','지점'],['which','Device history','이력 조회 기기'],['what','Event type','이벤트 유형'],['search','Search devices','기기 검색']])
+      $(id).setAttribute('aria-label',t(en,kr))
+    $('search').placeholder = t('Name or device ID','기기 이름 또는 ID')
     $('filter').setAttribute('aria-label',t('Filter devices','기기 필터'))
     $('mode').textContent = demo ? t('Browser demo · simulated devices','웹 데모 · 가상 기기')
       : mode === 'recovery' ? t('Paired · recovery requested','페어링 · 복구 모드')
       : paired ? t('Paired devices · read only','페어링된 기기 · 읽기 전용') : t('Local sandbox · signed releases','로컬 실습 · 서명된 배포')
-    $('intro').textContent = demo ? t('Enable auto-recovery on Kiosk 02. Compare the AI diagnosis with Kiosk 01 and its rejected update. All three devices are simulated.','가상 키오스크 02에서 자동 복구를 켜 보세요. 업데이트가 거부된 키오스크 01과 AI 분석 결과를 비교할 수 있습니다.')
+    $('intro').textContent = demo ? t('Enable auto-recovery on Kiosk 02. Review the incident and alert preview below. All three devices are simulated.','가상 키오스크 02에서 자동 복구를 켜 보세요. 아래에서 장애 이력과 알림 미리보기를 확인할 수 있습니다.')
       : mode === 'recovery' ? t('Only opted-in devices can restore their last signed build after a worker stops.','복구를 허용한 기기에서만 워커 중단 후 마지막으로 검증한 모듈을 다시 실행합니다.')
       : paired ? t('Monitoring paired agents. This view cannot test, deploy or restart a device.','연결한 에이전트를 조회합니다. 여기서는 테스트, 배포, 재시작을 실행하지 않습니다.')
-      : t('A temporary field agent runs on this computer. Actions use signed sample modules.','이 컴퓨터에서 임시 현장 에이전트를 실행합니다. 서명된 예제 모듈로 실습하세요.')
+      : t('These temporary agents run signed sample modules on this computer.','이 컴퓨터에서 임시 현장 에이전트와 서명된 예제 모듈로 실습합니다.')
     $('scope').textContent = t('This tab · last 30 changes','현재 탭 · 최근 변경 30건')
     $('foot').textContent = t('2 s refresh · Last issue is historical. A disconnected agent must reconnect first.','2초마다 갱신 · 최근 오류는 과거 기록입니다. 연결이 끊긴 기기는 먼저 재연결하세요.')
   }
@@ -141,7 +154,17 @@ function startConsole() {
     events.length = Math.min(30,events.length)
   }
   function ingest(items) {
+    let changed = false
     for (const d of items) {
+      if (demo) {
+        const book = books.get(d.id) ?? incidentBook()
+        books.set(d.id,book)
+        const prior = book.phase
+        const changes = track(book,d,Date.now(),'preview')
+        changed ||= changes.length > 0 || book.phase !== prior
+        d.site = d.id === '03' ? 'South' : 'North'
+        d.events = book.events
+      }
       const prev = devices.find(p => p.id === d.id)
       if (!d.digest || d.digest !== restored.get(d.id)?.digest || d.active !== restored.get(d.id)?.revision)
         restored.delete(d.id)
@@ -158,6 +181,10 @@ function startConsole() {
         record(d.id,'active',d.active + (d.digest ? ' / '+d.digest.slice(0,8) : ''))
       if (d.last && d.last.kind !== 'stopped' && (prev?.failures !== d.failures || prev?.last?.revision !== d.last.revision))
         record(d.id,d.last.kind,d.last.revision)
+    }
+    if (demo && disk && changed) {
+      try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(books))) }
+      catch { disk = false }
     }
     devices = items
   }
@@ -190,6 +217,30 @@ function startConsole() {
     $('auto').onclick = () => refresh('auto',d.id)
     let prediction
     try { prediction = diagnose(d) } catch { prediction = 'unknown' }
+    const { plan, check, recent } = recommend(d,prediction,d.events ?? [],Date.now())
+    $('plan').hidden = d.state === 'waiting'
+    $('frequency').textContent = t('1 h · '+recent+' stops','최근 1시간 · 중단 '+recent+'건')
+    $('step').textContent = ({
+      contact:t('Check power and the paired agent on site. Restore connectivity before any worker action.','현장 전원과 에이전트를 확인하고 먼저 연결을 복구하세요.'),
+      wait:t('Let the current attempt finish. Avoid a second restart.','진행 중인 시도를 기다리세요. 중복 재시작은 피하세요.'),
+      empty:t('Confirm the agent restarted, then arrange an approved signed deployment.','에이전트 재시작 여부를 확인하고 승인된 서명 모듈을 배포하세요.'),
+      inspect:t('Pause retries. Review field logs and recovery permissions with the operator.','재시도를 중단하고 현장 담당자와 로그 및 복구 권한을 확인하세요.'),
+      escalate:t('Pause restarts. Check repeated exits with the site operator before a manual restore.','반복 재시작을 멈추고 현장 담당자와 종료 원인을 점검한 뒤 수동 복구를 검토하세요.'),
+      load:t('Check CPU load and isolate the slow pricing case before another attempt.','CPU 부하를 확인하고 지연된 계산을 분리해 검증한 뒤 재시도를 검토하세요.'),
+      restore:t('Review the last verified build, then restore the stopped worker once.','마지막 검증 빌드를 확인하고 중단된 워커를 한 번 복구하세요.'),
+      subtract:t('Keep the running build. Check whether the rejected formula added the discount instead of subtracting it.','현재 빌드를 유지하고 거부된 계산식에서 할인액을 빼야 할 곳에 더했는지 검토하세요.'),
+      once:t('Keep the running build. Remove duplicate discount handling in a test build.','현재 빌드를 유지하고 테스트 빌드에서 할인 중복 처리를 제거하세요.'),
+      formula:t('Keep the running build. Reproduce the discount mismatch before proposing a patch.','현재 빌드를 유지하고 할인 오류를 재현한 뒤 수정안을 검토하세요.'),
+      watch:t('Keep the worker running and examine recurring stops before further changes.','워커를 유지하고 추가 변경 전에 반복 중단 원인을 조사하세요.'),
+      monitor:t('Keep the running worker and monitor for another stop.','실행 중인 워커를 유지하고 장애 재발을 관찰하세요.')
+    })[plan]
+    $('verify').textContent = t('Verify · ','확인 · ') + ({
+      fresh:t('Get a fresh status from the correct device.','대상 기기의 새 응답을 확인하세요.'),
+      receipt:t('Compare the full digest and $12.50 receipt.','전체 해시와 12.50달러 영수증을 비교하세요.'),
+      stable:t('Check that the next readings stay healthy.','다음 조회에서도 정상 상태가 유지되는지 확인하세요.'),
+      signature:t('Check the signature and pricing tests on site.','현장에서 서명과 금액 테스트 결과를 확인하세요.'),
+      discount:t('Replay discounted and zero-discount orders.','할인 주문과 할인 없는 주문을 모두 재현하세요.')
+    })[check]
     $('analysis').hidden = prediction === 'none'
     if (prediction === 'none') return
     const pricing = t('Replay a discounted order and check the pricing formula.','할인 주문을 재현해 계산식을 확인하세요.')
@@ -229,11 +280,15 @@ function startConsole() {
     $('sync').textContent = updated ? t('Updated ','갱신 ') + clock(updated) : t('Waiting for data','데이터 대기 중')
     $('pulse').className = updated && !error ? 'live' : ''
     $('warning').hidden = !error
-    $('warning').textContent = error === 'action' ? t('Action unconfirmed. Check the latest reading before trying again.','작업 결과를 확인하지 못했습니다. 다시 시도하기 전에 최신 상태를 확인하세요.')
+    $('warning').textContent = error === 'action' ? [...failures].map(label).join(', ') + ' · ' + t('Action unconfirmed. Check the latest reading before trying again.','작업 결과를 확인하지 못했습니다. 다시 시도하기 전에 최신 상태를 확인하세요.')
       : t('Dashboard connection lost. Retrying automatically.','대시보드 연결이 끊겼습니다. 자동으로 다시 연결합니다.')
     $('refresh').disabled = busy
+    renderIncidents()
     const filter = $('filter').value
-    const shown = devices.filter(d => filter === 'all' || filter === d.state || (filter === 'errors' && d.last))
+    const query = $('search').value.trim().toLowerCase()
+    const shown = devices.filter(d => ($('site').value === '' || d.site === $('site').value)
+      && [label(d.id),d.id].some(v=>v.toLowerCase().includes(query))
+      && (filter === 'all' || filter === d.state || (filter === 'errors' && d.last)))
     const d = shown.find(item => item.id === selected) ?? shown[0]
     if (d?.id !== selected) $('hashbox').open = false
     selected = d?.id
@@ -242,7 +297,7 @@ function startConsole() {
     $('detail').hidden = $('history').hidden = !d
     const focus = document.activeElement?.dataset?.device
     const list = $('devices')
-    const signature = JSON.stringify([ko,selected,shown.map(item=>[item.id,item.active,item.state])])
+    const signature = JSON.stringify([ko,selected,shown.map(item=>[item.id,item.active,item.state,item.name,item.site])])
     if (list.dataset.signature !== signature) {
       list.dataset.signature = signature
       list.replaceChildren(...shown.map(item => {
@@ -250,7 +305,7 @@ function startConsole() {
         b.dataset.device = item.id
         b.setAttribute('aria-pressed', String(item.id === selected))
         const name = element('span',label(item.id))
-        name.append(element('em',item.active || t('No live build','실행 버전 없음')))
+        name.append(element('em',[item.site,item.active || t('No live build','실행 버전 없음')].filter(Boolean).join(' · ')))
         const identity = element('span','','identity')
         identity.append(name)
         b.append(identity,element('span',state(item.state),'badge '+item.state))
@@ -272,7 +327,7 @@ function startConsole() {
         if (item) bar.title = clock(item.at)+' · '+state(item.state)
         return bar
       }))
-      $('name').textContent = label(d.id)
+      $('name').textContent = label(d.id) + (d.name ? ' · '+d.id : '')
       $('state').className = 'badge '+d.state
       $('state').textContent = state(d.state)
       $('revision').textContent = d.active ? d.active + (d.digest ? ' / '+d.digest.slice(0,8) : '') : '—'
@@ -291,7 +346,7 @@ function startConsole() {
       $('target').textContent = candidate ? candidate.revision + ' / ' + candidate.digest.slice(0,8) : ''
       const repaired = d.active === 'repaired'
       const offline = d.state === 'offline'
-      $('hint').hidden = ['pending','failed','verified'].includes(d.policy?.phase) || (d.policy?.phase === 'held' && !!d.recovery)
+      $('hint').hidden = d.policy?.phase === 'pending' || d.policy?.phase === 'failed' || d.policy?.phase === 'verified' || (d.policy?.phase === 'held' && !!d.recovery)
       $('hint').textContent = offline ? t('No current reading. The active build and receipt are unknown.','현재 응답이 없어 실행 버전과 영수증을 확인할 수 없습니다.')
         : d.policy?.phase === 'held' ? t('Manual restore needs permission at both ends. Check the field agent.','수동 복구에는 양쪽의 허용이 필요합니다. 현장 에이전트를 확인하세요.')
         : d.recovery ? t('Restore this build and check its price again. No new code will be installed.','이 모듈을 다시 실행하고 금액을 확인합니다. 새 코드를 설치하지 않습니다.')
@@ -316,7 +371,7 @@ function startConsole() {
       $('toggle').hidden = !demo
       $('toggle').textContent = offline ? t('Reconnect','다시 연결') : t('Disconnect','연결 끊기')
       $('toggle').onclick = () => refresh('toggle',d.id)
-      $('auto').disabled = $('resume').disabled = $('drill').disabled = $('toggle').disabled = $('action').disabled = busy
+      $('auto').disabled = $('resume').disabled = $('drill').disabled = $('toggle').disabled = $('action').disabled = pending.has(d.id) || error === 'connection'
     }
     $('events').replaceChildren(...events.map(item => {
       const row = element('li','')
@@ -329,51 +384,144 @@ function startConsole() {
       return row
     }))
   }
+  function choices(id, entries) {
+    const select = $(id), signature = JSON.stringify(entries)
+    if (signature === select.dataset.entries) return
+    const prev = select.value
+    select.dataset.entries = signature
+    select.replaceChildren(...entries.map(([v,name]) => {
+      const option = element('option',name)
+      option.value = v
+      return option
+    }))
+    if (entries.some(([v])=>v===prev)) select.value = prev
+  }
+  let visibleEvents = []
+  function renderIncidents() {
+    choices('site',[['',t('All sites','전체 지점')],...[...new Set(devices.map(d=>d.site).filter(Boolean))].map(s=>[s,s])])
+    choices('which',[['',t('All devices','전체 기기')],...devices.map(d=>[d.id,label(d.id)])])
+    const filter = $('what').value
+    const rows = devices.flatMap(d=>(d.events ?? []).map(e=>({...e,device:d.id}))).sort((a,b)=>b.at-a.at)
+    visibleEvents = rows.filter(e=>(!$('which').value || e.device === $('which').value) &&
+      (filter === 'all' || (filter === 'alerts' ? e.delivery !== 'off'
+        : filter === 'failed' ? ['failed','unknown'].includes(e.delivery) : e.kind === filter)))
+    const failed = demo ? !disk : devices.some(d=>d.storage==='error')
+    const active = devices.some(d=>d.alerts)
+    $('storage').textContent = (failed ? t('History unavailable · memory only','저장 불가 · 메모리에만 보관')
+      : demo ? t('Browser history','브라우저에 저장') : devices.some(d=>d.storage==='disk') ? t('Saved on developer PC','개발자 PC에 저장') : t('Session only','세션에만 저장'))
+      + ' · ' + (demo ? t('Simulated alerts','모의 알림') : active ? t('Webhook on','웹훅 켜짐') : t('Webhook off','웹훅 꺼짐'))
+    $('download').disabled = !visibleEvents.length
+    const kind = e=>({
+      link:t('Agent connection','에이전트 연결 장애'),worker:t('Worker outage','워커 중단'),
+      idle:t('Idle agent','에이전트 대기'),held:t('Restart paused','자동 복구 보류'),
+      failed:t('Recovery unconfirmed','복구 미확인'),verified:t('Automatic recovery verified','자동 복구 검증 완료'),
+      quote:t('Price mismatch','금액 불일치')
+    })[e.kind]
+    const eventText = e=>kind(e) + (e.change==='opened' ? t(' · detected',' · 감지') :
+      e.change==='cleared' ? t(' · cleared',' · 해소') : '') +
+      (e.ms===null ? '' : ' · '+(e.ms/1000).toFixed(1)+t(' s','초'))
+    const delivery = e=>({off:t('Log only','기록만'),preview:t('Preview','미리보기'),
+      sent:t('Delivered','전송 성공'),failed:t('Failed','전송 실패'),queued:t('Queued','대기 중'),unknown:t('Unconfirmed','전송 미확인')})[e.delivery]
+    const last = visibleEvents.find(e=>e.delivery !== 'off')
+    $('inbox').hidden = !!visibleEvents.length && !last
+    $('inbox').className = ['failed','unknown'].includes(last?.delivery) ? 'problem' : ''
+    $('inbox').textContent = last
+      ? [delivery(last),label(last.device),eventText(last)].join(' · ') : t('No matching events.','해당 이력이 없습니다.')
+    const list = $('timeline')
+    const signature = JSON.stringify([ko,visibleEvents])
+    if (list.dataset.signature === signature) return
+    list.dataset.signature = signature
+    list.replaceChildren(...visibleEvents.map(e=>{
+      const row = element('li','')
+      const when = new Date(e.at)
+      const time = element('time',when.toLocaleDateString(ko?'ko-KR':'en-GB')+' '+clock(e.at))
+      time.dateTime = when.toISOString()
+      const jump = element('button',label(e.device))
+      jump.onclick = () => {
+        $('site').value = $('search').value = ''
+        $('filter').value = 'all'
+        selected = e.device
+        $('hashbox').open = false
+        paint()
+        $('detail').scrollIntoView({block:'center'})
+      }
+      row.append(time,jump,element('span',eventText(e),e.change),element('span',delivery(e),'badge '+e.delivery))
+      return row
+    }))
+  }
+  $('download').onclick = () => {
+    const file = new Blob([JSON.stringify(visibleEvents,null,2)],{type:'application/json'})
+    const link = element('a','')
+    link.href = URL.createObjectURL(file)
+    link.download = 'shares-incidents.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  let generation = 0
+  const failures = new Set()
   async function refresh(op, id, ticket) {
-    if (busy) return
-    busy = true
-    if (op) $('refresh').disabled = $('auto').disabled = $('resume').disabled = $('drill').disabled = $('toggle').disabled = $('action').disabled = true
+    if (op && pending.has(id)) return
+    if (op) pending.add(id)
+    else if (busy) return
+    else busy = true
+    let request
     try {
+      if (op) paint()
       if (fleet) {
         if (op) fleet.act(id,op,ticket?.id)
         ingest(fleet.read())
       } else {
-        const headers = { 'X-ShareS':'dashboard' }
         if (op) {
-          if (ticket) { headers['X-Device'] = id; headers['X-Incident'] = ticket.id }
+          const headers = { 'X-ShareS':'dashboard','X-Device':id }
+          if (ticket) headers['X-Incident'] = ticket.id
           const reply = await fetch('/'+op,{method:'POST',headers,signal:AbortSignal.timeout(20000)})
           if (!reply.ok) throw Error()
         }
-        const reply = await fetch('/state',{headers:{'X-ShareS':'dashboard'},signal:AbortSignal.timeout(4000)})
+        request = ++generation
+        const reply = await fetch('/fleet',{headers:{'X-ShareS':'dashboard'},signal:AbortSignal.timeout(4000)})
         if (!reply.ok) throw Error()
-        ingest(await reply.json())
+        const rows = await reply.json()
+        if (request === generation) ingest(rows)
+        else if (!op) return
+        if (ticket) {
+          const live = rows.find(d=>d.id===id)
+          if (live?.active !== ticket.revision || live.digest !== ticket.digest || live.price !== '12.50') throw Error()
+        }
       }
-      if (ticket) {
+      if (ticket && (fleet || request === generation)) {
         const current = devices.find(d => d.id === id)
         if (current?.active !== ticket.revision || current.digest !== ticket.digest || current.price !== '12.50') throw Error()
         restored.set(id,ticket)
         record(id,'restored',ticket.revision)
-        $('filter').value = 'all'
-        selected = id
+        if (selected === id) $('filter').value = 'all'
       }
-      if (op || error === 'connection') error = ''
+      if (op) failures.delete(id)
+      error = failures.size ? 'action' : ''
       updated = Date.now()
     } catch {
-      error = op ? 'action' : 'connection'
-      if (!op) updated = null
-      if (!op) ingest(devices.map(d => ({id:d.id, state:'offline',lastSeen:d.lastSeen})))
-      else {
+      if (op) {
+        failures.add(id)
+        error = 'action'
         restored.delete(id)
-        devices = devices.map(d => d.id === id ? {id,state:'waiting',lastSeen:d.lastSeen} : d)
+        devices = devices.map(d=>d.id === id ? {id,state:'waiting',name:d.name,site:d.site,
+          events:d.events,storage:d.storage,alerts:d.alerts,lastSeen:d.lastSeen} : d)
+      } else if (request === generation || demo) {
+        error = 'connection'
+        updated = null
+        // Console connectivity is separate from a failure at the field site.
+        devices = devices.map(d=>({id:d.id,name:d.name,site:d.site,state:'waiting',
+          events:d.events,storage:d.storage,alerts:d.alerts,lastSeen:d.lastSeen}))
       }
     } finally {
-      busy = false
+      if (op) pending.delete(id)
+      else busy = false
       paint()
     }
   }
   $('lang').onclick = () => { ko = !ko; words(); paint() }
-  $('filter').onchange = paint
-  $('refresh').onclick = () => { error = ''; refresh() }
+  $('site').onchange = $('which').onchange = $('what').onchange = $('filter').onchange = paint
+  $('search').oninput = paint
+  $('refresh').onclick = () => { failures.clear(); error = ''; refresh() }
   words()
   refresh()
   setInterval(() => refresh(),2000)

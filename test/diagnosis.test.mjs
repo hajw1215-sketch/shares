@@ -64,7 +64,7 @@ test('projection drops untrusted policy metadata and the model only receives bou
   assert.equal(d.last.delta,2)
   assert.equal(diagnose(d),'sign')
   const calls = []
-  const advisory = {hypothesis:'likely sign',evidence:'twice',uncertainty:'historical',nextCheck:'review'}
+  const advisory = {hypothesis:'likely sign',evidence:'twice',uncertainty:'historical',nextCheck:'review',recoveryPlan:'stay on baseline',stopCondition:'unstable'}
   const out = await analyze(req=>{calls.push(req.op);return sample(req)},true,async prompt=>{
     assert.match(prompt,/Korean/)
     assert.doesNotMatch(prompt,/secret|987|private|aaaaaa|2085/)

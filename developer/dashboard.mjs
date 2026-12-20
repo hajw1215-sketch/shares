@@ -3,7 +3,9 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { generateKeyPairSync } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { resolve, dirname, join } from 'node:path'
+import { homedir } from 'node:os'
+import { recorder, webhook } from './incidents.mjs'
 import { fileURLToPath } from 'node:url'
 import { FieldAgent } from '../field/agent.mjs'
 import { callDevice } from '../shared/network.mjs'
@@ -76,7 +78,23 @@ export async function pairedSource(root, allowRecovery = false) {
   const { env } = await pairedEnvironment(await realpath(root), 'developer', true)
   const pin = env.SHARES_DEVICE_FINGERPRINT
   if (!hash(pin)) throw Error('Invalid device pin')
-  return { id:pin.slice(0, 8), allowRecovery, exchange:request => callDevice(request, env) }
+  return { pin, id:pin.slice(0, 8), allowRecovery, exchange:request => callDevice(request, env) }
+}
+
+export async function loadFleet(file, pair = pairedSource) {
+  const rows = JSON.parse((await readFile(file,'utf8')).replace(/^\uFEFF/,''))
+  if (!Array.isArray(rows) || !rows.length || rows.length > 12) throw Error('Invalid fleet')
+  const label = s => typeof s === 'string' && /^[\p{L}\p{N} ._-]{1,36}$/u.test(s) && s.trim() === s
+  const names = new Set()
+  return Promise.all(rows.map(async row => {
+    if (!row || !label(row.name) || !label(row.site) || names.has(row.name)
+        || typeof row.pair !== 'string' || !row.pair.trim()
+        || ![true,false,undefined].includes(row.recover)
+        || Object.keys(row).some(k=>!['site','name','pair','recover'].includes(k))) throw Error('Invalid device')
+    names.add(row.name)
+    const source = await pair(resolve(dirname(file),row.pair),row.recover === true)
+    return {...source,name:row.name,site:row.site}
+  }))
 }
 
 export async function sandbox(autoRecover = false) {
@@ -117,13 +135,13 @@ export async function sandbox(autoRecover = false) {
   }
 }
 
-export function monitor(source) {
+export function monitor(source, onSample = () => {}) {
   let lastSeen = null, snapshot = { state: 'waiting' }, pending
   function poll() {
     if (!pending) pending = observe(source.exchange).then(value => {
       snapshot = value
       lastSeen = Date.now()
-    }, () => { snapshot = { state: 'offline' } }).finally(() => { pending = null })
+    }, () => { snapshot = { state: 'offline' } }).then(() => onSample(get())).finally(() => { pending = null })
     return pending
   }
   function get(now = Date.now()) {
@@ -152,23 +170,29 @@ export function monitor(source) {
   return { poll, get, resume, settle: () => pending }
 }
 
-export async function serve(sources) {
+export async function serve(sources, options = {}) {
   if (!sources.length || sources.length > 12 || new Set(sources.map(s => s.id)).size !== sources.length)
     throw Error('Choose 1 to 12 distinct devices.')
-  const local = sources.length === 1 && typeof sources[0].action === 'function'
+  const local = sources.every(s => typeof s.action === 'function')
+  if (!local && sources.some(s => s.action)) throw Error('Cannot mix real and test sources')
+  const books = await Promise.all(sources.map(s=>recorder(s,options)))
+  let closing = false
   const mode = local ? 'sandbox' : sources.some(s=>s.allowRecovery) ? 'recovery' : 'paired'
-  const devices = sources.map(monitor)
+  const devices = sources.map((source,i)=>monitor(source,d=>{
+    if (!closing) books[i].sample(d)
+  }))
   const page = (await read('docs/index.html')).replace('data-mode="demo"', 'data-mode="' + mode + '"')
     .replace('<script src="modules.js"></script>', '')
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
   const files = new Map([
     ['/', ['text/html', page]],
+    ['/fleet.js', ['text/javascript', await read('docs/fleet.js')]],
     ['/diagnosis.js', ['text/javascript', await read('docs/diagnosis.js')]],
     ['/dashboard.js', ['text/javascript', await read('docs/dashboard.js')]],
     ['/dashboard.css', ['text/css', await read('docs/dashboard.css')]],
     ['/mark.svg', ['image/svg+xml', await read('docs/mark.svg')]]
   ])
-  let busy = false
+  const busy = new Set()
   const server = createServer(async (req, res) => {
     const send = (code, body = '', type = 'text/plain') => {
       res.writeHead(code, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store',
@@ -187,62 +211,85 @@ export async function serve(sources) {
     if (req.headers['x-shares'] !== 'dashboard') return send(403)
     if (path === '/state' && req.method === 'GET')
       return send(200, JSON.stringify(devices.map(d => d.get())), 'application/json')
+    if (path === '/fleet' && req.method === 'GET') {
+      const fleet = devices.map((d,i)=>({
+        ...d.get(), site:sources[i].site, name:sources[i].name, ...books[i].view()
+      }))
+      return send(200,JSON.stringify(fleet),'application/json')
+    }
     const restore = path === '/resume' && mode !== 'paired'
     if (req.method !== 'POST' || (!restore && (!local || !['/repair', '/replay', '/drill'].includes(path))))
       return send(404)
     if (req.headers.origin !== 'http://' + host) return send(403)
-    if (busy) return send(409)
-    busy = true
+    const id = req.headers['x-device'] ?? (local && !restore && devices.length === 1 ? sources[0].id : null)
+    const index = sources.findIndex(source=>source.id === id)
+    if (index < 0 || busy.has(id) || closing) return send(409)
+    const device = devices[index]
+    busy.add(id)
     try {
       if (restore) {
-        const device = devices.find(d => d.get().id === req.headers['x-device'])
         const incident = req.headers['x-incident']
-        if (!device || !incidentId(incident) || !await device.resume(incident)) return send(409)
+        if (!incidentId(incident) || !await device.resume(incident)) return send(409)
         return send(204)
       }
-      await sources[0].action(path.slice(1))
+      await sources[index].action(path.slice(1))
       // Let any overlapping status read settle before sampling the completed release.
-      await devices[0].settle()
-      await devices[0].poll()
+      await device.settle()
+      await device.poll()
       send(204)
-    } catch { send(503) } finally { busy = false }
+    } catch { send(503) } finally { busy.delete(id) }
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  const refresh = () => devices.forEach(d => { void d.poll() })
+  const refresh = () => devices.forEach((d,i) => {
+    const current = d.get()
+    if (current.state === 'offline') books[i].sample(current)
+    void d.poll()
+  })
   refresh()
   const timer = setInterval(refresh, 2000)
   return {
     url: 'http://127.0.0.1:' + server.address().port,
     async close() {
+      closing = true
       clearInterval(timer)
       await new Promise(done => { server.close(done); server.closeAllConnections() })
       await Promise.all(sources.map(s => s.close?.()))
+      await Promise.all(books.map(b=>b.drain()))
     }
   }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
-  const usage = 'npm run dashboard [-- --auto-recover]  |  npm run dashboard -- --pair <pair-root> [--pair <another-root>]  |  npm run dashboard -- --recover-pair <pair-root>'
+  const usage = 'npm run dashboard -- [--auto-recover | --sandbox-fleet | --fleet <file> | (--pair|--recover-pair) <pair-root> ...] [--alerts]'
   if (args.length === 1 && args[0] === '--help') console.log(usage)
   else {
     const sources = []
     try {
-      const local = !args.length || (args.length === 1 && args[0] === '--auto-recover')
-      if (local) sources.push(await sandbox(!!args.length))
-      for (let i = 0; !local && i < args.length; i += 2) {
+      const alerts = args.at(-1) === '--alerts'
+      if (alerts) args.pop()
+      const notify = alerts ? webhook(process.env.SHARES_ALERT_URL) : null
+      const local = !args.length || (args.length === 1 && ['--auto-recover','--sandbox-fleet'].includes(args[0]))
+      if (local && args[0] === '--sandbox-fleet') {
+        for (const [id,site] of [['01','North'],['02','North'],['03','South']])
+          sources.push({...await sandbox(id === '02'),id,site})
+      } else if (local) sources.push(await sandbox(!!args.length))
+      else if (args[0] === '--fleet' && args.length === 2) sources.push(...await loadFleet(args[1]))
+      else for (let i = 0; i < args.length; i += 2) {
         if (!['--pair','--recover-pair'].includes(args[i]) || !args[i+1] || args[i+1].startsWith('--')) throw Error()
         sources.push(await pairedSource(args[i+1], args[i] === '--recover-pair'))
       }
-      const app = await serve(sources)
-      console.log((local ? 'Local signed sandbox' : args.includes('--recover-pair') ? 'Paired devices · recovery requested' : 'Paired devices · read only') + '  ' + app.url)
+      const directory = join(homedir(),'.shares',local ? 'sandbox-history' : 'fleet-history')
+      const app = await serve(sources,{directory,notify})
+      console.log((local ? 'Local signed sandbox' : sources.some(s=>s.allowRecovery) ? 'Paired devices · recovery requested' : 'Paired devices · read only') + '  ' + app.url)
+      console.log('Devices: ' + sources.length + ' · Webhook: ' + (alerts ? 'enabled' : 'off'))
       const stop = () => { process.off('SIGINT', stop); process.off('SIGTERM', stop); void app.close() }
       process.on('SIGINT', stop)
       process.on('SIGTERM', stop)
     } catch {
       await Promise.all(sources.map(s => s.close?.()))
-      console.error('Cannot start dashboard. Check the pair folders and device pins.\n' + usage)
+      console.error('Cannot start dashboard. Check the fleet file, pair folders, pins and optional alert URL.\n' + usage)
       process.exitCode = 1
     }
   }

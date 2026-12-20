@@ -1,0 +1,4 @@
+[
+  { "name": "Lobby", "site": "North", "pair": "./pairs/lobby", "recover": true },
+  { "name": "Cafe", "site": "South", "pair": "./pairs/cafe", "recover": false }
+]

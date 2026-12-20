@@ -16,8 +16,13 @@ export async function standalone(view = 'dashboard') {
     .replaceAll('href="./"', 'href="https://hajw1215-sketch.github.io/shares/"')
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
     .replace(/<link rel="stylesheet" href="(?:dashboard|demo)\.css[^"]*">/, () => '<style>' + css + '</style>')
+  if (!lab) page = page.replace('<script type="module" src="dashboard.js','<script src="dashboard.js')
   for (const name of (lab ? ['modules', scriptName] : ['modules', 'diagnosis', scriptName])) {
-    const js = await asset(name + '.js')
+    let js = await asset(name + '.js')
+    if (name === 'dashboard') {
+      const shared = (await asset('fleet.js')).replace(/^export function /gm,'function ')
+      js = js.replace(/^import .* from '\.\/fleet\.js[^']*'/m, () => shared)
+    }
     if (/<\/script/i.test(js)) throw Error('Cannot safely inline ' + name)
     const script = new RegExp('<script src="' + name + '\\.js[^"]*"></script>')
     page = page.replace(script, () => '<script>\n' + js + '\n</script>')
