@@ -73,23 +73,28 @@ function fleetOperations({$,t,access,fleet,pending,label,refresh,download}) {
     return node
   }
   const status=r=>({
+    pending:t('Scheduled','예약됨'),running:t('Running','실행 중'),cancelled:t('Cancelled','취소됨'),
+    expired:t('Expired','만료됨'),review:t('Needs review','확인 필요'),
     verified:t('Verified','검증 완료'),started:t('Started','시작'),denied:t('Denied','권한 거부'),
     busy:t('Busy','작업 중'),stale:t('Build changed','버전 변경'),unavailable:t('Unavailable','연결 확인 필요'),
     rejected:t('Rejected','거부됨'),unconfirmed:t('Unconfirmed','미확인'),ok:t('OK','완료')
   })[r] || r
   const actionName=key=>({
+    schedule:t('Schedule','예약'),move:t('Site assignment','지점 배정'),cancel:t('Cancel schedule','예약 취소'),
+    restart:t('Restart','재시작'),automatic:t('Automatic recovery','자동 복구'),manual:t('Manual recovery','수동 복구'),fallback:t('Fallback','이전 버전 복구'),
     deploy:t('Update','업데이트'),rollback:t('Roll back','이전 버전 복원'),resume:t('Restore worker','워커 복구'),
     login:t('Sign in','로그인'),logout:t('Sign out','로그아웃'),enroll:t('Enrollment','기기 등록'),
     role:t('Role change','권한 변경'),setup:t('Setup','관리자 등록'),create:t('Add account','계정 추가'),
     password:t('Password change','암호 변경'),remove:t('Remove account','계정 삭제'),batch:t('Batch','일괄 작업')
   })[key] || key
+  const showPlans=sitePlans({$,t,access,fleet,refresh,label,el,status,actionName})
   function pick(only) {
     phase='pick'
     chosen=[]
     const undo=kind.value==='rollback'
     const entries=devices.filter(d=>!only || d.id===only)
     $('batchHint').textContent = undo
-      ? t('Only the previous signed module is retained. The agent loses it on restart.','직전 서명 모듈 한 개만 보관하며 현장 에이전트를 재시작하면 사라집니다.')
+      ? t('Restore the previous verified build. Version 1.0 agents keep it across restarts.','직전 검증 버전으로 복원합니다. 1.0 에이전트는 재시작 후에도 직전 버전을 보관합니다.')
       : t('Review the selected targets before applying. Up to three devices run at once.','선택한 대상을 검토한 뒤 최대 3대씩 동시 업데이트합니다.')
     $('batchStatus').textContent=''
     $('batchAll').hidden=false
@@ -202,6 +207,7 @@ function fleetOperations({$,t,access,fleet,pending,label,refresh,download}) {
   $('auditSave').onclick=()=>{ if (access.admin()) download(JSON.stringify(log,null,2),'application/json','shares-audit.json') }
   function render(d,rows,admin,disconnected) {
     devices=rows
+    showPlans(d,rows,admin,disconnected)
     for (const key of ['cpu','memory','disk']) {
       const value=d?.resources?.[key]
       const known=Number.isFinite(value)

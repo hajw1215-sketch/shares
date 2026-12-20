@@ -17,3 +17,9 @@ diagnosis.json
 fixed.wat
 fleet.json
 shares-incidents.json
+
+shares-state.json*
+schedules.json*
+audit.json*
+accounts.json*
+*.p7s

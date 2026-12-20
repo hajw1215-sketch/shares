@@ -1,4 +1,5 @@
 // Start the field agent on private pipes or on an explicitly selected network interface.
+import { join,resolve,dirname } from 'node:path';
 import { createPublicKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -13,7 +14,7 @@ async function main() {
   const drill = flags.includes('--drill');
   const autoRecover = flags.includes('--auto-recover');
   const allowRecovery = drill || flags.includes('--allow-recovery');
-  if (!['--stdio', '--lan', '--external'].includes(mode) || (flags.length && mode !== '--lan')
+  if (!['--stdio', '--lan', '--external'].includes(mode) || (flags.length && mode === '--stdio') || (drill && mode !== '--lan')
       || new Set(flags).size !== flags.length || (drill && flags.includes('--allow-recovery'))
       || flags.some(flag => !['--auto-recover','--allow-recovery','--drill'].includes(flag))) {
     throw new Error('Choose --stdio, --lan or --external.');
@@ -23,7 +24,9 @@ async function main() {
                        type: 'spki', format: 'der' })
     : readFileSync(process.env.SHARES_RELEASE_VERIFY_FILE);
   const publicKey = readVerificationKey(verifyInput);
-  const device = new FieldAgent(publicKey, { allowRecovery, drill, autoRecover });
+  const stateFile = mode==='--stdio' ? undefined :
+    join(dirname(resolve(process.env.SHARES_RELEASE_VERIFY_FILE)),'shares-state.json');
+  const device = new FieldAgent(publicKey, { stateFile,allowRecovery, drill, autoRecover });
   if (mode === '--stdio') {
     try {
       for await (const request of readMessages(process.stdin)) {
@@ -35,13 +38,16 @@ async function main() {
     }
     return;
   }
-  const server = listenForDevice(mode, device);
+  let ready=false;
+  const server = listenForDevice(mode, {handle:request=>ready ? device.handle(request) : Promise.reject(Error('Starting'))});
   let terminal;
   const stop = () => server.close();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   try {
     await once(server, 'listening');
+    await device.boot();
+    ready=true;
     console.error('Kiosk listener ready.');
     if (autoRecover) console.error('Automatic recovery enabled. One attempt after 3 s. Repeated stops within 60 s require review.');
     if (allowRecovery) console.error('Recovery enabled for a stopped signed kiosk worker.');
@@ -59,6 +65,7 @@ async function main() {
     }
     await once(server, 'close');
   } finally {
+    if (server.listening) server.close();
     terminal?.close();
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);

@@ -1,4 +1,4 @@
-import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=090'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=100'
 'use strict'
 // The static site never contacts an agent. Only a ShareS server sets a different mode.
 function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.now()) {
@@ -24,6 +24,11 @@ function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.
       const delta = (modules[build](...cases[0])-1250)/250
       device.last = { revision:build, kind:'quote', delta }
     }
+  }
+  const jobs=[]
+  function record(d,change) {
+    const row={at:Date.now(),revision:d.active,digest:builds[d.active].digest,change}
+    d.versions=[row,...(d.versions || [])].slice(0,100)
   }
   const actions = []
   function log(action,target,result,info={}) {
@@ -64,18 +69,55 @@ function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.
     d.last = { revision:d.active, kind:'stopped' }
     d.failures = Math.min(50,d.failures+1)
   }
-  for (const d of fleet) release(d,'baseline')
+  for (const d of fleet) {
+    d.site=d.id==='03' ? 'South':'North'
+    release(d,'baseline')
+    record(d,'deploy')
+  }
   release(fleet[0],'broken')
   release(fleet[1],'repaired')
+  record(fleet[1],'deploy')
   crash(fleet[1])
   fleet[2].connected = false
   return {
+    plan(request) {
+      if (!request) return jobs.slice()
+      const {action,ids,site,at,items}=request
+      if (action==='cancel') {
+        const job=jobs.find(j=>j.id===request.id && j.state==='pending')
+        if (!job) throw Error()
+        job.state='cancelled'
+        log(action,job.site,'ok',{batch:job.id})
+      } else if (typeof site!=='string' || !/^[\p{L}\p{N} ._-]{1,36}$/u.test(site) || site.trim()!==site) throw Error()
+      else if (action==='move') {
+        if (!ids.length || ids.some(id=>!fleet.some(d=>d.id===id))) throw Error()
+        for (const d of fleet) if (ids.includes(d.id)) d.site=site
+        log(action,site,'ok')
+      } else if (action==='schedule') {
+        if (!items.length || !Number.isFinite(at) || at<=Date.now() || at>Date.now()+30*86400000 ||
+            items.some(i=>!fleet.some(d=>i.id===d.id && d.site===site && d.worker && d.connected && i.from===d.active &&
+              i.previous===builds[d.active].digest && i.target==='repaired' && i.digest===builds.repaired.digest))) throw Error()
+        const id=String(++serial)
+        jobs.unshift({id,at,site,items,state:'pending',actor:'demo'})
+        log(action,site,'ok',{batch:id})
+      } else throw Error()
+      return jobs.slice()
+    },
+    restart(id) {
+      const d=fleet.find(d=>d.id===id)
+      if (!d?.worker || !d.connected) throw Error()
+      modules[d.active]=load(builds[d.active])
+      release(d,d.active)
+      record(d,'restart')
+      log('restart',id,'verified')
+    },
     audit:()=>actions.slice(),
     enroll({name,site,code}) {
       const valid = s=>/^[\p{L}\p{N} ._-]{1,36}$/u.test(s) && s.trim()===s
       if (fleet.length!==3 || code!=='DEMO-04' || !valid(name) || !valid(site)) throw Error()
       const d = {id:'04',connected:true,failures:0,last:null,name,site}
       release(d,'baseline')
+      record(d,'deploy')
       fleet.push(d)
       log("enroll",d.id,"ok")
       return {id:d.id}
@@ -88,10 +130,26 @@ function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.
       d.prior = action==='rollback' ? null : d.active
       release(d,target)
       if (d.active!==target || d.worker(...cases[0])!==1250) throw Error()
+      record(d,action)
       log(action,id,'verified',{batch,revision:target,digest})
       d.attempt = {action,result:'verified',revision:target,at:Date.now(),actor:'demo',digest}
     },
     read() {
+      for (const job of jobs) if (job.state==='pending' && Date.now()>=job.at) {
+        if (Date.now()-job.at>300000) job.state='expired'
+        else {
+          job.results=job.items.map(item=>{
+            const id=item.id
+            try {
+              if (fleet.find(d=>d.id===id)?.site!==job.site) throw Error()
+              this.deploy(item,'deploy',job.id)
+              return {id,result:'verified'}
+            } catch {return {id,result:'stale'}}
+          })
+          job.state=job.results.every(r=>r.result==='verified') ? 'verified':'review'
+        }
+        log('schedule',job.site,job.state,{batch:job.id})
+      }
       return fleet.map(d => {
         tick(d)
         if (!d.connected) return { id:d.id, state:'offline', lastSeen:d.lastSeen ?? null }
@@ -104,7 +162,7 @@ function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.
       }).map((d,i)=>({...d,
         resources:d.state==='offline' ? null : {cpu:Math.round(23+i*6+12*Math.sin(now()/4000+i)),memory:48+i*7,disk:66+i*4},
         prior:d.active && fleet[i].prior ? {revision:fleet[i].prior,digest:builds[fleet[i].prior].digest} : null,
-        name:fleet[i].name,site:fleet[i].site,attempt:fleet[i].attempt,
+        routed:d.id==='01',versions:fleet[i].versions,name:fleet[i].name,site:fleet[i].site,attempt:fleet[i].attempt,
         update:{revision:'repaired',digest:builds.repaired.digest}}))
     },
     act(id, op, incident) {

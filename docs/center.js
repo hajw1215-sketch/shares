@@ -71,7 +71,7 @@ function centerControls({$,t,access,fleet,enabled,pending,label,refresh,select,d
     $('addDevice').disabled = disconnected
     $('centerTip').textContent = demo ? (full
       ? t('Select kiosks in Batch actions to update or roll back.','일괄 작업에서 업데이트하거나 복원할 기기를 선택하세요.')
-      : t('Add a kiosk by QR, then update 01 and 04 together.','QR로 기기를 등록한 뒤 01과 04를 함께 업데이트하세요.'))
+      : t('Schedule a North update, then simulate a restart on 01.','North 지점 업데이트를 예약한 뒤 01에서 재시작을 실습하세요.'))
       : t('Registered devices','등록 기기')+' · '+devices.length+' / 12'
     if (!d?.update) return
     const {revision,digest} = d.update

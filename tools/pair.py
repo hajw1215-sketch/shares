@@ -16,8 +16,21 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 
 CHECKOUT = Path(__file__).resolve().parents[1]
-FIELD_RUNTIME = ("field/main.mjs", "field/agent.mjs", "field/kiosk.mjs", "field/metrics.mjs",
+FIELD_RUNTIME = ("field/main.mjs", "field/agent.mjs", "field/kiosk.mjs", "field/metrics.mjs", "field/state.mjs",
                  "shared/network.mjs", "shared/protocol.mjs", "shared/app.mjs")
+
+
+def private_address(value):
+    if is_overlay(value):
+        return ipaddress.IPv4Address(value)
+    return lan_address(value)
+
+
+def is_overlay(value):
+    try:
+        return ipaddress.IPv4Address(value) in ipaddress.ip_network("100.64.0.0/10")
+    except ipaddress.AddressValueError:
+        return False
 
 
 def lan_address(value):
@@ -165,7 +178,7 @@ def env_file(**settings):
     return "".join(f"{name}={value}\n" for name, value in settings.items()).encode("ascii")
 
 
-def identities(address, port):
+def identities(address, port, center=None):
     now = datetime.now(timezone.utc)
     ca_key = ec.generate_private_key(ec.SECP256R1())
     ca_name = name("Shares Pair CA")
@@ -188,6 +201,8 @@ def identities(address, port):
         signed = leaf.sign(ca_key, hashes.SHA256())
         if role == "field":
             field_fingerprint = signed.fingerprint(hashes.SHA256()).hex()
+        else:
+            manager_fingerprint = signed.fingerprint(hashes.SHA256()).hex()
         roles[role] = {
             "ca.pem": ca_pem,
             "tls-cert.pem": signed.public_bytes(serialization.Encoding.PEM),
@@ -198,19 +213,22 @@ def identities(address, port):
                   SHARES_CERT_FILE="tls-cert.pem", SHARES_KEY_FILE="tls-key.pem")
     roles["developer"]["release-sign.pem"] = private_pem(release)
     roles["developer"]["developer.env"] = env_file(
-        **common, SHARES_PEER=address, SHARES_RELEASE_SIGN_FILE="release-sign.pem",
+        **common, **({"SHARES_CENTER_ADDRESS": center} if center else {}), SHARES_PEER=address, SHARES_RELEASE_SIGN_FILE="release-sign.pem",
         SHARES_DEVICE_FINGERPRINT=field_fingerprint,
     )
     roles["field"]["release-verify.pem"] = release.public_key().public_bytes(
         serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
     )
     roles["field"]["field.env"] = env_file(
-        **common, SHARES_BIND_ADDRESS=address, SHARES_RELEASE_VERIFY_FILE="release-verify.pem",
+        **common, **({"SHARES_CENTER_ADDRESS": center, "SHARES_CENTER_FINGERPRINT": manager_fingerprint}
+                     if center else {}), SHARES_BIND_ADDRESS=address, SHARES_RELEASE_VERIFY_FILE="release-verify.pem",
     )
     roles["field"]["start-field.cmd"] = (
         b'@echo off\r\ncd /d "%~dp0" || exit /b 1\r\n'
         b'node --env-file=field.env app/field/main.mjs --lan\r\nif errorlevel 1 pause\r\n'
     )
+    if center:
+        roles["field"]["start-field.cmd"] = roles["field"]["start-field.cmd"].replace(b"--lan", b"--external")
     for source in FIELD_RUNTIME:
         roles["field"][f"app/{source}"] = (CHECKOUT / source).read_bytes()
     return roles
@@ -237,17 +255,22 @@ def write_pair(path, sid, roles):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--address", type=lan_address, required=True, help="field device IPv4")
+    parser.add_argument("--vpn-center", type=private_address, help="management PC VPN IPv4")
+    parser.add_argument("--address", type=private_address, required=True, help="field device IPv4")
     parser.add_argument("--port", type=int, default=8443, help="TCP port (default 8443)")
     parser.add_argument("--out", required=True, help="new absolute output folder outside checkout")
     args = parser.parse_args()
+    if is_overlay(args.address) and not args.vpn_center:
+        parser.error("Overlay addresses require --vpn-center.")
+    if args.vpn_center and args.vpn_center.is_loopback != args.address.is_loopback:
+        parser.error("Loopback testing requires two loopback addresses.")
     if not 1 <= args.port <= 65535:
         parser.error("Choose a port from 1 to 65535.")
     try:
         path, sid = safe_output(args.out)
         if os.path.lexists(path):
             raise FileExistsError
-        write_pair(path, sid, identities(args.address, args.port))
+        write_pair(path, sid, identities(args.address, args.port, args.vpn_center))
     except FileExistsError:
         parser.error("The output folder already exists. Choose a fresh folder.")
     except ValueError as error:

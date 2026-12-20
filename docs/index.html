@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShareS · Fleet updates, rollback &amp; resource monitoring</title>
-<meta name="description" content="Scan an invitation, monitor CPU, memory and disk, then deploy or roll back signed kiosk updates across a fleet.">
+<title>ShareS · Schedule kiosk updates by site and verify rollback</title>
+<meta name="description" content="Schedule signed kiosk updates by site, monitor devices and verify a rollback after restart in a browser simulation.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="dashboard.css?v=090">
+<link rel="stylesheet" href="dashboard.css?v=100">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.9.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.0.0</small></div>
 <nav><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button id="lang">한국어</button></nav></div></header>
 <section class="wrap" id="gate" hidden>
 <form id="login" class="panel" method="post">
@@ -45,9 +45,27 @@
 <p id="centerTip"></p></div>
 <div class="opsButtons">
 <button type="button" id="auditOpen" data-ko="감사 로그">Audit log</button>
+<button type="button" id="planOpen" data-ko="지점 및 예약">Sites &amp; schedules</button>
 <button type="button" id="batchOpen" data-ko="일괄 작업">Batch actions</button>
 <button type="button" class="primary" id="addDevice" data-ko="＋ 기기 등록">＋ Add device</button></div>
 </div>
+<dialog id="planBox" aria-labelledby="planTitle">
+<div class="row"><h2 id="planTitle" data-ko="지점 및 예약">Sites &amp; schedules</h2><button id="planClose" data-ko="닫기">Close</button></div>
+<p class="fine" id="planHint"></p>
+<div class="buttons" id="planTabs">
+<button id="planSchedule" data-ko="업데이트 예약">Schedule update</button>
+<button id="planMove" data-ko="지점 편집">Edit sites</button>
+<button id="planHistory" data-ko="예약 내역">Activity</button>
+</div>
+<div id="planFields">
+<label id="planChoose"><span data-ko="대상 지점">Target site</span><select id="planSite"></select></label>
+<label id="planAssign"><span data-ko="새 지점 또는 기존 지점 이름">New or existing site name</span><input id="planName" maxlength="36" list="planNames"><datalist id="planNames"></datalist></label>
+<label id="planTime"><span data-ko="현지 시간 · 30일 이내">Local time · within 30 days</span><input id="planAt" type="datetime-local" step="1"></label>
+<div id="planRows"></div>
+<button id="planSave" class="primary"></button>
+</div>
+<div id="planJobs"></div><p id="planFeedback" role="status"></p>
+</dialog>
 <dialog id="batchBox" aria-labelledby="batchTitle">
 <div class="row"><h2 id="batchTitle" data-ko="일괄 작업">Batch actions</h2><button id="batchClose" data-ko="닫기">Close</button></div>
 <select id="batchKind" aria-label="Batch action"><option value="deploy" data-ko="일괄 업데이트">Batch update</option><option value="rollback" data-ko="이전 버전 복원">Roll back</option></select>
@@ -116,6 +134,8 @@
 <p id="buildResult" role="status"></p>
 <button id="undoBuild" hidden data-ko="이전 버전 복원">Roll back</button>
 </section>
+<details id="versions" hidden><summary><span data-ko="배포 및 복원 이력">Build &amp; rollback history</span> <small id="routeInfo"></small></summary>
+<button id="tryRestart" hidden data-ko="재시작 실습">Simulate restart</button><ol id="versionRows"></ol></details>
 <dialog id="approval" aria-labelledby="approvalTitle">
 <h2 id="approvalTitle" data-ko="키오스크 모듈 업데이트">Kiosk module update</h2>
 <p id="confirmTarget"></p><p class="fine" data-ko="대상 모듈 SHA-256">Target module SHA-256</p><code id="confirmDigest"></code>
@@ -157,10 +177,11 @@
 </nav>
 </main>
 <script src="modules.js"></script>
-<script src="qr-reader.js?v=090"></script>
-<script src="operations.js?v=090"></script>
-<script src="center.js?v=090"></script>
-<script src="access.js?v=090"></script>
-<script src="diagnosis.js?v=090"></script>
-<script type="module" src="dashboard.js?v=090"></script>
+<script src="qr-reader.js?v=100"></script>
+<script src="plans.js?v=100"></script>
+<script src="operations.js?v=100"></script>
+<script src="center.js?v=100"></script>
+<script src="access.js?v=100"></script>
+<script src="diagnosis.js?v=100"></script>
+<script type="module" src="dashboard.js?v=100"></script>
 </body></html>

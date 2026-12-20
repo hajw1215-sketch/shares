@@ -48,17 +48,35 @@ export function localPeers(address, interfaces = networkInterfaces()) {
   return peer => isIPv4(peer) && peers.check(peer, 'ipv4');
 }
 
+export function privateAddress(value) {
+  if (!isIPv4(value)) return false;
+  const [a,b] = value.split('.').map(Number);
+  return a===10 || a===127 || (a===172 && b>=16 && b<=31) || (a===192 && b===168)
+    || (a===100 && b>=64 && b<=127) || (a===169 && b===254);
+}
+
+function leafMatches(socket,pin) {
+  const raw = socket.getPeerCertificate().raw;
+  return raw && createHash('sha256').update(raw).digest('hex')===pin;
+}
+
 export function listenForDevice(mode, device, env = process.env) {
   if (mode !== '--lan' && mode !== '--external') throw new Error('Choose a network mode.');
   const address = setting(env, 'SHARES_BIND_ADDRESS');
   if (!Object.values(networkInterfaces()).flat().some(item => item?.address === address)) {
     throw new Error('Bind to a specific address assigned to this device.');
   }
-  const accept = mode === '--lan' ? localPeers(address) : () => true;
+  const remote = mode==='--external';
+  const center = env.SHARES_CENTER_ADDRESS;
+  const pin = env.SHARES_CENTER_FINGERPRINT;
+  if (remote && (!privateAddress(address) || !privateAddress(center) || !/^[a-f0-9]{64}$/.test(pin)))
+    throw Error('External mode requires a private routed pair and a pinned management PC.');
+  if (!remote && (center || pin)) throw Error('Use --external for a routed pair.');
+  const accept = remote ? peer=>peer===center : localPeers(address);
   const server = createServer({ ...identity(env), requestCert: true, handshakeTimeout: 5000 },
     async socket => {
       socket.on('error', () => socket.destroy());
-      if (!socket.authorized || !accept(socket.remoteAddress)) return socket.destroy();
+      if (!socket.authorized || !accept(socket.remoteAddress) || (remote && !leafMatches(socket,pin))) return socket.destroy();
       socket.setTimeout(8000, () => socket.destroy());
       try {
         const input = socket.iterator({ destroyOnReturn: false });
@@ -84,7 +102,10 @@ export async function callDevice(request, env = process.env) {
       (typeof fingerprint !== 'string' || fingerprint.length !== 64 || /[^0-9a-f]/u.test(fingerprint))) {
     throw new Error('Expected a lowercase SHA-256 device fingerprint.');
   }
-  const socket = connect({ ...identity(env), host, port: portNumber(env), servername:
+  const localAddress = env.SHARES_CENTER_ADDRESS;
+  if (localAddress && (!privateAddress(localAddress) || !privateAddress(host) || !fingerprint))
+    throw Error('Invalid routed pair.');
+  const socket = connect({ ...identity(env), localAddress, host, port: portNumber(env), servername:
     isIPv4(host) || host.includes(':') ? undefined : host });
   socket.setTimeout(8000, () => socket.destroy(new Error('Device timed out.')));
   try {

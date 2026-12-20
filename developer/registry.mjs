@@ -56,7 +56,7 @@ export async function registry(dir,build) {
     const {env} = await pairedEnvironment(root,'developer',!updates)
     if (env.SHARES_DEVICE_FINGERPRINT!==pin) throw Error('Re-pair required')
     const exchange = request=>callDevice(request,env)
-    const source = {name,site,pin,id,allowRecovery:recover,exchange}
+    const source = {name,site,pin,id,allowRecovery:recover,exchange,routed:!!env.SHARES_CENTER_ADDRESS}
     if (updates) {
       const agent = new DeveloperAgent(exchange,createPrivateKey(await readSmallText(env.SHARES_RELEASE_SIGN_FILE)))
       source.update = {revision:build.revision,digest:build.digest}

@@ -41,6 +41,10 @@ export async function pairedEnvironment(root, role, readOnly = false) {
     ? ['SHARES_PORT', 'SHARES_PEER', 'SHARES_DEVICE_FINGERPRINT']
     : ['SHARES_PORT', 'SHARES_BIND_ADDRESS'];
   const env = Object.fromEntries(settings.map(key => [key, config[key] ?? '']));
+  if (config.SHARES_CENTER_ADDRESS) {
+    env.SHARES_CENTER_ADDRESS = config.SHARES_CENTER_ADDRESS;
+    if (!developer) env.SHARES_CENTER_FINGERPRINT = config.SHARES_CENTER_FINGERPRINT;
+  }
   const release = developer ? 'SHARES_RELEASE_SIGN_FILE' : 'SHARES_RELEASE_VERIFY_FILE';
   for (const key of (readOnly ? FILES : [...FILES, release])) env[key] = await rolePath(directory, config[key]);
   return { directory, env };
@@ -274,7 +278,7 @@ async function trial(options) {
   } catch {
     const guidance = {
       setup: 'Check the paired directory or the local Python/cryptography and loopback listener.',
-      drill: 'Check the pairing and start an empty v0.9.0 field agent with --lan --drill.',
+      drill: 'Check the pairing and start an empty v1.0.0 field agent with --lan --drill.',
       seed: 'Confirm the paired test device is empty and reachable.',
       diagnose: 'Inspect device status and use recover if a receipt was created.',
       apply: 'Check the bundled repair and the failed pricing case.',

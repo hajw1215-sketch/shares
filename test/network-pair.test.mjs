@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createPrivateKey, createPublicKey, randomUUID, X509Certificate } from 'node:crypto';
 import { once } from 'node:events';
-import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { homedir, networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:tls';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import test from 'node:test';
 import { createServer as reservePort } from 'node:net';
-import { callDevice, listenForDevice } from '../shared/network.mjs';
+import { callDevice, listenForDevice, privateAddress } from '../shared/network.mjs';
 import { observe, pairedSource, serve } from '../developer/dashboard.mjs';
 import { FieldAgent } from '../field/agent.mjs';
 import { DeveloperAgent } from '../developer/agent.mjs';
@@ -368,6 +368,7 @@ test('center enrolls a live pinned pair once, enforces roles and verifies signed
   const limited = {name:'tech',password:randomUUID()}
   assert.equal((await post('/users',{...limited,action:'create',role:'operator'},admin)).status,200)
   const operator = await login(limited)
+  assert.equal((await post('/plans',{action:'move',site:'East',ids:[]},operator)).status,403)
   const old = await invite(dir,path,{},Date.now()-901000)
   const {code,id} = await invite(dir,path,{updates:true})
   assert.equal((await post('/enroll',{},null)).status,401)
@@ -510,9 +511,18 @@ test('two pinned agents update and roll back as a batch, including partial failu
   }
   const root = join(roots[0],'control')
   app=await startCenter(root,{},[],0)
-  const headers={...await adminHeaders(app),origin:app.url,'Content-Type':'application/json'}
+  const credentials={name:'siteadmin',password:randomUUID()}
+  const headers={'X-ShareS':'dashboard','Content-Type':'application/json'}
+  async function signIn() {
+    headers.origin=app.url
+    delete headers.Authorization
+    const reply=await post('/login',{...credentials,code:app.setup})
+    assert.equal(reply.status,200)
+    headers.Authorization='Bearer '+(await reply.json()).token
+  }
   const post=(route,data)=>fetch(app.url+route,{headers,method:'POST',body:JSON.stringify(data)})
   const get=async (route='/fleet')=>(await fetch(app.url+route,{headers})).json()
+  await signIn()
   for (const [index,path] of roots.entries()) {
     const {code,id}=await invite(root,path,{updates:true})
     assert.equal((await post('/enroll',{code,device:id,site:'HQ',name:'Desk '+index})).status,201)
@@ -548,7 +558,98 @@ test('two pinned agents update and roll back as a batch, including partial failu
   const partial=await apply('deploy',[deploy[0],{...deploy[1],from:'stale'}])
   assert.deepEqual(partial.results.map(row=>row.result),['verified','stale'])
   assert.deepEqual((await get()).map(d=>d.active),['repaired','South'])
+  const ids=devices.map(d=>d.id)
+  assert.equal((await post('/plans',{action:'move',site:'인천',ids})).status,200)
+  assert.ok((await get()).every(d=>d.site==='인천'))
+  // The longer exercise uses the same requests and real-time clock, with no browser open.
+  const seconds=Number(process.env.SHARES_SCHEDULE_TEST_SECONDS || 2)
+  assert.ok(Number.isInteger(seconds) && seconds>=2 && seconds<=86400)
+  const schedule={action:'schedule',site:'인천',items:[deploy[1]],at:Date.now()+seconds*1000}
+  assert.equal((await post('/plans',{...schedule,site:'HQ'})).status,409)
+  assert.equal((await post('/plans',schedule)).status,200)
+  const rounds=seconds>=600 ? 6:1
+  for (let n=1;n<=rounds;n++) {
+    await app.close()
+    app=await startCenter(root,{},[],0)
+    await signIn()
+    const expected=schedule.at-seconds*1000*(1-n/rounds)
+    if (seconds>=600) {
+      assert.equal((await get('/plans'))[0].state,'pending')
+      while (Date.now()+6000<expected) {
+        await delay(5000)
+        const live=await get()
+        assert.equal(live.length,2)
+        assert.ok(live.every(d=>d.state==='online' && d.site==='인천' && d.price==='12.50'))
+        assert.equal(live.find(d=>d.id===ids[1]).active,'South')
+      }
+      console.log(JSON.stringify({round:n,seconds,at:new Date().toISOString(),pending:true}))
+    }
+    await delay(Math.max(0,expected-Date.now()))
+  }
+  for (let i=0;i<100 && (await get('/plans'))[0].state!=='verified';i++) await delay(100)
+  assert.equal((await get('/plans'))[0].results[0].result,'verified')
+  assert.equal((await get()).find(d=>d.id===ids[1]).active,'repaired')
+  assert.ok((await get()).every(d=>d.site==='인천'))
   const history=await get('/audit')
   assert.equal(history.filter(e=>e.batch===first.batch && e.result==='verified').length,2)
   assert.equal(history.filter(e=>e.batch===second.batch && e.action==='rollback' && e.result==='verified').length,2)
+})
+
+test('routed connections require an explicit private pair, expected source address and pinned management identity',{skip},async t=>{
+  for (const addr of ['0.0.0.0','1.1.1.1','100.128.0.1','100.63.1.1','localhost']) assert.equal(privateAddress(addr),false)
+  for (const addr of ['10.2.1.3','172.25.1.2','100.127.128.7','100.64.0.1']) assert.equal(privateAddress(addr),true)
+  const pair=pairedFixture(t,'127.0.0.1')
+  const client={...pair.developer,SHARES_CENTER_ADDRESS:'127.0.0.1'}
+  const good=new X509Certificate(readFileSync(client.SHARES_CERT_FILE)).fingerprint256.replaceAll(':','').toLowerCase()
+  const env={...pair.field,SHARES_CENTER_ADDRESS:'127.0.0.1',SHARES_CENTER_FINGERPRINT:good}
+  const device={handle:async()=>({ok:true})}
+  assert.throws(()=>listenForDevice('--external',device,pair.field))
+  assert.throws(()=>listenForDevice('--lan',device,env))
+  for (const [overrides,valid] of [[{SHARES_CENTER_FINGERPRINT:'0'.repeat(64)},false],[{SHARES_CENTER_ADDRESS:'10.1.1.3'},false],[{},true]]) {
+    const socket=reservePort()
+    socket.listen(0,'127.0.0.1')
+    await once(socket,'listening')
+    client.SHARES_PORT=String(socket.address().port)
+    await new Promise(done=>socket.close(done))
+    const server=listenForDevice('--external',device,{...env,...overrides,SHARES_PORT:client.SHARES_PORT})
+    await once(server,'listening')
+    try {
+      const result=callDevice({op:'status'},client)
+      if (valid) assert.equal((await result).ok,true)
+      else await assert.rejects(result)
+    } finally { await new Promise(done=>server.close(done)) }
+  }
+})
+
+test('a field restart verifies both stored versions, rejects damaged files and refreshes the rollback nonce',{skip},async t=>{
+  const {path,field,developer}=pairedFixture(t,'127.0.0.1')
+  const stateFile=join(path,'shares-state.json')
+  const create=()=>new FieldAgent(readFileSync(field.SHARES_RELEASE_VERIFY_FILE),{stateFile})
+  let agent=create()
+  t.after(()=>agent.close())
+  const writer=new DeveloperAgent(r=>agent.handle(r),readFileSync(developer.SHARES_RELEASE_SIGN_FILE))
+  for (const name of ['baseline','repaired']) {
+    const build=await compileWat(readFileSync(new URL('../examples/kiosk.'+name+'.wat',import.meta.url),'utf8'))
+    assert.equal((await writer.release(name,build.template)).ok,true)
+  }
+  const status=()=>agent.handle({op:'status',dashboard:true})
+  const before=await status()
+  await agent.close()
+  agent=create()
+  await agent.boot()
+  const after=await status()
+  assert.equal(after.digest,before.digest)
+  assert.equal(after.prior.digest,before.prior.digest)
+  assert.notEqual(after.prior.id,before.prior.id)
+  assert.deepEqual(after.versions.map(r=>r.change),['restart','deploy','deploy'])
+  await agent.close()
+  const data=readFileSync(stateFile,'utf8')
+  for (const key of ['current','previous']) {
+    const broken=JSON.parse(data)
+    broken[key].digest='0'.repeat(64)
+    writeFileSync(stateFile,JSON.stringify(broken))
+    agent=create()
+    await assert.rejects(agent.boot())
+    await agent.close()
+  }
 })

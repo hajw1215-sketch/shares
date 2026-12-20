@@ -1,5 +1,5 @@
 # Windows x64. Run after npm ci --ignore-scripts with a verified official Node ZIP.
-import hashlib, os, subprocess, sys, tempfile, zipfile
+import hashlib, os, re, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +17,13 @@ def compile_app(output, *args):
     subprocess.run([str(CSC),'/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
                     '/reference:System.IO.Compression.dll','/reference:Microsoft.CSharp.dll',
                     '/out:'+str(output),*args,str(ROOT/'windows/ShareS.cs')],check=True)
+    thumb = os.environ.get('SHARES_SIGN_THUMBPRINT')
+    tool = os.environ.get('SHARES_SIGNTOOL')
+    if thumb or tool:
+        if not tool or not Path(tool).is_absolute() or not re.fullmatch('[a-fA-F0-9]{40}',thumb or ''):
+            raise ValueError('Provide a full SignTool path and a CurrentUser/My certificate thumbprint')
+        subprocess.run([tool,'sign','/fd','SHA256','/s','My','/sha1',thumb,
+                        '/d','ShareS '+('Setup' if args else 'Launcher'),str(output)],check=True)
 
 with tempfile.TemporaryDirectory(prefix='shares-build-') as work:
     temp = Path(work)

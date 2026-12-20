@@ -313,3 +313,22 @@ dialog input:read-only{background:#f1edff;color:var(--purple);font-family:var(--
   #qrArea{padding:6px}
   #batchRows{max-height:32dvh}
 }
+
+.centerbar,.opsButtons{flex-wrap:wrap}
+#planBox{width:min(520px,94vw);max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+#planTabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+#planTabs button{flex:auto;font-size:14px;padding:10px}
+#planTabs [aria-pressed=true]{background:#eee9ff;border-color:var(--purple);color:var(--purple)}
+#planSite,#planAt{display:block;width:100%;max-width:100%;min-width:0;margin-top:6px}
+#planRows{max-height:29dvh;overflow:auto;margin-bottom:14px}
+#planRows label{display:flex;gap:12px;padding:12px 4px;margin:0;align-items:center;border-top:1px solid var(--rule)}
+#planRows input{width:21px;height:21px;min-height:0;accent-color:var(--purple);flex:none;margin:0}
+#planRows code{white-space:normal;display:block;font:12px var(--mono);padding:4px 0}
+#planRows small,#planJobs small{display:block;font-size:14px;color:var(--dim);margin:4px 0}
+#planJobs article{margin:10px 0;padding:14px;background:#f6f4fc;border-radius:12px;font-size:14px}
+#planJobs button,#tryRestart{margin-top:10px}
+#planFeedback{color:var(--purple);margin-top:12px}
+#versions{padding:12px 4px;overflow-wrap:anywhere}
+#versions summary{font-weight:600;cursor:pointer;color:var(--purple)}
+#routeInfo{color:var(--dim);margin-left:6px}
+#versionRows{max-height:230px;overflow:auto;padding-left:20px;font-size:14px;line-height:1.7}

@@ -14,12 +14,15 @@ try {
   const create = args[0]==='--new'
   if (create) args.shift()
   const input = args.shift()
+  const vpn = create && args[0]==='--vpn-center'
+  const center = vpn ? args.splice(0,2)[1] : null
+  if (vpn && !center) throw Error()
   if (!input || input.startsWith('--') || args.some(a=>!['--updates','--recover'].includes(a))) throw Error()
   const pair = create ? join(homedir(),'shares-pair-'+randomUUID()) : input
   if (create) {
     const tool = fileURLToPath(new URL('../tools/pair.py',import.meta.url))
     const result = spawnSync(process.platform==='win32' ? 'python':'python3',
-      [tool,'--address',input,'--out',pair],{stdio:'inherit'})
+      [tool,'--address',input,'--out',pair,...(center ? ['--vpn-center',center]:[])],{stdio:'inherit'})
     if (result.status!==0) throw Error()
     console.log('Private pair folder:',pair)
   }
@@ -31,6 +34,6 @@ try {
     console.log('Device',result.id,'· one-time enrollment code (15 minutes):',result.code)
   }
 } catch {
-  console.error('Check the pair. Usage: npm run invite -- <pair-root> [--updates] [--recover] or use --new <field-ip> instead of the pair root.')
+  console.error('Check the pair. Usage: npm run invite -- <pair-root> [--updates] [--recover] or use --new <field-ip> [--vpn-center <center-ip>] instead of the pair root.')
   process.exitCode=1
 }

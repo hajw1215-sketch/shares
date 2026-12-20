@@ -3,6 +3,7 @@ import { fork } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { isQuoteApp } from '../shared/app.mjs';
+import { checkpoint } from './state.mjs';
 import { sampler } from './metrics.mjs';
 import { verifyRelease, verifyRollback } from '../shared/protocol.mjs';
 
@@ -40,7 +41,7 @@ function matchesReleaseIdentity(requested, revision, digest) {
 }
 
 export class FieldAgent {
-  constructor(publicKey, { allowRecovery = false, drill = false, autoRecover = false } = {}) {
+  constructor(publicKey, { stateFile, allowRecovery = false, drill = false, autoRecover = false } = {}) {
     this.resources = sampler();
     this.allowRecovery = allowRecovery;
     this.drill = drill;
@@ -51,6 +52,7 @@ export class FieldAgent {
     this.incident = null;
     this.packets = new WeakMap();
     this.publicKey = publicKey;
+    this.store = stateFile ? checkpoint(stateFile,publicKey) : null;
     this.healthy = null;
     this.previousHealthy = null;
     this.lastQuoteFailure = null;
@@ -85,7 +87,19 @@ export class FieldAgent {
     return state;
   }
 
-  async activate(release) {
+  async boot() {
+    const row = await this.store?.load();
+    if (!row) return;
+    const {active,prior,current,previous} = row;
+    this.packets.set(active,Object.freeze(current));
+    if (prior) this.packets.set(prior,Object.freeze(previous));
+    await this.activate(active,'restart',prior);
+    this.healthy=active;
+    this.previousHealthy=prior;
+    this.rollbackId=randomUUID();
+  }
+
+  async activate(release, change, prior=this.previousHealthy) {
     const env = {};
     if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
     const candidate = fork(CHILD, [], {
@@ -100,6 +114,10 @@ export class FieldAgent {
       const response = await this.exchange({ op: 'render', ...release, replay: this.lastQuoteFailure?.input }, candidate);
       const previous = this.child;
       if (!isAlive(candidate)) throw Error('Candidate exited');
+      if (this.store && change) {
+        if (response.rendered!=='Total 12.50' || !this.packets.has(release)) throw Error('Invalid durable release');
+        await this.store.save(this.packets.get(release),this.packets.get(prior),change);
+      }
       this.child = candidate;
       clearTimeout(this.restartTimer);
       const { attempts, successes } = this.policy;
@@ -242,7 +260,7 @@ export class FieldAgent {
       const packet = this.packets.get(this.healthy);
       const release = verifyRelease(packet, this.publicKey);
       if (packet.digest !== incident.digest || release.revision !== incident.revision) throw Error();
-      await this.activate({ ...release, digest: packet.digest });
+      await this.activate(this.healthy,automatic ? 'automatic':'manual');
       const state = await this.readStatus();
       if (!state.ok || state.active !== incident.revision || state.digest !== incident.digest
           || state.rendered !== 'Total 12.50') throw Error();
@@ -258,7 +276,7 @@ export class FieldAgent {
   async restoreHealthy() {
     if (!this.healthy) return true;
     try {
-      await this.activate(this.healthy);
+      await this.activate(this.healthy,'fallback');
       return true;
     } catch (error) {
       if (error.quoteInput) this.logQuoteFailure(this.healthy, error, 'Restore render failed');
@@ -310,7 +328,7 @@ export class FieldAgent {
       const packet = this.packets.get(this.previousHealthy);
       const candidate = verifyRelease(packet,this.publicKey);
       if (candidate.revision!==prior.revision || packet.digest!==prior.digest) throw Error();
-      await this.activate({...candidate,digest:packet.digest});
+      await this.activate(this.previousHealthy,'rollback',null);
       this.healthy = this.previousHealthy;
       this.previousHealthy = null;
       this.rollbackId = null;
@@ -330,6 +348,7 @@ export class FieldAgent {
       const status = await this.readStatus();
       if (request.dashboard===true) {
         try { status.resources = this.resources(); } catch { /* Optional host metrics. */ }
+        if (this.store) status.versions=this.store.history();
         if (status.ok && this.prior()) status.prior = this.prior();
       }
       if (this.autoRecover) status.policy = { ...this.policy };
@@ -367,7 +386,7 @@ export class FieldAgent {
       this.packets.set(release, Object.freeze({ ...request.packet }));
     }
     try {
-      await this.activate(release);
+      await this.activate(release,'deploy',this.healthy);
       this.previousHealthy = this.healthy;
       this.rollbackId = randomUUID();
       this.healthy = release;

@@ -1,5 +1,5 @@
 // ShareS console accounts are local to the developer PC. Sessions never go to disk.
-import { randomBytes, timingSafeEqual, scrypt } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual, scrypt } from 'node:crypto'
 import { mkdir, readFile, rename, link, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { promisify } from 'node:util'
@@ -140,5 +140,9 @@ export async function accounts(file,audit) {
     try { return await readFile(file,'utf8') === previous }
     catch (error) { return error.code === 'ENOENT' && previous === undefined }
   }
-  return {setup,needsSetup:()=>users.length===0,session,handle,current}
+  function adminId(name) {
+    const admin=users.find(u=>u.name===name && u.role==='admin')
+    return admin && createHash('sha256').update('ShareS plan owner '+admin.salt).digest('hex')
+  }
+  return {setup,adminId,needsSetup:()=>users.length===0,session,handle,current}
 }
