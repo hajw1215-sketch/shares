@@ -1,4 +1,4 @@
-// Run one Codex repair trial against an empty paired test kiosk.
+// Run one signed repair trial against an empty paired test kiosk.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
@@ -10,7 +10,10 @@ import { parseEnv } from 'node:util';
 import { compileWat, readSmallText } from './wat.mjs';
 
 const checkout = fileURLToPath(new URL('../', import.meta.url));
-const USAGE = 'Run on an empty test device: node developer/trial.mjs --ai (--local | --pair <pair-root>)';
+const USAGE = [
+  'Local sample without a model: node developer/trial.mjs --local --sample',
+  'Codex on an empty test device: node developer/trial.mjs --ai (--local | --pair <pair-root>)',
+].join('\n');
 const WINDOWS = process.platform === 'win32';
 const FILES = ['SHARES_CA_FILE', 'SHARES_CERT_FILE', 'SHARES_KEY_FILE'];
 const MAX_OUTPUT_BYTES = 64 * 1024;
@@ -173,7 +176,11 @@ async function localPair(processes, pair) {
 
 function parseCommand(args) {
   if (args.length === 1 && args[0] === '--help') return null;
-  if (!args.includes('--ai')) throw new Error('Add --ai to enable a Codex request. ' + USAGE);
+  if (args.includes('--sample')) {
+    if (args.length !== 2 || !args.includes('--local')) throw new Error(USAGE);
+    return { local: true, sample: true };
+  }
+  if (!args.includes('--ai')) throw new Error('Add --ai for Codex or use --local --sample for a bundled repair. ' + USAGE);
   const mode = args.filter(value => value !== '--ai');
   if (args.length !== mode.length + 1) throw new Error(USAGE);
   if (mode.length === 1 && mode[0] === '--local') return { local: true };
@@ -187,12 +194,15 @@ function matchedFailure(test, diagnosis) {
     && check.actual === check.expected);
 }
 
-export function summarizeTrial({ local, artifacts, seed, diagnosed, fixed, verified, compiled }) {
+export function summarizeTrial({ local, sample = false, artifacts, seed, diagnosed, fixed, verified, compiled }) {
   const { diagnosis } = diagnosed;
   const corrected = matchedFailure(verified.test, diagnosis);
   if (diagnosed.recovered.status.active !== seed.revision
       || diagnosed.recovered.status.digest !== seed.releaseDigest
-      || fixed.sourceOrigin !== 'codex-cli' || compiled.sourceSha256 !== fixed.sourceSha256
+      || (sample && !local) || fixed.sourceOrigin !== (sample ? 'bundled-wat' : 'codex-cli')
+      || compiled.sourceSha256 !== fixed.sourceSha256
+      || fixed.revision === seed.revision || fixed.revision === diagnosed.failed
+      || (sample && compiled.digest === seed.releaseDigest)
       || compiled.digest !== fixed.releaseDigest || compiled.digest === diagnosed.failedDigest
       || verified.status.active !== fixed.revision || verified.status.digest !== compiled.digest
       || !matchedFailure(fixed.test, diagnosis) || !corrected) {
@@ -228,7 +238,7 @@ async function trial(options) {
     const { directory, env: identity } = await pairedEnvironment(pair, 'developer');
     const work = await mkdtemp(join(directory, 'trial-'));
     const receipt = join(work, 'diagnosis.json');
-    const wat = join(work, 'fixed.wat');
+    const wat = options.sample ? join(checkout, 'examples', 'kiosk.repaired.wat') : join(work, 'fixed.wat');
     if (!options.local) artifacts = 'developer/' + basename(work) + '/';
     const env = { ...process.env, ...identity, NODE_OPTIONS: '' };
     async function repair(name, ...args) {
@@ -241,10 +251,12 @@ async function trial(options) {
     const revisions = ['baseline', 'broken', 'fixed'].map(label => label + '-' + suffix);
     const seed = await repair('seed', revisions[0], join(checkout, 'examples', 'kiosk.baseline.wat'));
     const diagnosed = await repair('diagnose', revisions[1], join(checkout, 'examples', 'kiosk.broken.wat'), receipt);
-    const fixed = await repair('auto', receipt, revisions[2], wat);
+    const fixed = options.sample
+      ? { ...await repair('apply', receipt, revisions[2], wat), sourceOrigin: 'bundled-wat' }
+      : await repair('auto', receipt, revisions[2], wat);
     const verified = await repair('verify', revisions[2], wat);
     return summarizeTrial({
-      local: options.local, artifacts, seed, diagnosed, fixed, verified,
+      local: options.local, sample: options.sample, artifacts, seed, diagnosed, fixed, verified,
       compiled: await compileWat(await readSmallText(wat)),
     });
   } catch {
@@ -252,6 +264,7 @@ async function trial(options) {
       setup: 'Check the paired directory or the local Python/cryptography and loopback listener.',
       seed: 'Confirm the paired test device is empty and reachable.',
       diagnose: 'Inspect device status and use recover if a receipt was created.',
+      apply: 'Check the bundled repair and the failed pricing case.',
       auto: 'Check Codex authentication and model access. Verify device status before another release.',
       verify: 'Compare the saved WAT with the live revision and exact pricing case.',
     };

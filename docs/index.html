@@ -11,13 +11,13 @@
 <meta property="og:url" content="https://hajw1215-sketch.github.io/shares/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="demo.css?v=2">
+<link rel="stylesheet" href="demo.css?v=020">
 </head>
 <body>
 <header><a class="brand" href="./"><img src="mark.svg" width="32" height="32" alt="">ShareS</a>
-<nav><a href="https://github.com/hajw1215-sketch/shares#try-it-on-one-computer">Node.js guide</a><a href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
+<nav><a href="https://github.com/hajw1215-sketch/shares#replay-a-signed-repair">Node.js guide</a><a href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
 <main>
-<p class="eyebrow">Interactive lab &nbsp; / &nbsp; WebAssembly</p>
+<p class="eyebrow">WebAssembly &nbsp; / &nbsp; v0.2.0</p>
 <h1>Did the patch actually run?</h1>
 <p class="intro">A rejected update and a working repair can show the same total. Watch which version serves the receipt.</p>
 <noscript>Enable JavaScript to run the sample modules.</noscript>
@@ -26,7 +26,7 @@
 <div class="screen">
 <div class="line"><span>FIELD KIOSK</span><span class="led">● &nbsp;LOCAL</span></div>
 <div class="receipt">
-<div class="line"><b>ORDER 042</b><span>USD</span></div>
+<div class="line"><b id="ticket">ORDER 042</b><span>USD</span></div>
 <div class="line"><span id="items"></span><span id="gross"></span></div>
 <div class="line"><span>Discount</span><span id="discount"></span></div>
 <div class="line total"><b>Total</b><strong id="total"></strong></div>
@@ -41,6 +41,7 @@
 <option>2 × $7.50 · $2.50 discount</option>
 <option>2 × $1.20 · $3.50 discount</option>
 <option>3 × $1.99 · $0.50 discount</option>
+<option>2 × $7.50 · No discount</option>
 </select>
 <div id="result" aria-live="polite" aria-atomic="true">
 <h2 id="heading">Loading the modules…</h2>
@@ -56,11 +57,28 @@
 </section>
 </div>
 </section>
+<section class="audit" aria-labelledby="audit">
+<div class="audithead"><h2 id="audit">Release checks</h2><span id="score" role="status"></span></div>
+<p id="builds"></p>
+<table>
+<thead><tr><th scope="col">Order</th><th scope="col">Expected</th><th scope="col">Candidate</th><th scope="col">Live</th></tr></thead>
+<tbody>
+<tr id="rowa"><th scope="row">042 · Standard</th><td id="wanta"></td><td id="gota"></td><td id="livea"></td></tr>
+<tr id="rowb"><th scope="row">043 · Capped</th><td id="wantb"></td><td id="gotb"></td><td id="liveb"></td></tr>
+<tr id="rowc"><th scope="row">044 · Three items</th><td id="wantc"></td><td id="gotc"></td><td id="livec"></td></tr>
+<tr id="rowd"><th scope="row">045 · No discount</th><td id="wantd"></td><td id="gotd"></td><td id="lived"></td></tr>
+</tbody>
+</table>
+<p id="reason"></p>
+</section>
+<div class="replay"><div><b>Run a signed repair on your computer</b>
+<p>The browser uses bundled modules. The local trial runs two processes and checks signatures over loopback. No AI account needed.</p></div>
+<a href="https://github.com/hajw1215-sketch/shares#replay-a-signed-repair">npm run replay ↗</a></div>
 <details><summary>What runs in this browser?</summary>
-<p>Three bundled WebAssembly functions calculate prices in cents. Each run compares the candidate with an independent JavaScript calculation, keeps the last working version on failure, and calls the active function again. The eight characters on the kiosk identify the bundled payload by its SHA-256 prefix.</p>
+<p>Three bundled WebAssembly functions calculate prices in cents. The browser checks all four orders against an independent JavaScript calculation before switching builds. If any check fails, the last working version keeps serving orders. It then replays every order against the active function. The eight characters on the kiosk identify the bundled payload by its SHA-256 prefix.</p>
 <p>The repaired example is prewritten. This page runs locally after loading and uses no model, keys or device connection. The <a href="https://github.com/hajw1215-sketch/shares#try-a-live-repair">Node.js trial</a> adds signing, paired processes and an optional workflow with Codex. Testing so far covers one physical laptop.</p></details>
 <footer><a href="https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l">Read the experiment ↗</a><a href="https://github.com/hajw1215-sketch/shares/issues/1">Share feedback ↗</a><a href="https://hajw1215-sketch.github.io/pii-guardrail-evals/">Try RedactDiff ↗</a></footer>
 </main>
 <script src="modules.js"></script>
-<script src="demo.js?v=2"></script>
+<script src="demo.js?v=020"></script>
 </body></html>

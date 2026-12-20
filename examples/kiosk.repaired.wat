@@ -1,4 +1,4 @@
-;; A fixed proposal for the browser exercise, equivalent to the repair test.
+;; The prewritten repair for the browser and local signed replay.
 (module
   (func (export "quote") (param $qty i32) (param $unit i32) (param $discount i32) (result i32)
     (local $gross i32)

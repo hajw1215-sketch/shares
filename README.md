@@ -1,10 +1,16 @@
 [![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/)
 
-**[Run the browser demo](https://hajw1215-sketch.github.io/shares/)** · [Node.js quickstart](#try-it-on-one-computer) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+**[Run the browser demo](https://hajw1215-sketch.github.io/shares/)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.2.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.2.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
 
 **Did the fix run, or did the kiosk just keep the old version?** Both can display `Total 12.50`. ShareS checks which signed WebAssembly module is active and replays the exact input that failed.
 
-In the browser, click **Apply repair** and watch **ACTIVE** change from `baseline` to `repaired`. Try the order with a discount larger than the purchase. The demo runs three bundled modules and a prewritten fix locally. It requires no account or installation.
+Choose **No discount** in the [browser demo](https://hajw1215-sketch.github.io/shares/). The candidate, the live kiosk and the expected price all say **$15.00**. Should this update ship?
+
+1. **Release checks** shows that the candidate passed just one of four orders. The other three catch a discount added instead of subtracted. The kiosk keeps the baseline.
+2. Click **Apply repair**. Four checks pass and the active build changes from `ab860b22` to `1f6b2428`. The receipt still says **$15.00**.
+3. Run the signed trial below to verify the same payloads with a separate field process. The browser alone runs bundled WebAssembly locally, without a device, signing keys or model access.
+
+For an offline demo, open [ShareS-0.2.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.2.0/ShareS-0.2.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-0.2.0.html` with a new output filename.
 
 ## How the Node.js prototype works
 
@@ -34,17 +40,37 @@ node --test --test-name-pattern="one proposal uses only" test/repair.test.mjs
 
 The test checks that two items at 750 cents with a 250-cent discount cost **1,250 cents**. The [broken module](examples/kiosk.broken.wat) adds the discount instead. The agent rejects the 1,750-cent result, keeps the baseline and then verifies the repaired revision.
 
-### Run the full suite and receipt demo
+## Replay a signed repair
 
-Add Python 3.10+ with a private home directory. In a Python virtual environment, run the following commands. Use `python3` on Unix if needed.
+After the Node.js setup above, use Python 3.10+ in a virtual environment with a private home directory. Run these commands at the repository root. If Python is installed under another name, set `SHARES_TEST_PYTHON` to its executable path.
 
 ```sh
 python -m pip install -r tools/requirements.txt
+npm run replay
+```
+
+The command starts a temporary field agent on loopback. It signs and sends three releases over mutual TLS, retrieves the failed order, applies [the bundled repair](examples/kiosk.repaired.wat), then checks the running build and replays the order. It makes no model request. On normal completion it stops the agent and removes the temporary identities.
+
+| Step | Payload prefix | Evidence in the JSON result |
+| --- | --- | --- |
+| Seed | `ab860b22` | `baseline.revision` names the initial active build. |
+| Reject | `af9754f7` | The candidate returns 1750 instead of 1250 cents. `rejected.restored` equals `baseline.revision`. |
+| Verify | `1f6b2428` | `verified.active` names a different revision. `verified.corrected.actual` is 1250 for the same input. |
+
+`sourceOrigin` is `bundled-wat`. The eight-character prefixes help compare the browser and CLI results. The Node.js check uses the full payload digest. A test runs both against the same fixtures. The browser checks four visible orders. The agent runs its own pricing checks and replays the failed input.
+
+To save the JSON locally, run `node developer/trial.mjs --local --sample > replay.json`. The sample flag only works with `--local` and cannot be combined with `--ai`.
+
+### Run the full suite and receipt demo
+
+With the dependencies above installed, run the following commands.
+
+```sh
 npm test
 node developer/demo.mjs
 ```
 
-The tests use injected proposals. The small receipt-template demo uses local pipes and a scripted correction. Both run without a model account. The TLS fixture tests require Python with the dependency above.
+The tests use injected proposals and a bundled repair. The small receipt-template demo uses local pipes and a scripted correction. Both run without a model account. The TLS fixture tests require Python with the dependency above.
 
 ### Try a live repair
 
