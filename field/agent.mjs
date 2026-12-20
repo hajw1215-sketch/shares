@@ -39,9 +39,13 @@ function matchesReleaseIdentity(requested, revision, digest) {
 }
 
 export class FieldAgent {
-  constructor(publicKey, { allowRecovery = false, drill = false } = {}) {
+  constructor(publicKey, { allowRecovery = false, drill = false, autoRecover = false } = {}) {
     this.allowRecovery = allowRecovery;
     this.drill = drill;
+    this.autoRecover = autoRecover;
+    this.policy = { phase: 'armed', attempts: 0, successes: 0 };
+    this.nextAttempt = 0;
+    this.stopReasons = new WeakMap();
     this.incident = null;
     this.packets = new WeakMap();
     this.publicKey = publicKey;
@@ -93,7 +97,17 @@ export class FieldAgent {
     try {
       const response = await this.exchange({ op: 'render', ...release, replay: this.lastQuoteFailure?.input }, candidate);
       const previous = this.child;
+      if (!isAlive(candidate)) throw Error('Candidate exited');
       this.child = candidate;
+      clearTimeout(this.restartTimer);
+      const { attempts, successes } = this.policy;
+      this.policy = { phase: 'armed', attempts, successes };
+      if (this.autoRecover && release.digest) {
+        candidate.once('exit', (code, signal) => {
+          const reason = this.stopReasons.get(candidate) ?? (signal ? 'signal' : code === 0 ? 'exit' : 'error');
+          this.enqueue(() => this.workerExited(candidate, reason));
+        });
+      }
       this.incident = null;
       this.rendered = response.rendered;
       if (isAlive(previous)) previous.kill();
@@ -133,6 +147,7 @@ export class FieldAgent {
       const onError = () => finish(new Error('Kiosk error'));
       const onDisconnect = () => finish(new Error('Kiosk disconnected'));
       const timer = setTimeout(() => {
+        this.stopReasons.set(child, 'timeout');
         child.kill();
         finish(new Error('Kiosk ' + request.op + ' timeout'));
       }, TIMEOUT_MS);
@@ -150,8 +165,44 @@ export class FieldAgent {
     });
   }
 
+  // Only the local drill console and the sandbox call this method.
+  stopForDrill() {
+    if (!this.drill || !this.healthy?.digest || !isAlive(this.child)) return false;
+    this.stopReasons.set(this.child, 'drill');
+    if (this.child.kill()) return true;
+    this.stopReasons.delete(this.child);
+    return false;
+  }
+
+  // The field agent owns the timer. No network message can enable or rearm it.
+  async workerExited(child, reason) {
+    if (this.closed || child !== this.child || !this.healthy?.digest) return;
+    await this.readStatus();
+    const ticket = this.incident;
+    if (!ticket || this.closed) return;
+    const started = performance.now();
+    const { attempts, successes } = this.policy;
+    const held = started < this.nextAttempt;
+    this.policy = { phase: held ? 'held' : 'pending', reason, attempts, successes,
+      revision: ticket.revision, digest: ticket.digest };
+    if (held) return; // Never schedule another attempt for this stop.
+    this.restartTimer = setTimeout(() => this.enqueue(async () => {
+      if (this.closed || child !== this.child || ticket !== this.incident) return;
+      const incident = this.policy;
+      this.nextAttempt = performance.now() + 60_000;
+      const result = await this.resume({ op: 'resume', incident: ticket.id }, true);
+      this.policy = { ...incident, attempts: attempts + 1, successes: successes + Number(result.ok),
+        phase: result.ok ? 'verified' : 'failed', elapsedMs: Math.round(performance.now() - started) };
+      if (!result.ok) this.nextAttempt = Infinity; // Require operator intervention.
+    }), 3000);
+  }
+
   handle(request) {
-    const result = this.queue.then(() => this.dispatch(request));
+    return this.enqueue(() => this.dispatch(request));
+  }
+
+  enqueue(task) {
+    const result = this.queue.then(task);
     this.queue = result.catch(() => {});
     return result;
   }
@@ -163,7 +214,7 @@ export class FieldAgent {
       return state;
     } catch {
       const response = { ok: false, active: null, rendered: null, error: 'Kiosk unavailable' };
-      if (!isAlive(this.child) && this.healthy?.digest && this.allowRecovery) {
+      if (!isAlive(this.child) && this.healthy?.digest && (this.allowRecovery || this.autoRecover)) {
         if (!this.incident) {
           const { revision, digest } = this.healthy;
           this.incident = { id: randomUUID(), revision, digest };
@@ -177,9 +228,9 @@ export class FieldAgent {
 
   // A recovery can only re-open the previously verified in-memory quote module.
   // Consume this incident before launching. A later failure needs a fresh observation.
-  async resume(request) {
+  async resume(request, automatic = false) {
     const incident = this.incident;
-    if (!this.allowRecovery || !incident || isAlive(this.child) || !this.healthy?.digest
+    if (!(automatic ? this.autoRecover : this.allowRecovery) || !incident || isAlive(this.child) || !this.healthy?.digest
         || request.incident !== incident.id || Object.keys(request).length !== 2
         || this.healthy.revision !== incident.revision || this.healthy.digest !== incident.digest) {
       return { ok: false, error: 'Recovery unavailable or incident changed' };
@@ -193,8 +244,10 @@ export class FieldAgent {
       const state = await this.readStatus();
       if (!state.ok || state.active !== incident.revision || state.digest !== incident.digest
           || state.rendered !== 'Total 12.50') throw Error();
+      if (!automatic && this.nextAttempt === Infinity) this.nextAttempt = 0;
       return state;
     } catch {
+      if (!automatic && this.autoRecover) this.policy = { ...this.policy, phase: 'failed' };
       this.log(incident.revision, 'Recovery not confirmed', incident.digest);
       return { ok: false, error: 'Recovery not confirmed' };
     }
@@ -243,7 +296,12 @@ export class FieldAgent {
       return { ok: true, ready: this.drill && this.allowRecovery && !this.healthy && !this.child };
     }
     if (request?.op === 'logs') return { ok: true, entries: this.entries.map(entry => ({ ...entry })) };
-    if (request?.op === 'status') return this.readStatus();
+    if (request?.op === 'status') {
+      const status = await this.readStatus();
+      if (this.autoRecover) status.policy = { ...this.policy };
+      if (!this.allowRecovery) delete status.recovery;
+      return status;
+    }
     if (request?.op === 'test') return this.testActive();
     if (request?.op === 'resume') return this.resume(request);
     if (request?.op !== 'release') return { ok: false, ...this.activeState(), error: 'Unknown operation' };
@@ -271,22 +329,24 @@ export class FieldAgent {
     }
     if (isQuoteApp(release.template)) {
       release.digest = createHash('sha256').update(release.template).digest('hex');
-      if (this.allowRecovery) this.packets.set(release, Object.freeze({ ...request.packet }));
+      if (this.allowRecovery || this.autoRecover) this.packets.set(release, Object.freeze({ ...request.packet }));
     }
     try {
       await this.activate(release);
       this.previousHealthy = this.healthy;
       this.healthy = release;
+      if (this.nextAttempt === Infinity) this.nextAttempt = 0;
       return { ok: true, ...this.activeState() };
     } catch (error) {
       this.logQuoteFailure(release, error, 'Release failed');
-      const restored = isAlive(this.child) || await this.restoreHealthy();
+      const restored = isAlive(this.child) || (!this.autoRecover && await this.restoreHealthy());
       return { ok: false, ...this.activeState(), error: restored ? 'Release failed' : 'Release and restore failed' };
     }
   }
 
   async close() {
     this.closed = true;
+    clearTimeout(this.restartTimer);
     await this.queue;
     const child = this.child;
     this.child = null;

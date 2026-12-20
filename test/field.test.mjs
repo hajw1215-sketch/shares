@@ -343,3 +343,55 @@ test('field recovery is off by default even for a stopped quote worker', async t
   assert.equal((await agent.handle({op:'status'})).recovery,undefined);
   assert.equal((await agent.handle({op:'resume',incident:'missing'})).ok,false);
 });
+
+test('autonomous field recovery needs no polls, blocks invalid packets and never loops', async t => {
+  const agent = new FieldAgent(publicKey,{autoRecover:true});
+  t.after(()=>agent.close());
+  const signed = packet('v1',quoteModule(CLAMPED));
+  await agent.handle({op:'release',packet:signed});
+  agent.packets.set(agent.healthy,{...signed,signature:'invalid'});
+  const stopped = new Promise(done=>agent.child.once('exit',done));
+  agent.child.kill();
+  await stopped;
+  await agent.queue;
+  const fault = await agent.handle({op:'status'});
+  assert.equal(fault.policy.phase,'pending');
+  assert.equal(fault.recovery,undefined);
+  assert.equal((await agent.handle({op:'resume',incident:agent.incident.id})).ok,false);
+  await new Promise(resolve=>setTimeout(resolve,3300));
+  const state = await agent.handle({op:'status'});
+  assert.equal(state.policy.phase,'failed');
+  assert.equal(state.policy.attempts,1);
+  assert.equal(state.policy.successes,0);
+  assert.equal(state.active,null);
+  assert.equal(agent.nextAttempt,Infinity);
+  assert.equal((await agent.handle({op:'release',packet:signed})).ok,true);
+  assert.equal(agent.nextAttempt,0);
+});
+
+test('manual intervention, replacement or shutdown cancels the scheduled restart', async t => {
+  const agent = new FieldAgent(publicKey,{autoRecover:true,allowRecovery:true,drill:true});
+  t.after(()=>agent.close());
+  const release = revision=>agent.handle({op:'release',packet:packet(revision,quoteModule(CLAMPED))});
+  const stop = async () => {
+    const exited = new Promise(resolve=>agent.child.once('exit',resolve));
+    assert.equal(agent.stopForDrill(),true);
+    await exited;
+    const state = await agent.handle({op:'status'});
+    assert.equal(state.policy.phase,'pending');
+    return state.recovery.id;
+  };
+  await release('v1');
+  const id = await stop();
+  assert.equal((await agent.handle({op:'resume',incident:id})).ok,true);
+  const stale = await stop();
+  await release('v2');
+  assert.equal((await agent.handle({op:'resume',incident:stale})).ok,false);
+  const live = agent.child;
+  await new Promise(resolve=>setTimeout(resolve,3200));
+  assert.equal(agent.child,live);
+  assert.equal((await agent.handle({op:'status'})).policy.attempts,0);
+  await stop();
+  await agent.close();
+  assert.equal(agent.child,null);
+});

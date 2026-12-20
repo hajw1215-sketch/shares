@@ -113,3 +113,25 @@ li span{grid-column:1/-1}
 #revision{font-size:12px}
 }
 @media(max-width:385px){nav{gap:8px}.logo img{width:26px}.identity:before{display:none}.identity em{max-width:35vw}.bar{gap:4px}.metrics i{display:none}}
+
+#analysis{border-top:1px solid var(--rule);padding-top:17px;margin-top:16px;font-size:14px}
+#analysis h2{font-size:17px}
+#analysis small{font:600 12px "Segoe UI",sans-serif;color:var(--purple);border-radius:6px;background:#f1edff;padding:4px 8px}
+#cause{display:block;margin-top:11px;font-size:15px}
+#analysis p{margin-top:6px;line-height:1.55}
+#evidence,#analysis details p{color:var(--dim);font-size:13px}
+#analysis details{border:0;font-size:13px;padding-bottom:0}
+.policy{margin-top:12px;border-radius:10px;padding:12px 14px;background:#f1edff;color:#4520a8}
+.policy p{font-size:13px;margin-top:5px}
+.policy.verified{background:#def8ed;color:#056349}
+.policy.held,.policy.failed{background:#fff0f1;color:#a4283b}
+.policy .row{flex-wrap:wrap;gap:5px}
+#stats{font-size:12px;font-variant-numeric:tabular-nums}
+.buttons{gap:8px;margin-top:14px}
+.buttons button{margin-top:0}
+#auto.primary{flex-basis:100%}
+@media(max-width:870px){
+.grid{display:flex;flex-direction:column;align-items:stretch}
+.detail{order:-1}
+.list:has(#empty:not([hidden])){order:-2}
+}

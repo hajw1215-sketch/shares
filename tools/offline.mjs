@@ -16,7 +16,7 @@ export async function standalone(view = 'dashboard') {
     .replaceAll('href="./"', 'href="https://hajw1215-sketch.github.io/shares/"')
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
     .replace(/<link rel="stylesheet" href="(?:dashboard|demo)\.css[^"]*">/, () => '<style>' + css + '</style>')
-  for (const name of ['modules', scriptName]) {
+  for (const name of (lab ? ['modules', scriptName] : ['modules', 'diagnosis', scriptName])) {
     const js = await asset(name + '.js')
     if (/<\/script/i.test(js)) throw Error('Cannot safely inline ' + name)
     const script = new RegExp('<script src="' + name + '\\.js[^"]*"></script>')

@@ -172,7 +172,8 @@ test('the client sends data only after CA, address and optional pin checks', { s
   assert.equal(listener.messages(), 2);
 });
 
-test('packaged field process, paired drill and remote dashboard recover one incident over mTLS',
+for (const automatic of [false,true]) test(
+  'packaged field process and paired drill over mTLS with ' + (automatic ? 'autonomous recovery' : 'operator recovery'),
   { skip, timeout: 50000 }, async t => {
     const host = Object.values(networkInterfaces()).flat().find(i => i?.internal && i.family === 'IPv4').address;
     const sock = reservePort();
@@ -190,7 +191,7 @@ test('packaged field process, paired drill and remote dashboard recover one inci
     });
     const { path } = pairedFixture(t, host, port);
     const env = process.env.SystemRoot ? { SystemRoot:process.env.SystemRoot } : {};
-    child = spawn(process.execPath, ['--env-file=field.env','app/field/main.mjs','--lan','--drill'],
+    child = spawn(process.execPath, ['--env-file=field.env','app/field/main.mjs','--lan','--drill', ...(automatic ? ['--auto-recover'] : [])],
       { cwd:join(path, 'field'), env, windowsHide:true, stdio:['pipe','ignore','pipe'] });
     closed = once(child, 'close');
     let output = '';
@@ -203,7 +204,7 @@ test('packaged field process, paired drill and remote dashboard recover one inci
       assert.fail('Timed out waiting for the paired test process');
     };
     await waitFor(() => output.includes('Kiosk listener ready.'));
-    const source = await pairedSource(path, true);
+    const source = await pairedSource(path, !automatic);
     const entry = fileURLToPath(new URL('../developer/trial.mjs', import.meta.url));
     const run = spawnSync(process.execPath, [entry, '--pair', path, '--drill'], {
       encoding:'utf8', timeout:25000, windowsHide:true, env:{...process.env,SHARES_CODEX_BIN:'must-not-run'}
@@ -226,6 +227,21 @@ test('packaged field process, paired drill and remote dashboard recover one inci
     await waitFor(async () => (await read()).state === 'unavailable');
     const incident = await read();
     assert.equal(incident.active,undefined);
+    if (automatic) {
+      assert.equal(incident.recovery, undefined);
+      assert.equal(incident.policy.phase, 'pending');
+      assert.equal(incident.policy.reason, 'drill');
+      await waitFor(async () => (await read()).policy?.phase === 'verified');
+      const restored = await read();
+      assert.equal(restored.policy.attempts, 1);
+      assert.equal(restored.policy.successes, 1);
+      assert.equal(restored.digest,before.digest);
+      assert.equal(restored.price,'12.50');
+      child.stdin.write('drill\n');
+      await waitFor(async () => (await read()).policy?.phase === 'held');
+      assert.equal((await read()).policy.attempts, 1);
+      return;
+    }
     assert.equal(incident.recovery.digest,before.digest);
     const resume = (id, device=source.id) => fetch(app.url+'/resume',{method:'POST',headers:{
       ...headers,origin:app.url,'X-Device':device,'X-Incident':id

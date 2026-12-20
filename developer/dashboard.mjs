@@ -17,14 +17,44 @@ const hash = s => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
 const staleAfter = 10000
 const incidentId = id => typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)
 
+// Project only enum values, counters and verified identities from the field.
+function policyView(status) {
+  const p = status?.policy
+  const count = n => Number.isSafeInteger(n) && n >= 0
+  if (!p || !['armed','pending','verified','held','failed'].includes(p.phase)
+      || !count(p.attempts) || !count(p.successes) || p.successes > p.attempts) return {}
+  const policy = { phase:p.phase, attempts:p.attempts, successes:p.successes }
+  if (p.phase !== 'armed') {
+    if (!['exit','signal','error','drill','timeout'].includes(p.reason)
+      || !hash(p.digest) || !revision(p.revision)) return {}
+    if (p.phase === 'verified' && (!status.ok || p.digest !== status.digest || p.revision !== status.active
+        || status.rendered !== 'Total 12.50' || !p.successes || !count(p.elapsedMs))) return {}
+    if (status.ok && ['pending','held'].includes(p.phase)) return {}
+    Object.assign(policy, { reason:p.reason, digest:p.digest, revision:p.revision })
+    if (count(p.elapsedMs)) policy.elapsedMs = p.elapsedMs
+  }
+  return { policy }
+}
+
+// Derive a normalized pricing feature without exposing the order or log.
+function priceFeatures(message) {
+  const match = /^Quote check failed: qty=(\d+) unitCents=(\d+) discountCents=(\d+) expected=(\d+) actual=(-?\d+)$/.exec(message)
+  if (!match) return {}
+  const [q,u,d,expected,actual] = match.slice(1).map(Number)
+  if (![q,u,d,expected,actual,q*u].every(Number.isSafeInteger) || !d || q*u <= d
+      || expected !== q*u-d || actual === expected) return {}
+  return { delta: Math.max(-5,Math.min(5,(actual-expected)/d)) }
+}
+
 // Never forward a raw log, template, network address, or exception to the browser.
 export async function observe(exchange) {
   const status = await exchange({ op: 'status' })
   if (status?.ok === false) {
     const ticket = status.recovery
+    const info = policyView(status)
     if (!ticket || !incidentId(ticket.id) || !revision(ticket.revision) || !hash(ticket.digest))
-      return { state:'unavailable' }
-    return { state:'unavailable', recovery:{id:ticket.id, revision:ticket.revision, digest:ticket.digest},
+      return { state:'unavailable', ...info, ...(info.policy?.reason ? { last:{kind:'stopped',revision:info.policy.revision} } : {}) }
+    return { state:'unavailable', ...info, recovery:{id:ticket.id, revision:ticket.revision, digest:ticket.digest},
       last:{revision:ticket.revision, kind:'stopped'} }
   }
   if (status?.ok !== true || (status.active !== null && !revision(status.active))
@@ -35,8 +65,8 @@ export async function observe(exchange) {
   const price = status.digest && /^Total [0-9]{1,8}\.\d{2}$/.test(status.rendered) ? status.rendered.slice(6) : null
   return {
     state: status.active ? 'online' : 'idle', active: status.active, digest: status.digest ?? null,
-    price, failures: logs.entries.length,
-    last: last ? { revision: revision(last.revision) ? last.revision : null,
+    ...policyView(status), price, failures: logs.entries.length,
+    last: last ? { ...priceFeatures(last.message), revision: revision(last.revision) ? last.revision : null,
       kind: /^Quote check failed:/.test(last.message) ? 'quote'
         : last.message === 'Worker stopped' ? 'stopped' : 'other' } : null
   }
@@ -49,9 +79,9 @@ export async function pairedSource(root, allowRecovery = false) {
   return { id:pin.slice(0, 8), allowRecovery, exchange:request => callDevice(request, env) }
 }
 
-export async function sandbox() {
+export async function sandbox(autoRecover = false) {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const field = new FieldAgent(publicKey, { allowRecovery:true })
+  const field = new FieldAgent(publicKey, { allowRecovery:true, drill:true, autoRecover })
   const exchange = request => field.handle(request)
   const agent = new DeveloperAgent(exchange, privateKey)
   const builds = {}
@@ -69,7 +99,7 @@ export async function sandbox() {
       const child = field.child
       if (!child?.connected) throw Error('No running local worker')
       const exited = once(child, 'exit')
-      child.kill()
+      if (!field.stopForDrill()) throw Error('Worker unavailable')
       await exited
       return
     }
@@ -133,6 +163,7 @@ export async function serve(sources) {
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
   const files = new Map([
     ['/', ['text/html', page]],
+    ['/diagnosis.js', ['text/javascript', await read('docs/diagnosis.js')]],
     ['/dashboard.js', ['text/javascript', await read('docs/dashboard.js')]],
     ['/dashboard.css', ['text/css', await read('docs/dashboard.css')]],
     ['/mark.svg', ['image/svg+xml', await read('docs/mark.svg')]]
@@ -193,18 +224,19 @@ export async function serve(sources) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
-  const usage = 'npm run dashboard  |  npm run dashboard -- --pair <pair-root> [--pair <another-root>]  |  npm run dashboard -- --recover-pair <pair-root>'
+  const usage = 'npm run dashboard [-- --auto-recover]  |  npm run dashboard -- --pair <pair-root> [--pair <another-root>]  |  npm run dashboard -- --recover-pair <pair-root>'
   if (args.length === 1 && args[0] === '--help') console.log(usage)
   else {
     const sources = []
     try {
-      if (!args.length) sources.push(await sandbox())
-      for (let i = 0; i < args.length; i += 2) {
+      const local = !args.length || (args.length === 1 && args[0] === '--auto-recover')
+      if (local) sources.push(await sandbox(!!args.length))
+      for (let i = 0; !local && i < args.length; i += 2) {
         if (!['--pair','--recover-pair'].includes(args[i]) || !args[i+1] || args[i+1].startsWith('--')) throw Error()
         sources.push(await pairedSource(args[i+1], args[i] === '--recover-pair'))
       }
       const app = await serve(sources)
-      console.log((!args.length ? 'Local signed sandbox' : args.includes('--recover-pair') ? 'Paired devices · recovery requested' : 'Paired devices · read only') + '  ' + app.url)
+      console.log((local ? 'Local signed sandbox' : args.includes('--recover-pair') ? 'Paired devices · recovery requested' : 'Paired devices · read only') + '  ' + app.url)
       const stop = () => { process.off('SIGINT', stop); process.off('SIGTERM', stop); void app.close() }
       process.on('SIGINT', stop)
       process.on('SIGTERM', stop)

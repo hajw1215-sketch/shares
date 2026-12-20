@@ -9,10 +9,13 @@ import { listenForDevice } from '../shared/network.mjs';
 
 async function main() {
   const mode = process.argv[2] ?? '--stdio';
-  const flag = process.argv[3];
-  const drill = flag === '--drill';
-  if (process.argv.length > 4 || !['--stdio', '--lan', '--external'].includes(mode)
-      || (flag !== undefined && (mode !== '--lan' || (!drill && flag !== '--allow-recovery')))) {
+  const flags = process.argv.slice(3);
+  const drill = flags.includes('--drill');
+  const autoRecover = flags.includes('--auto-recover');
+  const allowRecovery = drill || flags.includes('--allow-recovery');
+  if (!['--stdio', '--lan', '--external'].includes(mode) || (flags.length && mode !== '--lan')
+      || new Set(flags).size !== flags.length || (drill && flags.includes('--allow-recovery'))
+      || flags.some(flag => !['--auto-recover','--allow-recovery','--drill'].includes(flag))) {
     throw new Error('Choose --stdio, --lan or --external.');
   }
   const verifyInput = mode === '--stdio'
@@ -20,7 +23,7 @@ async function main() {
                        type: 'spki', format: 'der' })
     : readFileSync(process.env.SHARES_RELEASE_VERIFY_FILE);
   const publicKey = readVerificationKey(verifyInput);
-  const device = new FieldAgent(publicKey, { allowRecovery: flag !== undefined, drill });
+  const device = new FieldAgent(publicKey, { allowRecovery, drill, autoRecover });
   if (mode === '--stdio') {
     try {
       for await (const request of readMessages(process.stdin)) {
@@ -40,7 +43,8 @@ async function main() {
   try {
     await once(server, 'listening');
     console.error('Kiosk listener ready.');
-    if (flag) console.error('Recovery enabled for a stopped signed kiosk worker.');
+    if (autoRecover) console.error('Automatic recovery enabled. One attempt after 3 s. Repeated stops within 60 s require review.');
+    if (allowRecovery) console.error('Recovery enabled for a stopped signed kiosk worker.');
     if (drill) {
       console.error('TEST ONLY. Type drill here to stop the sample kiosk worker.');
       terminal = createInterface({ input: process.stdin });
@@ -48,7 +52,7 @@ async function main() {
       terminal.on('line', line => {
         // No equivalent remote stop command. Only the on-site test operator can do this.
         if (line.trim() !== 'drill') return;
-        if (device.healthy?.digest && device.child?.connected && device.child.kill()) {
+        if (device.stopForDrill()) {
           console.error('Worker stop requested. Check the developer dashboard.');
         } else console.error('No running quote worker.');
       });

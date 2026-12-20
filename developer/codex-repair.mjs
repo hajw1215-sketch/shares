@@ -45,19 +45,19 @@ function executable(env) {
   throw new Error('Cannot find codex.exe. Set SHARES_CODEX_BIN to its absolute path or use prompt/apply.');
 }
 
-function codexArgs(directory, schemaPath, env) {
-  const model = env.SHARES_CODEX_MODEL ?? MODEL;
-  if (!/^[a-z0-9][a-z0-9._-]{0,63}$/iu.test(model)) throw new Error('Invalid SHARES_CODEX_MODEL.');
+function codexArgs(directory, schemaPath, env, defaultModel) {
+  const model = env.SHARES_CODEX_MODEL ?? defaultModel;
+  if (model !== undefined && !/^[a-z0-9][a-z0-9._-]{0,63}$/iu.test(model)) throw new Error('Invalid SHARES_CODEX_MODEL.');
   return [
     '-a', 'never', 'exec', '--cd', directory, '--skip-git-repo-check', '--ephemeral',
-    '--ignore-user-config', '--sandbox', 'read-only', '--model', model,
+    '--ignore-user-config', '--sandbox', 'read-only', ...(model ? ['--model', model] : []),
     '-c', 'model_reasoning_effort="medium"', '-c', 'web_search="disabled"',
     ...DISABLED_FEATURES.flatMap(feature => ['--disable', feature]),
     '--output-schema', schemaPath, '--color', 'never', '--json', '-',
   ];
 }
 
-export function readCodexAnswer(stdout) {
+function readJsonAnswer(stdout) {
   let finalMessage;
   let completed = false;
   for (const line of stdout.split(/\r?\n/u).filter(line => line.trim())) {
@@ -81,8 +81,13 @@ export function readCodexAnswer(stdout) {
   try {
     answer = JSON.parse(finalMessage);
   } catch {
-    throw new Error('Codex did not return a JSON source proposal.');
+    throw new Error('Codex did not return a JSON answer.');
   }
+  return answer;
+}
+
+export function readCodexAnswer(stdout) {
+  const answer = readJsonAnswer(stdout);
   if (typeof answer?.source !== 'string' || Object.keys(answer).length !== 1 || !answer.source.trim()
       || Buffer.byteLength(answer.source) > MAX_SOURCE_BYTES) {
     throw new Error('Codex did not return a small WAT source proposal.');
@@ -122,21 +127,29 @@ function invoke(exe, args, cwd, prompt, env) {
   });
 }
 
-export async function suggestWithCodex(prompt, env = process.env) {
+async function query(prompt, env, schema, defaultModel) {
   const exe = executable(env);
   const directory = await mkdtemp(join(tmpdir(), 'shares-codex-'));
   try {
     const schemaPath = join(directory, 'answer.schema.json');
-    const schema = {
-      type: 'object',
-      properties: { source: { type: 'string' } },
-      required: ['source'],
-      additionalProperties: false,
-    };
     await writeFile(schemaPath, JSON.stringify(schema), { mode: 0o600 });
-    const stdout = await invoke(exe, codexArgs(directory, schemaPath, env), directory, prompt, codexChildEnv(env));
-    return readCodexAnswer(stdout);
+    return await invoke(exe, codexArgs(directory, schemaPath, env, defaultModel), directory, prompt, codexChildEnv(env));
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+}
+
+export async function suggestWithCodex(prompt, env = process.env) {
+  return readCodexAnswer(await query(prompt, env, {
+    type: 'object', properties: { source: { type: 'string' } },
+    required: ['source'], additionalProperties: false,
+  }, MODEL));
+}
+
+export async function reportWithCodex(prompt, env = process.env) {
+  const required = ['hypothesis', 'evidence', 'uncertainty', 'nextCheck'];
+  const properties = Object.fromEntries(required.map(key => [key, { type:'string' }]));
+  return readJsonAnswer(await query(prompt, env, {
+    type: 'object', properties, required, additionalProperties: false,
+  }));
 }
