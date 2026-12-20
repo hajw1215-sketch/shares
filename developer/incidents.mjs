@@ -47,6 +47,22 @@ export function destinations(env, transport = fetch) {
       if (!/^\d+$/.test(result?.id)) throw Error('Unconfirmed Discord message')
     }
   }
+  const pushToken = env.SHARES_PUSHOVER_TOKEN, recipient = env.SHARES_PUSHOVER_USER
+  if (pushToken || recipient) {
+    if (![pushToken,recipient].every(value=>typeof value==='string' && /^[A-Za-z0-9]{30}$/.test(value)))
+      throw Error('Invalid Pushover settings')
+    let queue = Promise.resolve()
+    channels.pushover = e=>{
+      const next = queue.then(async ()=>{
+        const reply = await post('https://api.pushover.net/1/messages.json',{
+          token:pushToken,user:recipient,title:'ShareS · '+e.device,message:formatAlert(e)
+        })
+        if (reply?.status!==1 || !reply.request) throw Error('Push unconfirmed')
+      })
+      queue = next.catch(()=>{})
+      return next
+    }
+  }
   if (!Object.keys(channels).length) throw Error('No alert destination configured')
   const send = async e=>Object.fromEntries(await Promise.all(Object.entries(channels).map(async ([name,fn])=>{
     try { await fn(e); return [name,'sent'] } catch { return [name,'failed'] }

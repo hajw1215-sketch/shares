@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { pairedEnvironment } from './trial.mjs'
 import { compileWat, readSmallText, sha256 } from './wat.mjs'
+import { signRollback } from '../shared/protocol.mjs'
 import { DeveloperAgent } from './agent.mjs'
 import { callDevice } from '../shared/network.mjs'
 
@@ -58,22 +59,27 @@ export async function registry(dir,build) {
     const source = {name,site,pin,id,allowRecovery:recover,exchange}
     if (updates) {
       const agent = new DeveloperAgent(exchange,createPrivateKey(await readSmallText(env.SHARES_RELEASE_SIGN_FILE)))
-      const {revision,digest,template} = build
-      source.update = {revision,digest}
+      source.update = {revision:build.revision,digest:build.digest}
       source.attempt = row.attempt
-      source.deploy = async (request,actor,device,authorized)=>{
+      source.deploy = async (request,actor,device,authorized,action='deploy')=>{
         const live = device.get()
+        const rollback = action==='rollback'
+        if (rollback && (!live.prior || live.state!=='online')) return false
+        const {revision,digest,template} = rollback ? live.prior : build
         if (!['idle','online'].includes(live.state) || (live.state==='online' && !live.digest)
           || request.from!==live.active || request.previous!==live.digest
           || request.target!==revision || request.digest!==digest || (live.digest===digest && live.active===revision)) return false
         const log = async result=>{
-          row.attempt = {at:Date.now(),actor,revision,digest,result}
+          row.attempt = {at:Date.now(),actor,action,revision,digest,result}
           await save(rowPath(id),row,true)
           source.attempt = row.attempt
         }
         await log('unconfirmed')
         if (!await authorized()) return false
-        const reply = await agent.release(revision,template,{revision:live.active,digest:live.digest})
+        const active = {revision:live.active,digest:live.digest}
+        const reply = rollback
+          ? await exchange({op:'rollback',signature:signRollback(active,live.prior,agent.signingKey)})
+          : await agent.release(revision,template,active)
         await device.settle()
         await device.poll()
         const after = device.get()
@@ -93,12 +99,13 @@ export async function registry(dir,build) {
     records.push(source)
   }
   let enrolling = false
-  async function enroll({code,name,site},authorized) {
+  async function enroll({code,name,site,device},authorized) {
     if (enrolling || !label(name) || !label(site) || typeof code!=='string' || !/^[a-f0-9]{16}$/.test(code)) throw Error()
     enrolling = true
     try {
       const path = join(dir,'invite-'+sha256(code)+'.json')
       const {expires,...row} = await load(path)
+      if (device!==undefined && device!==row.pin.slice(0,8)) throw Error('Pair mismatch')
       if (!Number.isSafeInteger(expires) || expires<=Date.now()) throw Error()
       Object.assign(row,{name,site})
       const source = await connect(row)

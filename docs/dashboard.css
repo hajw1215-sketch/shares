@@ -275,3 +275,41 @@ dialog input:read-only{background:#f1edff;color:var(--purple);font-family:var(--
   .row{flex-wrap:wrap}
   dialog{padding:18px}
 }
+
+.opsButtons,#qrArea{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#usage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+#usage>div{display:grid;gap:3px;padding:10px;background:#f7f6fb;border-radius:10px;align-content:start}
+#usage span{color:var(--dim);font-size:13px}
+#usage b{font-size:19px;font-variant-numeric:tabular-nums}
+#usage meter{width:100%;height:13px;min-width:0}
+#usage meter::-webkit-meter-suboptimum-value{background:#d56b18}
+#undoBuild{margin-top:10px}
+#qrArea{margin-top:14px;background:#f6f5fb;padding:10px;border-radius:13px}
+#qrArea>div{flex:1;min-width:130px}
+#qrArea button{margin:2px}
+#sampleQR{width:132px;height:132px;image-rendering:pixelated}
+#batchBox,#auditBox{width:min(540px,94vw);max-height:88dvh}
+#batchKind{margin-top:12px;width:100%;font-size:16px}
+#batchRows,#auditRows{margin:12px 0;max-height:40dvh;overflow:auto;overscroll-behavior:contain}
+#batchRows>*,#auditRows li{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--rule);padding:11px 2px;margin:0;font-size:15px}
+#batchRows>div,#auditRows li{display:grid;gap:4px;grid-template-columns:minmax(0,1fr);font-size:14px}
+#batchRows code{font-size:12px;white-space:normal;padding:0}
+#batchRows input{width:21px;height:21px;min-height:0;accent-color:var(--purple);flex:none;margin:0}
+#batchRows label:has(input:disabled){color:var(--dim);background:#f7f6fb}
+#batchRows small{display:block;margin-top:4px}
+#batchStatus{color:var(--purple);font-weight:600}
+#mobileDelivery{font-size:13px}
+@media(max-width:870px){
+  .centerbar{flex-wrap:wrap}
+  .opsButtons{width:100%;gap:6px}
+  .opsButtons button,.centerbar .opsButtons button{width:auto;flex:auto;min-height:44px}
+  #registration{max-height:90dvh}
+  #sampleQR{width:99px;height:99px}
+}
+@media(max-width:420px){
+  #usage>div{padding:8px}
+  #usage b{font-size:16px}
+  .opsButtons button{font-size:13px;padding:8px}
+  #qrArea{padding:6px}
+  #batchRows{max-height:32dvh}
+}

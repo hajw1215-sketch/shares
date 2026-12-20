@@ -1,14 +1,16 @@
-[![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/?v=080)
+[![ShareS — Same total. New build? Replay a failed kiosk update.](docs/banner.png)](https://hajw1215-sketch.github.io/shares/?v=090)
 
-**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=080)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.8.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.8.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=090)** · [Replay a signed repair](#replay-a-signed-repair) · [v0.9.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v0.9.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
 
-**Register a kiosk and verify its next update from a phone.** ShareS is a self-hosted dashboard for up to 12 paired field PCs. Monitor outages, recover a stopped worker and deploy a signed WebAssembly pricing module. The agent checks its signature and test orders before switching workers.
+**Update a fleet and roll back individual kiosks from a phone.** ShareS is a self-hosted dashboard for up to 12 paired field PCs. Monitor outages, recover a stopped worker and deploy a signed WebAssembly pricing module. The agent checks its signature and test orders before switching workers.
 
-[Download Windows x64 Setup](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-Setup-0.8.0-win-x64.exe) · [Start a management server](#management-server) · [Windows setup](#windows-setup-and-access) · [한국어 가이드](TWO-PC.ko.md)
+[Download Windows x64 Setup](https://github.com/hajw1215-sketch/shares/releases/download/v0.9.0/ShareS-Setup-0.9.0-win-x64.exe) · [Start a management server](#management-server) · [Windows setup](#windows-setup-and-access) · [한국어 가이드](TWO-PC.ko.md)
 
-1. Open the [interactive demo](https://hajw1215-sketch.github.io/shares/?v=080). Choose **＋ Add device** and register the sample code **DEMO-04**.
-2. On Lobby 04 choose **Review update**. Check the target, apply it and compare the new digest with the **$12.50** receipt. The demo runs bundled modules in your browser. It simulates enrollment and deployment without live agents, signing keys or external notifications.
-3. Switch **Preview role** to **Viewer** to inspect reports without controls. On a phone, use the bottom navigation for devices, reports and incidents. Reload to restart the simulation. Incident history for the three original kiosks stays in your browser.
+1. In the [interactive demo](https://hajw1215-sketch.github.io/shares/?v=090), choose **＋ Add device → Read sample QR → Register and check status**.
+2. Open **Batch actions → Select eligible → Review selection**. Confirm the update for Kiosk 01 and Lobby 04. Each runs a new WebAssembly build and checks the $12.50 receipt.
+3. Open **Batch actions** again, choose **Roll back** and repeat the selection. Check **Audit log** for each result and select a kiosk to see CPU, memory and disk use.
+
+The demo uses simulated device states and resource readings. It decodes a bundled sample QR locally, runs bundled modules and sends no messages. Reload to reset the simulated fleet and audit log.
 
 ### Practice recovery
 
@@ -34,7 +36,16 @@ npm run center
 1. Open `http://127.0.0.1:8740` on the server. Create the first administrator using the setup code printed there. Keep the process running.
 2. To register an **existing** trusted pair, run `npm run invite -- "/path/to/pair" --updates` in another terminal. On Windows you can also choose **Management server → Invite…** and select the pair's private `developer/developer.env`. Pick **No** for monitoring only or **Yes** for signed module updates. A separate `--recover` flag on the CLI allows manual recovery if the field agent also consents.
 3. For a **new** device, install Python 3.10+ and the dependencies from `tools/requirements.txt` in an activated virtual environment. Run `npm run invite -- --new 192.168.1.42 --updates` with the actual field IPv4 address. This generates a unique pair under your home directory. Transfer only `field/` privately to the field PC and start its [LAN agent](#two-pc-recovery). Keep the developer folder on the server. The default field port is 8443.
-4. As administrator, choose **＋ Add device**, enter the 15-minute single-use code, a unique name and the site. Check the device ID against the invitation. The server verifies the live peer over pinned mutual TLS before saving the registration. If the code expires, issue another for the same pair. No server restart or manual JSON edits are needed to enroll.
+4. As administrator, choose **＋ Add device → Scan QR** on the management dashboard. Take a photo of the QR on the server or choose **QR image**. You can also enter the 15-minute single-use code manually. Add a unique name and the site. Check the device ID against the invitation. The server verifies the live peer over pinned mutual TLS before saving the registration. If the code expires, issue another for the same pair. No server restart or manual JSON edits are needed to enroll.
+
+The QR contains the short device ID and the one-time code. Keep both private. The dashboard decodes the image locally (up to 16 MiB). Only the registration fields go to the server. Check the ID before confirming. Keep the QR out of shared screenshots and photos. The QR reader is bundled with its Apache 2.0 license in [qr-reader.js](docs/qr-reader.js). Regenerate it with `node tools/qr-reader.mjs` after `npm ci --ignore-scripts`.
+
+### Fleet operations
+
+- **Batch update** — open **Batch actions**, choose up to 12 eligible devices and review IDs, revisions and complete SHA-256 digests. Each request runs at most three operations concurrently. A busy, offline or changed target cannot hold back successful changes to other devices. Inspect each result before retrying. An unconfirmed result requires a fresh read.
+- **Rollback** — choose **Roll back** in Batch actions or on an individual device. A v0.9.0 field agent retains the immediately preceding signed pricing module **in memory**. The agent validates a signed approval for this exact transition, checks the cached signature again and tests the candidate before activation. A successful rollback consumes that previous version. A fresh installation, first deployment or agent restart has no rollback target. Worker recovery restarts the current version.
+- **Resource use** — the field agent reports host CPU utilization between samples, used physical memory and used blocks on the volume containing the field application. Polling normally runs every two seconds and disk figures refresh about every ten seconds. A dash indicates a missing sample, unsupported agent or disconnected device. Values exclude process lists and file paths.
+- **Audit log** — only central server administrators can view and export the latest 1,000 entries from `~/.shares/center/audit.json`. Entries include administrator setup, sign-ins and sign-outs, account changes, registration, manual recovery, deployments, rollbacks and selected denied attempts. Batch IDs group device results. The host owner can modify the local file. Protect exports and restrict access to this directory.
 
 ### Deploy a kiosk update
 
@@ -46,7 +57,7 @@ $env:SHARES_KIOSK_REVISION = "pricing-2"
 npm.cmd run center
 ```
 
-Only administrators can approve a deployment, one device at a time, on an update-enabled pair. Select an idle or running device, review its ID, revision and SHA-256, then choose **Apply update**. The server signs the staged payload for that pair. A stale source build, invalid signature or failing pricing test blocks activation. Success requires a fresh matching revision, digest and $12.50 receipt. If delivery is uncertain, inspect the active build before retrying. The last attempt, actor and time are retained. An agent restart clears the in-memory worker, so deploy again after it returns idle.
+Only administrators can approve deployments to update-enabled pairs. Select an idle or running device, review its ID, revision and SHA-256, then choose **Apply update**. The server signs the staged payload for that pair. A stale source build, invalid signature or failing pricing test blocks activation. Success requires a fresh matching revision, digest and $12.50 receipt. If delivery is uncertain, inspect the active build before retrying. The last attempt, actor and time are retained. An agent restart clears the in-memory worker, so deploy again after it returns idle.
 
 The browser cannot upload programs or issue shell commands. The update target is the ShareS kiosk pricing module. Windows, the agent executable and other installed applications remain outside its scope.
 
@@ -64,10 +75,10 @@ Replace the example IP with the server's own LAN address. On the same subnet, op
 
 ## Windows setup and access
 
-**Upgrading from 0.7.0** — close ShareS and rerun the old installer to remove its shortcuts before installing 0.8.0. Existing dashboard accounts and monitoring data are retained. Set up a new administrator for the management server.
+**Upgrading from 0.7.0 or 0.8.0** — close ShareS and rerun the old installer to remove its shortcuts before installing 0.9.0. Existing dashboard accounts and monitoring data are retained. Keep existing center accounts. For telemetry and rollback, upgrade the field agent as well. On Windows, launch the new **Field agent** with the existing private `field.env`. If using a packaged folder, replace its `app/field` and `app/shared` runtime files from this release while stopped, leaving the paired identities in place. Start the agent again and deploy the approved module to the empty worker.
 
-1. Download the [Windows x64 installer and SHA-256 checksums](https://github.com/hajw1215-sketch/shares/releases/tag/v0.8.0). The installer is **unsigned**. Check its hash with `Get-FileHash` and follow your organization's software policy. It uses .NET Framework 4.8 and includes Node.js 24.24.0 and wabt.
-2. Confirm per-user installation under `%LOCALAPPDATA%\ShareS\0.8.0`. Open **ShareS** from Start, select **Practice dashboard** and choose **Save and launch**. For a paired fleet, choose **Fleet dashboard** and select your private `fleet.json`. **Field agent** accepts a trusted `field.env` for LAN mode. It starts empty with recovery disabled. Use the [source workflow](#two-pc-recovery) for initial pairing, signed deployments and on-site recovery flags.
+1. Download the [Windows x64 installer and SHA-256 checksums](https://github.com/hajw1215-sketch/shares/releases/tag/v0.9.0). The installer is **unsigned**. Check its hash with `Get-FileHash` and follow your organization's software policy. It uses .NET Framework 4.8 and includes Node.js 24.24.0 and wabt.
+2. Confirm per-user installation under `%LOCALAPPDATA%\ShareS\0.9.0`. Open **ShareS** from Start, select **Practice dashboard** and choose **Save and launch**. For a paired fleet, choose **Fleet dashboard** and select your private `fleet.json`. **Field agent** accepts a trusted `field.env` for LAN mode. It starts empty with recovery disabled. Use the [source workflow](#two-pc-recovery) for initial pairing, signed deployments and on-site recovery flags.
 3. To run the selected mode at Windows sign-in, check **Launch this mode when I sign in to Windows** and save. It uses the current user's [Startup folder](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows). It is off by default and requires an interactive sign-in. Clear the checkbox and save to disable it. Stop the console with Ctrl+C. To uninstall, close ShareS and rerun the same installer. It retains `launch.txt` in the parent folder, accounts, history and private pairing data.
 
 **First login for every local dashboard mode, including upgrades from v0.6.0.** Open the printed loopback address, use the one-time setup code from that console and create an administrator. Choose a 3–32 character name starting with a lowercase letter, using lowercase letters, digits, dots, underscores and hyphens. Use a unique 12–128 character password. Keep `~/.shares/accounts.json` private. It contains salts and scrypt hashes. Use one dashboard process per Windows user. The console requires sign-in on refresh and expires sessions after eight hours. Protect the Windows account and private files too. Dashboard roles apply to the web console. Protect host access and CLI credentials separately.
@@ -122,6 +133,7 @@ Outage durations are measured between developer observations and can include mon
 
 **Chat delivery is optional.** Set one or more destinations privately in the dashboard process environment. Only enable the launcher alert checkbox or append `--alerts` when you want live messages. Practice events can also trigger real messages. Keep all credentials out of the browser, repository and fleet configuration.
 
+- **Mobile push** via [Pushover](https://pushover.net/api) uses `SHARES_PUSHOVER_TOKEN` (application token) and `SHARES_PUSHOVER_USER` (recipient or group key). Configure the recipient's Pushover app and enable OS notification permissions. Start the center with `npm run center -- --alerts`, or add `--alerts` after your HTTPS arguments. While the server runs, worker outages, lost connections, recoveries and automatic recovery holds or failures can reach the mobile app even with the dashboard closed. Only a positive provider response counts as sent. Delivery to a particular handset remains unconfirmed. Never put these keys in the public demo.
 - [Telegram](https://core.telegram.org/bots/api#sendmessage) uses `SHARES_TELEGRAM_TOKEN` and `SHARES_TELEGRAM_CHAT`. Give the bot permission to post in the intended destination. Use a numeric chat ID or an @channel username.
 - [Discord](https://docs.discord.com/developers/resources/webhook#execute-webhook) uses `SHARES_DISCORD_WEBHOOK`. Supply the channel's HTTPS webhook URL on discord.com without query or fragment. Mentions are disabled. Both chat integrations check for a message ID and record outcomes independently.
 
@@ -146,11 +158,11 @@ The receiver gets worker and connection incidents opening and clearing, plus sep
 - **Local AI.** The [k-nearest-neighbors classifier](docs/diagnosis.js) compares the current observation to synthetic incident examples. It uses state, exit category, recovery result, journal history and a normalized price error when available. It requires two agreeing neighbors among three and limits the distance to the closest case. It can abstain. The labels are hypotheses, with no measured accuracy on production incidents. No external inference request is made by the dashboard.
 - **Optional Codex report.** On a paired developer PC with a signed-in native Codex CLI, run `npm run diagnose -- --pair "<pair-root>"` and optionally append `--ko`. This requests one model turn using your account. The [report command](developer/diagnose.mjs) reads one observation and sends categories, ticket availability, receipt match and a rounded, bounded price-error ratio. It excludes identifiers, addresses, raw logs, orders, keys and source. It prints a hypothesis, evidence, uncertainty, a check, a recovery recommendation and a stop condition. It has no recovery or deployment step. The default CLI model can be overridden with `SHARES_CODEX_MODEL`.
 
-**Test scope.** Two packaged agents with distinct identities ran concurrently over mutual TLS on one Windows PC. Tests also covered 12 simulated sources, a local webhook receiver, simulated Telegram and Discord responses and injected Codex responses. Multiple physical PCs, production receivers and live Codex reports remain unverified.
+**Test scope.** Two packaged agents with distinct identities ran concurrently over mutual TLS on one Windows PC. Tests also covered 12 simulated sources, a local webhook receiver, simulated Pushover, Telegram and Discord responses and injected Codex responses. Multiple physical PCs, production receivers and live Codex reports remain unverified.
 
 ## Two-PC recovery
 
-Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v0.8.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-0.8.0.zip). Older field packages lack automatic recovery.
+Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v0.9.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.9.0/ShareS-0.9.0.zip). Older field packages lack automatic recovery.
 
 **1. Developer PC** — In PowerShell at the project root, supply the field PC's address and create a new pair outside the checkout.
 
@@ -192,7 +204,7 @@ Use `--lan --auto-recover` for automatic recovery alone. Add `--allow-recovery` 
 
 ## Monitor a device
 
-[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=080) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
+[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=090) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
 
 | Mode | Data and controls |
 | --- | --- |
@@ -226,7 +238,7 @@ npm run dashboard -- --pair "/path/to/pair-a" --pair "/path/to/pair-b"
 - Each device is sampled every two seconds, with at most one read cycle in flight per device. The browser refreshes every two seconds. Network errors hide the current build and price. A reading older than ten seconds is marked offline. **Idle** means the agent has no release. **Worker down** means the agent responded but the worker could not report its state.
 - The connection strip shows the last 30 reads for the selected device. Empty slots have no observations. Green means the agent responded, even if its worker stopped. Stripes indicate a missing response.
 - Agents retain up to 50 journal entries. The dashboard shows the latest issue category. History may include rejected candidates even after a repair. The feed records the last 30 changes observed in this tab, using local observation times. Short transitions between samples can be missed. The dashboard never sends raw logs or device credentials to the browser.
-- For an offline walkthrough, download [ShareS-0.8.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-0.8.0.html) or run `node tools/offline.mjs ShareS-0.8.0.html`. External links require connectivity.
+- For an offline walkthrough, download [ShareS-0.9.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.9.0/ShareS-0.9.0.html) or run `node tools/offline.mjs ShareS-0.9.0.html`. External links require connectivity.
 
 ## Try the order lab
 
@@ -238,7 +250,7 @@ Choose **No discount** in the [order lab](https://hajw1215-sketch.github.io/shar
 2. Click **Apply repair**. Four checks pass and the active build changes from `ab860b22` to `1f6b2428`. The receipt still says **$15.00**.
 3. Run the signed trial below to verify the same payloads with a separate field process. The browser alone runs bundled WebAssembly locally, without a device, signing keys or model access.
 
-For an offline demo, open [ShareS-lab-0.8.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-lab-0.8.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.8.0.html lab` with a new output filename.
+For an offline demo, open [ShareS-lab-0.9.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v0.9.0/ShareS-lab-0.9.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-0.9.0.html lab` with a new output filename.
 
 ## How the Node.js prototype works
 

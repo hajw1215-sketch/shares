@@ -12,20 +12,20 @@ const passwordOK = p => typeof p === 'string' && p.trim().length >= 12 && p.leng
 const digest = (p,salt) => derive(p,salt,32,{N:131072,r:8,p:1,maxmem:192*1024*1024})
 const visible = ({name,role}) => ({name,role})
 
-export async function body(req) {
+export async function body(req,limit=2048) {
   if (req.headers['content-type'] !== 'application/json') throw Error()
   let data = ''
   req.setEncoding('utf8')
   for await (const part of req) {
     data += part
-    if (data.length > 2048) throw Error()
+    if (data.length > limit) throw Error()
   }
   const obj = JSON.parse(data)
   if (!obj || Array.isArray(obj) || typeof obj !== 'object') throw Error()
   return obj
 }
 
-export async function accounts(file) {
+export async function accounts(file,audit) {
   let users = [], previous
   if (file) {
     await mkdir(dirname(file),{recursive:true,mode:0o700})
@@ -76,10 +76,14 @@ export async function accounts(file) {
     const auth = session(req)
     if (path === '/logout' && req.method === 'POST') {
       tokens.delete(auth?.token)
+      if (auth) await audit?.record(auth.name,"logout","console","ok").catch(()=>{})
       return send(204)
     }
     if (path === '/users') {
-      if (auth?.role !== 'admin') return send(403)
+      if (auth?.role !== 'admin') {
+        if (auth) await audit?.record(auth.name,'users','accounts','denied').catch(()=>{})
+        return send(403)
+      }
       if (req.method === 'GET') return json(users.map(visible))
     }
     if (req.method !== 'POST') return send(405)
@@ -94,14 +98,19 @@ export async function accounts(file) {
         failures = failures.filter(at=>Date.now()-at<60000)
         if (failures.length >= 6) return send(429)
         failures.push(Date.now())
-        if (!nameOK(name) || !passwordOK(password)) return send(401)
+        const deny = async ()=>{
+          await audit?.record('anonymous','login','console','denied')
+          return send(401)
+        }
+        if (!nameOK(name) || !passwordOK(password)) return await deny()
         if (!users.length) {
-          if (!setup || data.code !== setup) return send(401)
+          if (!setup || data.code !== setup) return await deny()
           await persist([await make(name,'admin',password)])
         } else {
           const result = await digest(password,user?.salt ?? secret())
-          if (!user || !timingSafeEqual(result,Buffer.from(user.hash,'hex'))) return send(401)
+          if (!user || !timingSafeEqual(result,Buffer.from(user.hash,'hex'))) return await deny()
         }
+        await audit?.record(name,user ? 'login':'setup','console','ok')
         failures.pop()
         const token = secret()
         const info = visible(user ?? users[0])
@@ -117,8 +126,11 @@ export async function accounts(file) {
       else if (action==='role' && user && validRole(role)) rows.push({...user,role})
       else if (action==='password' && user && passwordOK(password)) rows.push(await make(name,user.role,password))
       else if (action!=='remove' || !user) return send(400)
+      const detail = ['role','create'].includes(action) ? {role} : {}
+      await audit?.record(auth.name,action,name,'started',detail)
       await persist(rows)
       for (const [key,item] of tokens) if (item.name===name) tokens.delete(key)
+      await audit?.record(auth.name,action,name,'ok',detail)
       return json(users.map(visible))
     } catch { return send(503) } finally { locked = false }
   }

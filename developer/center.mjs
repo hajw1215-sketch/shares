@@ -6,6 +6,7 @@ import { X509Certificate } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { home,registry,stage } from './registry.mjs'
 import { destinations } from './incidents.mjs'
+import { journal } from './audit.mjs'
 import { serve } from './dashboard.mjs'
 
 export async function startCenter(dir=home,env=process.env,args=[],port=8740) {
@@ -25,7 +26,7 @@ export async function startCenter(dir=home,env=process.env,args=[],port=8740) {
     https = {address,key,cert}
   }
   const center = await registry(dir,await stage(env))
-  return serve(center.sources,{center,accountFile:join(dir,'accounts.json'),
+  return serve(center.sources,{center,audit:await journal(dir),accountFile:join(dir,'accounts.json'),
     directory:join(dir,'history'),notify,port,https})
 }
 

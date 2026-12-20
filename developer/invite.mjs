@@ -4,10 +4,13 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { invitationQR } from './qr.mjs'
 import { invite,home } from './registry.mjs'
 
 try {
   const args = process.argv.slice(2)
+  const graphical = args[0]==='--window'
+  if (graphical) args.shift()
   const create = args[0]==='--new'
   if (create) args.shift()
   const input = args.shift()
@@ -21,7 +24,12 @@ try {
     console.log('Private pair folder:',pair)
   }
   const result = await invite(home,pair,{updates:args.includes('--updates'),recover:args.includes('--recover')})
-  console.log('Device',result.id,'· one-time enrollment code (15 minutes):',result.code)
+  const qr = invitationQR(result)
+  if (graphical) console.log([result.id,result.code,qr.createDataURL(6).split(',')[1]].join('|'))
+  else {
+    console.log(qr.createASCII(1,4))
+    console.log('Device',result.id,'· one-time enrollment code (15 minutes):',result.code)
+  }
 } catch {
   console.error('Check the pair. Usage: npm run invite -- <pair-root> [--updates] [--recover] or use --new <field-ip> instead of the pair root.')
   process.exitCode=1

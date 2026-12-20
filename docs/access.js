@@ -35,7 +35,7 @@ function consoleAccess($,t,demo,ready,repaint) {
   }
   async function api(path,data) {
     const response = await fetch(path,{headers:{...headers(),'Content-Type':'application/json'},
-      method:data ? 'POST' : 'GET',body:data ? JSON.stringify(data) : undefined,signal:AbortSignal.timeout(12000)})
+      method:data ? 'POST' : 'GET',body:data ? JSON.stringify(data) : undefined,signal:AbortSignal.timeout(path==='/batch' ? 150000 : 32000)})
     if (response.status===401 && user) location.reload()
     if (!response.ok) throw Error(String(response.status))
     return response.status===204 ? null : response.json()

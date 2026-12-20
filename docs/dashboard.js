@@ -1,7 +1,7 @@
-import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=080'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=090'
 'use strict'
 // The static site never contacts an agent. Only a ShareS server sets a different mode.
-function browserFleet(builds, now = () => performance.now()) {
+function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.now()) {
   function load(item) {
     const bytes = Uint8Array.from(atob(item.wasm), c => c.charCodeAt(0))
     return new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.quote
@@ -24,6 +24,11 @@ function browserFleet(builds, now = () => performance.now()) {
       const delta = (modules[build](...cases[0])-1250)/250
       device.last = { revision:build, kind:'quote', delta }
     }
+  }
+  const actions = []
+  function log(action,target,result,info={}) {
+    actions.unshift({actor:'demo',at:Date.now(),action,target,result,...info})
+    actions.length = Math.min(1000,actions.length)
   }
   let serial = 0
   function schedule(d) {
@@ -65,21 +70,26 @@ function browserFleet(builds, now = () => performance.now()) {
   crash(fleet[1])
   fleet[2].connected = false
   return {
+    audit:()=>actions.slice(),
     enroll({name,site,code}) {
       const valid = s=>/^[\p{L}\p{N} ._-]{1,36}$/u.test(s) && s.trim()===s
       if (fleet.length!==3 || code!=='DEMO-04' || !valid(name) || !valid(site)) throw Error()
       const d = {id:'04',connected:true,failures:0,last:null,name,site}
       release(d,'baseline')
       fleet.push(d)
+      log("enroll",d.id,"ok")
       return {id:d.id}
     },
-    deploy({id,from,previous,target,digest}) {
+    deploy({id,from,previous,target,digest},action='deploy',batch) {
       const d = fleet.find(item=>item.id===id)
       if (!d?.connected || !d.worker || from!==d.active || previous!==builds[d.active].digest ||
-          target!=='repaired' || digest!==builds.repaired.digest || previous===digest) throw Error()
+          target!==(action==='rollback' ? d.prior : 'repaired') || !builds[target] ||
+          digest!==builds[target].digest || previous===digest) throw Error()
+      d.prior = action==='rollback' ? null : d.active
       release(d,target)
       if (d.active!==target || d.worker(...cases[0])!==1250) throw Error()
-      d.attempt = {result:'verified',revision:target,at:Date.now(),actor:'demo',digest}
+      log(action,id,'verified',{batch,revision:target,digest})
+      d.attempt = {action,result:'verified',revision:target,at:Date.now(),actor:'demo',digest}
     },
     read() {
       return fleet.map(d => {
@@ -91,7 +101,10 @@ function browserFleet(builds, now = () => performance.now()) {
         return { id:d.id, policy:d.policy, state:'online', lastSeen:d.lastSeen, active:d.active,
           digest:builds[d.active].digest, price:(d.worker(...cases[0])/100).toFixed(2),
           failures:d.failures, last:d.last }
-      }).map((d,i)=>({...d,name:fleet[i].name,site:fleet[i].site,attempt:fleet[i].attempt,
+      }).map((d,i)=>({...d,
+        resources:d.state==='offline' ? null : {cpu:Math.round(23+i*6+12*Math.sin(now()/4000+i)),memory:48+i*7,disk:66+i*4},
+        prior:d.active && fleet[i].prior ? {revision:fleet[i].prior,digest:builds[fleet[i].prior].digest} : null,
+        name:fleet[i].name,site:fleet[i].site,attempt:fleet[i].attempt,
         update:{revision:'repaired',digest:builds.repaired.digest}}))
     },
     act(id, op, incident) {
@@ -106,11 +119,12 @@ function browserFleet(builds, now = () => performance.now()) {
         }
       } else if (op === 'resume') {
         restore(d,incident)
+        log('resume',id,'verified')
         if (d.policy) d.policy = { phase:'armed', attempts:d.policy.attempts, successes:d.policy.successes }
       } else if (!d.worker) throw Error()
       else if (op === 'drill') crash(d)
-      else if (op === 'repair') release(d,'repaired')
-      else if (d.connected && op === 'replay') { release(d,'baseline'); release(d,'broken') }
+      else if (op === 'repair') {d.prior=d.active; release(d,'repaired')}
+      else if (d.connected && op === 'replay') { d.prior=null; release(d,'baseline'); release(d,'broken') }
     }
   }
 }
@@ -146,7 +160,7 @@ function startConsole() {
     return item
   }
   const access = consoleAccess($,t,demo,begin,paint)
-  const management = centerControls({$,t,access,fleet,enabled:center || demo,pending,label,refresh,
+  const management = centerControls({$,t,access,fleet,enabled:center || demo,pending,label,refresh,download,
     select(id) {
       $('site').value = ''
       $('search').value = ''
@@ -451,7 +465,7 @@ function startConsole() {
         : filter === 'failed' ? ['failed','unknown'].includes(e.delivery) : e.kind === filter)))
     const failed = demo ? !disk : devices.some(d=>d.storage==='error')
     const channels = [...new Set(devices.flatMap(d=>d.channels ?? []))]
-    const channel = key=>({telegram:'Telegram',discord:'Discord',webhook:'Webhook'})[key]
+    const channel = key=>({pushover:'Pushover',telegram:'Telegram',discord:'Discord',webhook:'Webhook'})[key]
     $('storage').textContent = (failed ? t('History unavailable · memory only','저장 불가 · 메모리에만 보관')
       : demo ? t('Browser history','브라우저에 저장') : devices.some(d=>d.storage==='disk') ? t('Saved on developer PC','개발자 PC에 저장') : t('Session only','세션에만 저장'))
       + ' · ' + (demo ? t('Simulated alerts','모의 알림') : channels.length ? channels.map(channel).join(' + ') : t('Alerts off','알림 꺼짐'))
@@ -469,7 +483,11 @@ function startConsole() {
       sent:t('Delivered','전송 성공'),failed:t('Failed','전송 실패'),queued:t('Queued','대기 중'),unknown:t('Unconfirmed','전송 미확인')})[e.delivery]
     const last = visibleEvents.find(e=>e.delivery !== 'off')
     $('routes').hidden = !last
-    $('routeLabel').textContent = demo ? t('Telegram & Discord preview · no messages sent','Telegram · Discord 미리보기 · 실제 전송 없음') : t('Latest delivery by channel','최근 알림의 채널별 결과')
+    $('mobileDelivery').textContent = demo
+      ? t('Mobile push preview · no notification is sent.','모바일 푸시 미리보기 · 실제 알림은 전송되지 않습니다.')
+      : channels.includes('pushover') ? t('Pushover mobile alerts enabled','Pushover 모바일 알림 사용 중')
+      : t('Pushover mobile alerts off','Pushover 모바일 알림 꺼짐')
+    $('routeLabel').textContent = demo ? t('Pushover · Telegram · Discord preview','Pushover · Telegram · Discord 미리보기') : t('Latest delivery by channel','최근 알림의 채널별 결과')
     $('routeText').textContent = !last ? '' : demo ? formatAlert(last) :
       Object.entries(last.channels ?? {}).map(([key,value])=>channel(key)+' · '+delivery({delivery:value})).join(' / ') || delivery(last)
     $('inbox').hidden = !!visibleEvents.length && !last

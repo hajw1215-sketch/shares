@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShareS · Device enrollment &amp; signed kiosk updates</title>
-<meta name="description" content="Register a kiosk, compare module versions and verify an update from a mobile fleet dashboard. Try it in your browser with simulated devices.">
+<title>ShareS · Fleet updates, rollback &amp; resource monitoring</title>
+<meta name="description" content="Scan an invitation, monitor CPU, memory and disk, then deploy or roll back signed kiosk updates across a fleet.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="dashboard.css?v=080">
+<link rel="stylesheet" href="dashboard.css?v=090">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.8.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v0.9.0</small></div>
 <nav><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button id="lang">한국어</button></nav></div></header>
 <section class="wrap" id="gate" hidden>
 <form id="login" class="panel" method="post">
@@ -41,14 +41,35 @@
 <h1 data-ko="현장 기기 관리">Fleet dashboard</h1></div>
 <div class="sync"><span id="pulse"></span><span id="sync" role="status"></span><button id="refresh" data-ko="새로고침">Refresh</button></div></div>
 <div class="centerbar" id="centerbar" hidden>
-<div><b data-ko="기기 등록 및 업데이트">Device enrollment &amp; updates</b>
+<div><b data-ko="기기 관리">Fleet operations</b>
 <p id="centerTip"></p></div>
-<button type="button" class="primary" id="addDevice" data-ko="＋ 기기 등록">＋ Add device</button>
+<div class="opsButtons">
+<button type="button" id="auditOpen" data-ko="감사 로그">Audit log</button>
+<button type="button" id="batchOpen" data-ko="일괄 작업">Batch actions</button>
+<button type="button" class="primary" id="addDevice" data-ko="＋ 기기 등록">＋ Add device</button></div>
 </div>
+<dialog id="batchBox" aria-labelledby="batchTitle">
+<div class="row"><h2 id="batchTitle" data-ko="일괄 작업">Batch actions</h2><button id="batchClose" data-ko="닫기">Close</button></div>
+<select id="batchKind" aria-label="Batch action"><option value="deploy" data-ko="일괄 업데이트">Batch update</option><option value="rollback" data-ko="이전 버전 복원">Roll back</option></select>
+<p class="fine" id="batchHint"></p><div id="batchRows"></div>
+<p id="batchStatus" role="status"></p>
+<div class="buttons"><button id="batchAll" data-ko="가능한 기기 전체 선택">Select eligible</button><button class="primary" id="batchNext"></button></div>
+</dialog>
+<dialog id="auditBox" aria-labelledby="auditTitle">
+<div class="row"><h2 id="auditTitle" data-ko="관리자 감사 로그">Admin audit log</h2><button id="auditClose" data-ko="닫기">Close</button></div>
+<div class="buttons"><button id="auditReload" data-ko="기록 갱신">Refresh log</button><button id="auditSave" data-ko="로그 저장">Export log</button></div>
+<p class="fine" id="auditInfo"></p><ol id="auditRows"></ol></dialog>
 <dialog id="registration" aria-labelledby="regTitle">
 <form id="enroll" method="dialog">
 <div class="row"><h2 id="regTitle" data-ko="기기 등록">Add device</h2><button type="button" id="cancelReg" data-ko="닫기">Close</button></div>
 <p class="fine" id="regHelp"></p>
+<div id="qrArea">
+<canvas id="sampleQR" width="164" height="164" hidden aria-label="DEMO-04 QR"></canvas>
+<div><button type="button" id="scanQr" data-ko="QR 촬영">Scan QR</button>
+<button type="button" id="loadQr" data-ko="QR 이미지">QR image</button>
+<input hidden id="qrPhoto" type="file" accept="image/*" capture="environment">
+<input hidden id="qrFile" type="file" accept="image/*">
+<p class="fine" id="qrState" role="status"></p></div></div>
 <label><span data-ko="일회용 등록 코드">One-time code</span><input id="regCode" maxlength="16" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <label><span data-ko="기기 이름">Device name</span><input id="regName" required maxlength="36" autocomplete="off"></label>
 <label><span data-ko="지점 이름">Site name</span><input id="regSite" required maxlength="36" autocomplete="off"></label>
@@ -84,10 +105,16 @@
 <div class="row"><h2 id="name"></h2><span class="badge" id="state"></span></div>
 <div class="terminal"><div class="row"><span data-ko="실행 버전">ACTIVE BUILD</span><span id="revision"></span></div>
 <div class="row"><span data-ko="영수증 합계">RECEIPT</span><strong id="price"></strong></div></div>
+<section id="usage" aria-label="Resources">
+<div><span>CPU</span><b id="cpuValue"></b><meter min="0" max="100" high="85" optimum="0" id="cpuMeter" aria-label="CPU"></meter></div>
+<div><span data-ko="메모리">Memory</span><b id="memoryValue"></b><meter min="0" max="100" high="85" optimum="0" id="memoryMeter" aria-label="Memory"></meter></div>
+<div><span data-ko="디스크">Disk</span><b id="diskValue"></b><meter min="0" max="100" high="85" optimum="0" id="diskMeter" aria-label="Disk"></meter></div>
+</section>
 <section id="rollout" hidden>
 <div class="row"><div><b id="buildTitle"></b><div id="buildChange"></div></div>
 <button type="button" id="reviewBuild" data-ko="업데이트 검토">Review update</button></div>
 <p id="buildResult" role="status"></p>
+<button id="undoBuild" hidden data-ko="이전 버전 복원">Roll back</button>
 </section>
 <dialog id="approval" aria-labelledby="approvalTitle">
 <h2 id="approvalTitle" data-ko="키오스크 모듈 업데이트">Kiosk module update</h2>
@@ -116,6 +143,7 @@
 <div class="filters"><select id="which" aria-label="Device history"></select>
 <select id="what" aria-label="Event type"><option value="all" data-ko="전체 이벤트">All events</option><option value="worker" data-ko="워커 장애">Worker stops</option><option value="link" data-ko="연결 장애">Connection</option><option value="alerts" data-ko="알림만">Alerts only</option><option value="failed" data-ko="전송 실패">Delivery failed</option></select>
 <span id="storage"></span></div>
+<p class="fine" id="mobileDelivery"></p>
 <details id="routes"><summary id="routeLabel"></summary><p id="routeText"></p></details>
 <div id="inbox" role="status"></div>
 <ol id="timeline"></ol>
@@ -129,8 +157,10 @@
 </nav>
 </main>
 <script src="modules.js"></script>
-<script src="center.js?v=080"></script>
-<script src="access.js?v=080"></script>
-<script src="diagnosis.js?v=080"></script>
-<script type="module" src="dashboard.js?v=080"></script>
+<script src="qr-reader.js?v=090"></script>
+<script src="operations.js?v=090"></script>
+<script src="center.js?v=090"></script>
+<script src="access.js?v=090"></script>
+<script src="diagnosis.js?v=090"></script>
+<script type="module" src="dashboard.js?v=090"></script>
 </body></html>

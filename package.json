@@ -1,6 +1,6 @@
 {
   "name": "shares-kiosk",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "A signed kiosk release and recovery loop.",
@@ -20,6 +20,8 @@
     "test": "node --test"
   },
   "dependencies": {
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4",
     "wabt": "1.0.39"
   }
 }

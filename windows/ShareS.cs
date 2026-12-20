@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("0.8.0.0")]
+[assembly: AssemblyVersion("0.9.0.0")]
 [assembly: AssemblyProduct("ShareS")]
 class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -39,7 +39,7 @@ class ShareS {
     }
 
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","0.8.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","0.9.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
     static void Install() {
@@ -111,8 +111,8 @@ class ShareS {
         if (args.Length==1 && args[0]=="--self-test") return Verify();
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
-        string text = remove ? "Remove ShareS 0.8.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained."
-            : "Install ShareS 0.8.0 for your Windows account?\n\nIncludes Node.js and a Start menu shortcut.\nStart at sign-in is optional and off by default.";
+        string text = remove ? "Remove ShareS 0.9.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained."
+            : "Install ShareS 0.9.0 for your Windows account?\n\nIncludes Node.js and a Start menu shortcut.\nStart at sign-in is optional and off by default.";
         if (MessageBox.Show(text+"\n\n"+folder,"ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
         if (remove) { Remove(); MessageBox.Show("ShareS removed.","ShareS Setup"); }
         else { Install(); Process.Start(Path.Combine(folder,"ShareS.exe")); }
@@ -128,14 +128,25 @@ class ShareS {
             var permission = MessageBox.Show("Allow administrators to deploy signed kiosk modules to this device?\n\nYes: enable updates\nNo: monitoring only\nCancel: do not issue a code",
                 "ShareS enrollment",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2);
             if (permission==DialogResult.Cancel) return;
-            var args = "developer/invite.mjs \""+parent.FullName+"\"" + (permission==DialogResult.Yes ? " --updates":"");
+            var args = "developer/invite.mjs --window \""+parent.FullName+"\"" + (permission==DialogResult.Yes ? " --updates":"");
             using (var run = Process.Start(new ProcessStartInfo(Path.Combine(root,"node.exe"),args) {
                 WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
             })) {
                 string output = run.StandardOutput.ReadToEnd().Trim();
                 run.WaitForExit();
                 if (run.ExitCode!=0) throw new Exception("Could not issue a code. Check the pair folder.");
-                MessageBox.Show(output+"\n\nUse Add device in the management server. Keep this code private.","ShareS enrollment");
+                string[] parts = output.Split('|');
+                if (parts.Length!=3) throw new Exception("Invalid invitation.");
+                using (var stream = new MemoryStream(Convert.FromBase64String(parts[2])))
+                using (var image = Image.FromStream(stream))
+                using (var dialog = new Form {Text="ShareS enrollment",ClientSize=new Size(380,380),
+                    StartPosition=FormStartPosition.CenterScreen,BackColor=Color.White,MaximizeBox=false}) {
+                    dialog.Controls.Add(new PictureBox {Image=image,Left=0,Top=8,Width=380,Height=245,SizeMode=PictureBoxSizeMode.CenterImage});
+                    dialog.Controls.Add(new Label {Left=12,Top=260,Width=356,Height=95,TextAlign=ContentAlignment.MiddleCenter,
+                        Font=new Font("Segoe UI",10),Text="Device " + parts[0] + "   /   " + parts[1] +
+                        "\n\nAdd device > Scan QR on your phone.\nPrivate, one use within 15 minutes."});
+                    dialog.ShowDialog();
+                }
             }
         }
     }
@@ -165,7 +176,7 @@ class ShareS {
             if (Owned(Link,Application.ExecutablePath)) Launch(cfg);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   0.8.0", ClientSize=new Size(500,356), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   0.9.0", ClientSize=new Size(500,356), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
             ForeColor=Color.FromArgb(78,41,181),Left=22,Top=16,Width=456,Height=42 });

@@ -1,3 +1,8 @@
+import {runBatch} from '../developer/audit.mjs'
+import {used} from '../field/metrics.mjs'
+import {invitationQR} from '../developer/qr.mjs'
+import {runInNewContext} from 'node:vm'
+import {setTimeout as wait} from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { mkdtemp, rm, readFile } from 'node:fs/promises'
@@ -132,4 +137,80 @@ test('report uses rolling windows and a weighted mean over cleared worker incide
   assert.equal(report([],30,now).totals.meanMs,null)
   assert.match(reportCsv(daily),/id-ALL,1,1,3,4000,1,1,1/)
   assert.equal(reportCsv(daily).trim().split('\r\n').length,4)
+})
+
+test('host resource percentages are bounded and distinguish missing readings from zero',()=>{
+  assert.equal(used(100,100),0)
+  assert.equal(used(100,0),100)
+  assert.equal(used(3,1),66.7)
+  for (const pair of [[0,0],[3,4],[100,-1],[NaN,0]]) assert.equal(used(...pair),null)
+})
+
+test('QR issued on the server decodes with the bundled offline reader and rejects unrelated data',async()=>{
+  const src = await Promise.all(['qr-reader.js','operations.js'].map(file=>
+    readFile(new URL('../docs/'+file,import.meta.url),'utf8')))
+  const scan = runInNewContext(src.join('\n')+'\nreadInvite')
+  const make = data=>{
+    const qr=invitationQR(data)
+    const width=(qr.getModuleCount()+8)*6
+    const pixels=new Uint8ClampedArray(width*width*4).fill(255)
+    for (let y=24;y<width-24;y++) for (let x=24;x<width-24;x++) {
+      if (qr.isDark(Math.floor(y/6)-4,Math.floor(x/6)-4)) {
+        const i=4*(y*width+x)
+        pixels.fill(0,i,i+3)
+      }
+    }
+    assert.match(qr.createDataURL(6),/^data:image\/gif;base64,/)
+    return {width,height:width,getContext:()=>({getImageData:()=>({data:pixels})})}
+  }
+  const real={id:'fedcba98',code:'abcdef1234567890'}
+  const image=make(real)
+  assert.deepEqual({...scan(image,false)},real)
+  assert.throws(()=>scan(image,true))
+  assert.throws(()=>scan(make({...real,id:'no-match'}),false))
+  assert.equal(scan(make({id:'04',code:'DEMO-04'}),true).id,'04')
+})
+
+test('batch work is bounded, isolated, ordered and validated before dispatch',async()=>{
+  const items=Array.from({length:12},(_,i)=>({id:String(i).padStart(8,'0')}))
+  let count=0, max=0
+  const rows=await runBatch(items,async item=>{
+    count++
+    max=Math.max(max,count)
+    await wait(5)
+    count--
+    if (item===items[4]) throw Error()
+    return 'verified'
+  })
+  assert.equal(max,3)
+  assert.deepEqual(rows.map(r=>r.id),items.map(r=>r.id))
+  assert.equal(rows[4].result,'unconfirmed')
+  assert.equal(rows.filter(r=>r.result==='verified').length,11)
+  for (const bad of [[],[items[0],items[0]],[...items,{id:'00009999'}],[null]])
+    await assert.rejects(runBatch(bad,()=>assert.fail()))
+})
+
+test('Pushover accepts incident transitions only once, confirms status and stores no credentials',async()=>{
+  const settings={SHARES_PUSHOVER_TOKEN:'X'.repeat(30),SHARES_PUSHOVER_USER:'Y'.repeat(30)}
+  const sent=[]
+  const notify=destinations(settings,async (url,options)=>{
+    sent.push([String(url),options.redirect,JSON.parse(options.body)])
+    return Response.json({status:sent.length===1 ? 1:0,request:'provider-id'})
+  })
+  const log=await recorder({id:'face0011'},{notify})
+  for (const state of ['unavailable','unavailable','online','online']) log.sample({state})
+  await log.drain()
+  assert.equal(sent.length,2)
+  assert.equal(sent[0][0],'https://api.pushover.net/1/messages.json')
+  assert.equal(sent[0][1],'error')
+  assert.match(sent[0][2].message,/Worker outage · opened/)
+  assert.match(sent[1][2].message,/Worker outage · cleared/)
+  const view=log.view()
+  assert.deepEqual(view.events.map(e=>e.channels.pushover),['failed','sent'])
+  assert.doesNotMatch(JSON.stringify(view),/XXXXX|YYYYY|provider-id/)
+  const book=incidentBook()
+  book.events=view.events
+  assert.equal(incidentBook(book).events[1].channels.pushover,'sent')
+  assert.throws(()=>destinations({...settings,SHARES_PUSHOVER_USER:''}))
+  assert.throws(()=>destinations({...settings,SHARES_PUSHOVER_TOKEN:'invalid'}))
 })

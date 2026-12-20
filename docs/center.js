@@ -1,8 +1,9 @@
 'use strict'
 // The confirmation dialog keeps a snapshot of the selected build. The server and
 // field agent both reject a deployment if the live identity has since changed.
-function centerControls({$,t,access,fleet,enabled,pending,label,refresh,select}) {
+function centerControls({$,t,access,fleet,enabled,pending,label,refresh,select,download}) {
   let approved, feedback
+  const tools = fleetOperations({$,t,access,fleet,pending,label,refresh,download})
   const demo = !!fleet
   const reg = $('registration'), approval = $('approval')
   $('cancelReg').onclick = ()=>reg.close()
@@ -18,12 +19,14 @@ function centerControls({$,t,access,fleet,enabled,pending,label,refresh,select})
     $('regName').value = demo ? t('Lobby 04','로비 04') : ''
     $('regSite').value = demo ? 'West' : ''
     $('regError').textContent = ''
+    tools.startScan()
     reg.showModal()
   }
   $('enroll').onsubmit = async event=>{
     event.preventDefault()
     if (!access.admin() || $('regSubmit').disabled) return
     const data = {code:$('regCode').value.trim(),name:$('regName').value.trim(),site:$('regSite').value.trim()}
+    if (tools.scanId()) data.device = tools.scanId()
     $('regSubmit').disabled = true
     $('cancelReg').disabled = true
     $('regError').textContent = ''
@@ -59,6 +62,7 @@ function centerControls({$,t,access,fleet,enabled,pending,label,refresh,select})
   }
   function render(d,devices,disconnected) {
     const manage = enabled && access.admin()
+    tools.render(d,devices,manage,disconnected)
     $('centerbar').hidden = !manage
     $('rollout').hidden = !manage || !d?.update
     if (!manage) return
@@ -66,8 +70,8 @@ function centerControls({$,t,access,fleet,enabled,pending,label,refresh,select})
     $('addDevice').hidden = full
     $('addDevice').disabled = disconnected
     $('centerTip').textContent = demo ? (full
-      ? t('Select the new kiosk and review its update.','추가한 기기를 선택해 업데이트를 검토하세요.')
-      : t('Add a fourth kiosk with a sample code, then verify its update.','예제 코드로 네 번째 기기를 등록하고 업데이트 결과를 확인하세요.'))
+      ? t('Select kiosks in Batch actions to update or roll back.','일괄 작업에서 업데이트하거나 복원할 기기를 선택하세요.')
+      : t('Add a kiosk by QR, then update 01 and 04 together.','QR로 기기를 등록한 뒤 01과 04를 함께 업데이트하세요.'))
       : t('Registered devices','등록 기기')+' · '+devices.length+' / 12'
     if (!d?.update) return
     const {revision,digest} = d.update

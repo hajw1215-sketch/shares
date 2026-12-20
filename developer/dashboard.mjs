@@ -2,7 +2,8 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { generateKeyPairSync } from 'node:crypto'
+import { runBatch } from './audit.mjs'
+import { generateKeyPairSync,randomUUID } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
 import { resolve, dirname, join } from 'node:path'
 import { homedir } from 'node:os'
@@ -54,10 +55,19 @@ function priceFeatures(message) {
 
 // Never forward a raw log, template, network address, or exception to the browser.
 export async function observe(exchange) {
-  const status = await exchange({ op: 'status' })
+  const status = await exchange({ op: 'status', dashboard:true })
+  const details = {}
+  if (status?.resources) {
+    const percent = n=>Number.isFinite(n) && n>=0 && n<=100 ? n : null
+    const {cpu,memory,disk} = status.resources
+    details.resources = {cpu:percent(cpu),memory:percent(memory),disk:percent(disk)}
+  }
+  const prior = status?.prior
+  if (status?.ok && status.digest && incidentId(prior?.id) && revision(prior.revision) && hash(prior.digest))
+    details.prior = {id:prior.id,revision:prior.revision,digest:prior.digest}
   if (status?.ok === false) {
     const ticket = status.recovery
-    const info = policyView(status)
+    const info = {...details,...policyView(status)}
     if (!ticket || !incidentId(ticket.id) || !revision(ticket.revision) || !hash(ticket.digest))
       return { state:'unavailable', ...info, ...(info.policy?.reason ? { last:{kind:'stopped',revision:info.policy.revision} } : {}) }
     return { state:'unavailable', ...info, recovery:{id:ticket.id, revision:ticket.revision, digest:ticket.digest},
@@ -71,7 +81,7 @@ export async function observe(exchange) {
   const price = status.digest && /^Total [0-9]{1,8}\.\d{2}$/.test(status.rendered) ? status.rendered.slice(6) : null
   return {
     state: status.active ? 'online' : 'idle', active: status.active, digest: status.digest ?? null,
-    ...policyView(status), price, failures: logs.entries.length,
+    ...details,...policyView(status), price, failures: logs.entries.length,
     last: last ? { ...priceFeatures(last.message), revision: revision(last.revision) ? last.revision : null,
       kind: /^Quote check failed:/.test(last.message) ? 'quote'
         : last.message === 'Worker stopped' ? 'stopped' : 'other' } : null
@@ -175,12 +185,12 @@ export function monitor(source, onSample = () => {}) {
 }
 
 export async function serve(sources, options = {}) {
-  const {center,https} = options
+  const {center,https,audit} = options
   if ((!sources.length && !center) || sources.length > 12 || new Set(sources.map(s => s.id)).size !== sources.length)
     throw Error('Choose 1 to 12 distinct devices.')
   const local = !center && sources.every(s => typeof s.action === 'function')
   if (!local && sources.some(s => s.action)) throw Error('Cannot mix real and test sources')
-  const access = await accounts(options.accountFile)
+  const access = await accounts(options.accountFile,audit)
   if (https && (!center || access.needsSetup())) throw Error('Initialize the administrator locally before enabling HTTPS.')
   const address = https ? https.address : '127.0.0.1'
   const accept = https ? localPeers(address) : null
@@ -195,6 +205,8 @@ export async function serve(sources, options = {}) {
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
   const files = new Map([
     ['/', ['text/html', page]],
+    ['/qr-reader.js', ['text/javascript', await read('docs/qr-reader.js')]],
+    ['/operations.js', ['text/javascript', await read('docs/operations.js')]],
     ['/center.js', ['text/javascript', await read('docs/center.js')]],
     ['/access.js', ['text/javascript', await read('docs/access.js')]],
     ['/fleet.js', ['text/javascript', await read('docs/fleet.js')]],
@@ -229,13 +241,21 @@ export async function serve(sources, options = {}) {
     if (['/login','/logout','/users'].includes(path)) return access.handle(req,path,send)
     const session = access.session(req)
     if (!session) return send(401)
-    if (center && req.method==='POST' && ['/enroll','/deploy'].includes(path)) {
+    if (audit && path==='/audit' && req.method==='GET') {
       if (session.role!=='admin') return send(403)
+      return send(200,JSON.stringify(await audit.list()),'application/json')
+    }
+    if (center && req.method==='POST' && ['/enroll','/deploy','/rollback','/batch'].includes(path)) {
+      if (session.role!=='admin') {
+        await audit?.record(session.name,path.slice(1),'console','denied').catch(()=>{})
+        return send(403)
+      }
       const authorized = async ()=>!closing && await access.current() && access.session(req)?.role==='admin'
       try {
-        const data = await requestBody(req)
+        const data = await requestBody(req,path==='/batch' ? 8192 : 2048)
         if (!await authorized()) return send(403)
         if (path==='/enroll') {
+          await audit.record(session.name,'enroll','device','started')
           const source = await center.enroll(data,authorized)
           const book = await recorder(source,options)
           const device = monitor(source,d=>{ if (!closing) book.sample(d) })
@@ -243,21 +263,57 @@ export async function serve(sources, options = {}) {
           devices.push(device)
           sources.push(source)
           void device.poll()
+          await audit.record(session.name,'enroll',source.id,'ok')
           return send(201,JSON.stringify({id:source.id}),'application/json')
         }
-        const i = sources.findIndex(s=>s.id===data.id)
-        if (!sources[i]?.deploy) return send(403)
-        if (busy.has(data.id)) return send(409)
-        busy.add(data.id)
-        try {
-          const ok = await sources[i].deploy(data,session.name,devices[i],authorized)
-          return send(ok ? 204 : 409)
-        } finally { busy.delete(data.id) }
-      } catch { return send(409) }
+        const group = path==='/batch'
+        const action = group ? data.action : path.slice(1)
+        if (!['deploy','rollback'].includes(action)) return send(400)
+        const batch = group ? randomUUID() : undefined
+        const perform = async item=>{
+          const i = sources.findIndex(s=>s.id===item.id)
+          const source = sources[i]
+          const target = source?.id ?? 'unknown'
+          const info = {batch}
+          const finish = async result=>{
+            await audit.record(session.name,action,target,result,info)
+            return result
+          }
+          if (!source?.deploy || !await authorized()) return finish('denied')
+          if (busy.has(item.id)) return finish('busy')
+          busy.add(item.id)
+          try {
+            const current = devices[i].get()
+            if (!['online','idle'].includes(current.state)) return await finish('unavailable')
+            const goal = action==='rollback' ? current.prior : source.update
+            if (!goal || item.from!==current.active || item.previous!==current.digest ||
+                item.target!==goal.revision || item.digest!==goal.digest) return await finish('stale')
+            Object.assign(info,{revision:goal.revision,digest:goal.digest})
+            await finish('started')
+            const before = source.attempt
+            const ok = await source.deploy(item,session.name,devices[i],authorized,action)
+            return await finish(ok ? 'verified' : source.attempt!==before ? source.attempt.result : 'stale')
+          } catch { return await finish('unconfirmed') }
+          finally { busy.delete(item.id) }
+        }
+        if (group) {
+          const results = await runBatch(data.items,perform)
+          return send(200,JSON.stringify({batch,results}),'application/json')
+        }
+        const result = await perform(data)
+        return send(result==='verified' ? 204 : result==='denied' ? 403 : 409)
+      } catch {
+        await audit.record(session.name,path.slice(1),'console','rejected').catch(()=>{})
+        return send(409)
+      }
     }
     const snapshot = device => {
       const row = device.get()
       if (session.role === 'viewer') delete row.recovery
+      if (row.prior) {
+        if (!center || session.role!=='admin' || !sources.find(s=>s.id===row.id)?.deploy) delete row.prior
+        else row.prior = {revision:row.prior.revision,digest:row.prior.digest}
+      }
       return row
     }
     if (path === '/state' && req.method === 'GET')
@@ -281,15 +337,20 @@ export async function serve(sources, options = {}) {
     try {
       if (restore) {
         const incident = req.headers['x-incident']
-        if (!incidentId(incident) || !await device.resume(incident)) return send(409)
-        return send(204)
+        await audit?.record(session.name,'resume',id,'started')
+        const ok = incidentId(incident) && await device.resume(incident)
+        await audit?.record(session.name,'resume',id,ok ? 'verified':'rejected')
+        return send(ok ? 204 : 409)
       }
       await sources[index].action(path.slice(1))
       // Let any overlapping status read settle before sampling the completed release.
       await device.settle()
       await device.poll()
       send(204)
-    } catch { send(503) } finally { busy.delete(id) }
+    } catch {
+      if (restore) await audit?.record(session.name,'resume',id,'unconfirmed').catch(()=>{})
+      send(503)
+    } finally { busy.delete(id) }
   })
   server.listen(options.port ?? 0, address)
   await once(server, 'listening')
@@ -309,6 +370,7 @@ export async function serve(sources, options = {}) {
       await new Promise(done => { server.close(done); server.closeAllConnections() })
       await Promise.all(sources.map(s => s.close?.()))
       await Promise.all(books.map(b=>b.drain()))
+      await audit?.drain()
     }
   }
 }

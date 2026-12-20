@@ -1,10 +1,14 @@
-# ShareS v0.8.0 · 중앙 관리 서버와 키오스크 업데이트
+# ShareS v0.9.0 · 중앙 관리 서버와 키오스크 업데이트
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=080) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-0.8.0.zip) · [English guide](README.md#two-pc-recovery)
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=090) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v0.9.0/ShareS-0.9.0.zip) · [English guide](README.md#two-pc-recovery)
 
 ## 모바일에서 먼저 체험하기
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=080)에서 **＋ 기기 등록 → 등록하고 상태 확인 → 업데이트 검토 → 업데이트 적용** 순서로 진행하세요. 예제 코드 `DEMO-04`로 가상 기기 4번이 추가됩니다. 실행 버전이 `baseline`에서 `repaired`로 바뀌고 12.50달러 영수증이 유지되는지 확인하세요. 하단 메뉴로 개요, 기기, 통계, 이력을 이동합니다. 공개 데모는 브라우저 안에서만 동작합니다.
+1. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=090)에서 **＋ 기기 등록 → 예제 QR 읽기 → 등록하고 상태 확인**을 선택하세요.
+2. **일괄 작업 → 가능한 기기 전체 선택 → 선택 검토**에서 01·04번의 버전과 해시를 확인하고 **업데이트 · 2**를 누릅니다.
+3. 다시 **일괄 작업**을 열고 **이전 버전 복원**을 선택합니다. 대상을 검토해 복원을 승인한 뒤 **감사 로그**에서 기기별 결과를 확인하세요.
+
+공개 데모의 사용률과 기기는 가상입니다. 브라우저에서 예제 QR과 계산 모듈을 처리하며 실제 알림은 전송하지 않습니다. 새로고침하면 실습 기기와 감사 기록은 초기화됩니다.
 
 ## 중앙 관리 서버 시작
 
@@ -29,9 +33,25 @@ $env:Path = (Resolve-Path .\.venv\Scripts).Path + ";" + $env:Path
 npm.cmd run invite -- --new 192.168.1.42 --updates
 ```
 
-설치판만 있는 경우 `%LOCALAPPDATA%\ShareS\0.8.0` 폴더에서 같은 Python 준비 과정을 거친 뒤 마지막 명령 대신 `.\node.exe developer/invite.mjs --new 192.168.1.42 --updates`를 실행하세요. 생성된 경로에서 **field 폴더만** 안전하게 현장 PC로 전달합니다. 현장 PC에서 런처의 **Field agent**로 `field.env`를 선택하거나 Node.js가 있다면 `start-field.cmd`를 실행하세요. 기본 포트는 TCP 8443입니다.
+설치판만 있는 경우 `%LOCALAPPDATA%\ShareS\0.9.0` 폴더에서 같은 Python 준비 과정을 거친 뒤 마지막 명령 대신 `.\node.exe developer/invite.mjs --new 192.168.1.42 --updates`를 실행하세요. 생성된 경로에서 **field 폴더만** 안전하게 현장 PC로 전달합니다. 현장 PC에서 런처의 **Field agent**로 `field.env`를 선택하거나 Node.js가 있다면 `start-field.cmd`를 실행하세요. 기본 포트는 TCP 8443입니다.
 
 현장 에이전트를 실행한 뒤 중앙 서버에서 관리자 계정으로 **＋ 기기 등록**을 누르고 15분 동안 유효한 일회용 코드, 고유한 기기 이름과 지점을 입력하세요. 등록할 때 서버가 상호 TLS와 고정된 인증서 지문으로 기기를 확인합니다. 표시된 기기 ID와 발급 화면의 ID를 대조하세요. 시간이 지나면 기존 페어링으로 코드를 다시 발급하세요.
+
+### QR로 등록하기
+
+Windows **Invite…** 창 또는 `npm.cmd run invite`를 실행한 터미널에 표시된 QR을 사용합니다. 관리자로 로그인해 **＋ 기기 등록 → QR 촬영**으로 찍거나 **QR 이미지**로 파일을 선택하세요. 사진은 브라우저 안에서만 읽습니다. 16 MiB 이하의 선명한 사진을 사용하세요. 기기 ID를 대조하고 이름과 지점을 입력한 뒤 등록합니다. QR에는 기기 ID와 15분짜리 일회용 코드가 포함되므로 다른 사람과 공유하지 마세요. 촬영이 어려우면 직접 코드를 입력할 수 있습니다.
+
+### 일괄 배포와 복원
+
+관리자가 **일괄 작업**에서 최대 12대를 선택하면 요청 하나당 최대 3대씩 처리합니다. 연결이 끊겼거나 실행 버전이 바뀌면 해당 기기의 작업을 중단합니다. 나머지 기기의 성공 결과는 유지합니다. 결과가 미확인이면 감사 기록과 최신 실행 버전을 먼저 확인하세요.
+
+**이전 버전 복원**은 현장 에이전트가 메모리에 보관한 직전 서명 모듈 한 개를 사용합니다. 복원 승인 서명과 대상 모듈의 서명을 다시 확인하고 계산 테스트를 통과한 경우에만 전환합니다. 첫 배포 직후, 에이전트 재시작 후, 이미 이전 버전으로 복원한 후에는 복원할 버전이 없습니다. **워커 복구**는 현재 버전을 다시 실행하는 기능입니다.
+
+### 사용률과 감사 로그
+
+기기를 선택하면 측정 구간의 호스트 CPU 사용률, 사용 중인 물리 메모리 비율, 에이전트가 설치된 볼륨의 디스크 사용률이 표시됩니다. 조회는 약 2초, 디스크 갱신은 약 10초 간격입니다. 값이 아직 없거나 구형 에이전트 또는 연결 끊김 상태면 대시로 표시합니다.
+
+중앙 서버 관리자는 **감사 로그 → 로그 저장**으로 최근 1,000건을 JSON으로 내보낼 수 있습니다. 로그인과 계정 변경, 등록, 수동 복구, 배포와 복원, 일부 권한 거부가 기록됩니다. 일괄 작업은 같은 작업 ID로 묶입니다. 저장 경로는 `~/.shares/center/audit.json`이며 호스트 사용자가 수정 가능한 로컬 파일입니다.
 
 ### 서명된 원격 업데이트
 
@@ -53,10 +73,12 @@ npm.cmd run center -- --https 192.168.1.10
 
 ## Windows 설치와 자동 실행
 
-v0.7.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시 실행해 바로가기를 제거한 뒤 v0.8.0을 설치하세요. 기존 로컬 계정과 이력은 유지됩니다.
+v0.7.0·v0.8.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시 실행해 바로가기를 제거한 뒤 v0.9.0을 설치하세요. 기존 로컬 계정과 이력은 유지됩니다.
 
-1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v0.8.0/ShareS-Setup-0.8.0-win-x64.exe)을 받습니다. **코드 서명이 없는 설치 파일**입니다. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-0.8.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v0.8.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
-2. 설치를 확인하면 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\0.8.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 콘솔은 열어 두세요.
+사용률과 이전 버전 복원을 쓰려면 현장 에이전트도 v0.9.0으로 올려야 합니다. Windows 런처 **Field agent**에서 기존 `field.env`를 선택하세요. 별도 패키지를 쓴다면 정지 후 현장 폴더의 `app/field`와 `app/shared`에 이번 소스의 해당 런타임 파일을 반영하고 인증서와 환경 파일은 유지하세요. 다시 시작하면 워커가 비어 있으므로 승인된 모듈을 배포하세요.
+
+1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v0.9.0/ShareS-Setup-0.9.0-win-x64.exe)을 받습니다. **코드 서명이 없는 설치 파일**입니다. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-0.9.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v0.9.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
+2. 설치를 확인하면 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\0.9.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 콘솔은 열어 두세요.
 3. 실제 현장에서는 아래 절차로 먼저 페어링하세요. **Fleet dashboard**는 개발자 PC의 비공개 `fleet.json`을 사용합니다. **Field agent**는 신뢰하는 `field.env`로 LAN 에이전트를 시작하며 초기 배포와 수동·자동 복구는 꺼져 있습니다. 서명 배포와 복구 허용은 아래 명령으로 진행하세요.
 4. 로그인할 때 자동으로 실행하려면 **Launch this mode when I sign in to Windows**에 체크하고 **Save settings**를 누르세요. 기본값은 꺼짐이며 현재 사용자가 Windows에 로그인한 뒤 시작됩니다. 체크를 해제하고 저장하면 자동 실행이 해제됩니다.
 5. 종료는 콘솔에서 Ctrl+C를 누릅니다. 삭제는 프로그램을 종료한 후 같은 설치 파일을 다시 실행하세요. 실행 설정, 계정, 장애 이력, 페어링 파일은 유지됩니다.
@@ -77,9 +99,12 @@ v0.7.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시
 
 | 채널 | 환경 변수 |
 | --- | --- |
+| [Pushover 모바일 푸시](https://pushover.net/api) | `SHARES_PUSHOVER_TOKEN` (앱 토큰)과 `SHARES_PUSHOVER_USER` (사용자 또는 그룹 키) |
 | Telegram | `SHARES_TELEGRAM_TOKEN`과 `SHARES_TELEGRAM_CHAT` (숫자 채팅 ID 또는 @채널명) |
 | Discord | `SHARES_DISCORD_WEBHOOK` (쿼리와 프래그먼트를 제외한 discord.com HTTPS 웹훅 주소) |
 | 일반 JSON | `SHARES_ALERT_URL` |
+
+휴대폰에 Pushover 앱을 설정하고 OS 알림 권한을 허용하세요. 관리 PC에서 위 환경 변수를 비공개로 설정하고 `npm.cmd run center -- --alerts`로 실행합니다. HTTPS 모드에서는 명령 마지막에 `--alerts`를 추가합니다. 서버가 실행 중이면 브라우저를 닫아도 워커·연결 장애 발생과 해소, 자동 복구 보류·실패를 모바일로 알립니다. 전송 성공은 서비스 접수 기준이며 실제 단말 수신 여부는 별도 확인이 필요합니다.
 
 런처의 **Send alerts to configured channels**를 켜거나 아래 명령 끝에 `--alerts`를 붙여야 전송됩니다. 자동 실행 때도 해당 환경 변수가 필요합니다. 로컬 실습도 켜면 실제 메시지가 전송됩니다. 채널별 결과는 이력에서 확인하세요. 공개 웹 데모는 역할과 전송 내용을 모의로 보여주며 비밀번호나 토큰을 받지 않습니다.
 

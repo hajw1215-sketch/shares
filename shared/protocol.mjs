@@ -52,6 +52,22 @@ function releaseStatement(revision, digest) {
   return Buffer.from(JSON.stringify(['shares-release-v1', revision, digest]), 'utf8');
 }
 
+// A rollback approval binds the active build and a single agent-held predecessor.
+// Domain separation keeps approvals distinct from executable release packets.
+function rollbackStatement(active, prior) {
+  return Buffer.from(JSON.stringify(['shares-rollback-v1',active.revision,active.digest,
+    prior.revision,prior.digest,prior.id]));
+}
+
+export function signRollback(active,prior,privateKey) {
+  return sign('sha256',rollbackStatement(active,prior),rsaKey(privateKey,'private')).toString('base64');
+}
+
+export function verifyRollback(active,prior,signature,publicKey) {
+  return typeof signature==='string' && verify('sha256',rollbackStatement(active,prior),
+    rsaKey(publicKey,'public'),Buffer.from(signature,'base64'));
+}
+
 export function signRelease(revision, template, privateKey) {
   checkReleaseText(revision, template);
   const key = rsaKey(privateKey, 'private');

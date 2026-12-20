@@ -372,7 +372,8 @@ test('center enrolls a live pinned pair once, enforces roles and verifies signed
   const {code,id} = await invite(dir,path,{updates:true})
   assert.equal((await post('/enroll',{},null)).status,401)
   assert.equal((await post('/deploy',{},null)).status,401)
-  const registration = {code,name:'Lobby',site:'서울'}
+  const registration = {code,name:'Lobby',site:'서울',device:id}
+  assert.equal((await post('/enroll',{...registration,device:'not-this-pair'},admin)).status,409)
   assert.equal((await post('/enroll',registration,operator)).status,403)
   assert.equal((await post('/enroll',{...registration,code:old.code},admin)).status,409)
   assert.equal((await post('/enroll',{...registration,name:'../bad'},admin)).status,409)
@@ -407,11 +408,27 @@ test('center enrolls a live pinned pair once, enforces roles and verifies signed
   assert.equal(active.active,'repaired')
   assert.equal(active.digest,request.digest)
   assert.equal(active.attempt.result,'verified')
+  assert.equal(active.prior.revision,'baseline')
+  assert.equal(active.prior.id,undefined)
+  assert.equal((await get(operator))[0].prior,undefined)
+  assert.equal((await post('/rollback',request,operator)).status,403)
+  assert.equal((await post('/batch',{action:'deploy',items:[request]},operator)).status,403)
+  assert.equal((await post('/batch',{action:'deploy',items:[request,request]},admin)).status,409)
+  assert.equal((await agent.exchange({op:'rollback',signature:'invalid'})).ok,false)
   assert.equal(active.price,'12.50')
   assert.equal((await post('/deploy',request,admin)).status,409)
   await app.close()
   app = await startCenter(dir,{},[],0)
-  const [persisted] = await get(await login(credentials))
+  const restoredToken = await login(credentials)
+  const [persisted] = await get(restoredToken)
+  const audit = token=>fetch(app.url+'/audit',{headers:{'X-ShareS':'dashboard',Authorization:'Bearer '+token}})
+  const events = await (await audit(restoredToken)).json()
+  assert.ok(events.some(r=>r.action==='deploy' && r.result==='verified' && r.actor==='manager'))
+  assert.ok(events.some(r=>r.action==='deploy' && r.result==='denied' && r.actor==='tech'))
+  assert.ok(events.some(r=>r.action==='create' && r.role==='operator'))
+  for (const secret of [credentials.password,code,admin,limited.password,app.url,path])
+    assert.ok(!JSON.stringify(events).includes(secret))
+  assert.equal((await audit(await login(limited))).status,403)
   assert.equal(persisted.attempt.actor,'manager')
   assert.equal(persisted.id,id)
   await app.close()
@@ -429,6 +446,11 @@ test('center enrolls a live pinned pair once, enforces roles and verifies signed
   assert.equal((await post('/deploy',bad,fresh)).status,409)
   assert.equal((await get(fresh))[0].attempt.result,'rejected')
   assert.equal((await agent.status()).digest,request.digest)
+  const undo = {id,from:active.active,previous:active.digest,target:'baseline',digest:baseline.digest}
+  assert.equal((await post('/rollback',{...undo,digest:request.digest},fresh)).status,409)
+  assert.equal((await post('/rollback',undo,fresh)).status,204)
+  assert.equal((await post('/rollback',undo,fresh)).status,409)
+  assert.equal((await agent.status()).digest,baseline.digest)
   await app.close()
   const readonly = join(path,'readonly')
   app = await startCenter(readonly,{},[],0)
@@ -458,4 +480,75 @@ test('only the host selects the staged kiosk module and revision',async()=>{
   const file = fileURLToPath(new URL('../examples/kiosk.baseline.wat',import.meta.url))
   await assert.rejects(stage({SHARES_KIOSK_WAT:file,SHARES_KIOSK_REVISION:'bad build'}))
   assert.equal((await stage({SHARES_KIOSK_WAT:file,SHARES_KIOSK_REVISION:'jan-2'})).revision,'jan-2')
+})
+
+test('two pinned agents update and roll back as a batch, including partial failure and host readings',{skip},async t=>{
+  const roots=[], agents=[]
+  let app
+  t.after(async()=>{
+    await app?.close()
+    for (const {field,listener} of agents) {
+      await new Promise(done=>listener.close(done))
+      await field.close()
+    }
+  })
+  for (const name of ['North','South']) {
+    const port=reservePort()
+    port.listen(0,'127.0.0.1')
+    await once(port,'listening')
+    const number=port.address().port
+    await new Promise(done=>port.close(done))
+    const pair=pairedFixture(t,'127.0.0.1',number)
+    const field=new FieldAgent(readFileSync(pair.field.SHARES_RELEASE_VERIFY_FILE))
+    const listener=listenForDevice('--lan',field,pair.field)
+    await once(listener,'listening')
+    agents.push({field,listener})
+    roots.push(pair.path)
+    const writer=new DeveloperAgent(r=>callDevice(r,pair.developer),readFileSync(pair.developer.SHARES_RELEASE_SIGN_FILE))
+    const build=await compileWat(readFileSync(new URL('../examples/kiosk.baseline.wat',import.meta.url),'utf8'))
+    assert.equal((await writer.release(name,build.template)).ok,true)
+  }
+  const root = join(roots[0],'control')
+  app=await startCenter(root,{},[],0)
+  const headers={...await adminHeaders(app),origin:app.url,'Content-Type':'application/json'}
+  const post=(route,data)=>fetch(app.url+route,{headers,method:'POST',body:JSON.stringify(data)})
+  const get=async (route='/fleet')=>(await fetch(app.url+route,{headers})).json()
+  for (const [index,path] of roots.entries()) {
+    const {code,id}=await invite(root,path,{updates:true})
+    assert.equal((await post('/enroll',{code,device:id,site:'HQ',name:'Desk '+index})).status,201)
+  }
+  let devices
+  for (let i=0;i<90;i++) {
+    devices=await get()
+    if (devices.every(d=>d.state==='online' && Number.isFinite(d.resources?.cpu) && Number.isFinite(d.resources.disk))) break
+    await delay(80)
+  }
+  assert.equal(devices.length,2)
+  for (const device of devices) {
+    assert.deepEqual(Object.keys(device.resources).sort(),['cpu','disk','memory'])
+    for (const n of Object.values(device.resources)) assert.ok(Number.isFinite(n) && n>=0 && n<=100)
+  }
+  function item(d,goal) {
+    return {id:d.id,from:d.active,previous:d.digest,target:goal.revision,digest:goal.digest}
+  }
+  const deploy=devices.map(d=>item(d,d.update))
+  const apply=async (action,items)=>{
+    const reply=await post('/batch',{action,items})
+    assert.equal(reply.status,200)
+    return reply.json()
+  }
+  const first=await apply('deploy',deploy)
+  assert.deepEqual(first.results.map(row=>row.result),['verified','verified'])
+  const after=await get()
+  assert.ok(after.every(d=>d.active==='repaired' && d.price==='12.50'))
+  const rollback=after.map(d=>item(d,d.prior))
+  const second=await apply('rollback',rollback)
+  assert.deepEqual(second.results.map(row=>row.result),['verified','verified'])
+  assert.deepEqual((await get()).map(d=>d.active),['North','South'])
+  const partial=await apply('deploy',[deploy[0],{...deploy[1],from:'stale'}])
+  assert.deepEqual(partial.results.map(row=>row.result),['verified','stale'])
+  assert.deepEqual((await get()).map(d=>d.active),['repaired','South'])
+  const history=await get('/audit')
+  assert.equal(history.filter(e=>e.batch===first.batch && e.result==='verified').length,2)
+  assert.equal(history.filter(e=>e.batch===second.batch && e.action==='rollback' && e.result==='verified').length,2)
 })

@@ -3,7 +3,8 @@ import { fork } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { isQuoteApp } from '../shared/app.mjs';
-import { verifyRelease } from '../shared/protocol.mjs';
+import { sampler } from './metrics.mjs';
+import { verifyRelease, verifyRollback } from '../shared/protocol.mjs';
 
 const CHILD = fileURLToPath(new URL('./kiosk.mjs', import.meta.url));
 const LIMIT = 50;
@@ -40,6 +41,7 @@ function matchesReleaseIdentity(requested, revision, digest) {
 
 export class FieldAgent {
   constructor(publicKey, { allowRecovery = false, drill = false, autoRecover = false } = {}) {
+    this.resources = sampler();
     this.allowRecovery = allowRecovery;
     this.drill = drill;
     this.autoRecover = autoRecover;
@@ -290,6 +292,34 @@ export class FieldAgent {
     }
   }
 
+  prior() {
+    const previous = this.previousHealthy;
+    if (!this.rollbackId || !previous?.digest || !this.healthy?.digest ||
+        !this.packets.has(previous) || !isAlive(this.child)) return null;
+    return {id:this.rollbackId, revision:previous.revision, digest:previous.digest};
+  }
+
+  async rollback(request) {
+    const prior = this.prior();
+    const active = {revision:this.healthy?.revision, digest:this.healthy?.digest};
+    if (!prior || !verifyRollback(active,prior,request.signature,this.publicKey))
+      return {ok:false, ...this.activeState(), error:'Rollback unavailable'};
+    try {
+      const live = await this.readStatus();
+      if (!live.ok || live.active!==active.revision || live.digest!==active.digest) throw Error();
+      const packet = this.packets.get(this.previousHealthy);
+      const candidate = verifyRelease(packet,this.publicKey);
+      if (candidate.revision!==prior.revision || packet.digest!==prior.digest) throw Error();
+      await this.activate({...candidate,digest:packet.digest});
+      this.healthy = this.previousHealthy;
+      this.previousHealthy = null;
+      this.rollbackId = null;
+      return {ok:true,...this.activeState()};
+    } catch {
+      return {ok:false,...this.activeState(),error:'Rollback declined'};
+    }
+  }
+
   async dispatch(request) {
     if (this.closed) return { ok: false, ...this.activeState(), error: 'Agent closed' };
     if (request?.op === 'drillReady') {
@@ -298,11 +328,16 @@ export class FieldAgent {
     if (request?.op === 'logs') return { ok: true, entries: this.entries.map(entry => ({ ...entry })) };
     if (request?.op === 'status') {
       const status = await this.readStatus();
+      if (request.dashboard===true) {
+        try { status.resources = this.resources(); } catch { /* Optional host metrics. */ }
+        if (status.ok && this.prior()) status.prior = this.prior();
+      }
       if (this.autoRecover) status.policy = { ...this.policy };
       if (!this.allowRecovery) delete status.recovery;
       return status;
     }
     if (request?.op === 'test') return this.testActive();
+    if (request?.op === 'rollback') return this.rollback(request);
     if (request?.op === 'resume') return this.resume(request);
     if (request?.op !== 'release') return { ok: false, ...this.activeState(), error: 'Unknown operation' };
 
@@ -329,11 +364,12 @@ export class FieldAgent {
     }
     if (isQuoteApp(release.template)) {
       release.digest = createHash('sha256').update(release.template).digest('hex');
-      if (this.allowRecovery || this.autoRecover) this.packets.set(release, Object.freeze({ ...request.packet }));
+      this.packets.set(release, Object.freeze({ ...request.packet }));
     }
     try {
       await this.activate(release);
       this.previousHealthy = this.healthy;
+      this.rollbackId = randomUUID();
       this.healthy = release;
       if (this.nextAttempt === Infinity) this.nextAttempt = 0;
       return { ok: true, ...this.activeState() };

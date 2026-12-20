@@ -23,7 +23,7 @@ export function incidentBook(saved) {
     const row = {at,kind,change,ms,delivery:delivery === 'queued' ? 'unknown' : delivery}
     if (channels) {
       row.channels = {}
-      for (const name of ['telegram','discord','webhook'])
+      for (const name of ['telegram','discord','webhook','pushover'])
         if (['failed','sent'].includes(channels[name])) row.channels[name] = channels[name]
     }
     return row
