@@ -585,3 +585,20 @@ button.badge:hover{box-shadow:0 0 0 2px currentColor}
  .watchLog time{min-width:105px}
 }
 #mockSettings input[type=checkbox]{width:18px;height:18px;min-height:0;vertical-align:middle;margin:0 5px 0 0;accent-color:var(--purple)}
+
+.diagGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.vital{padding:12px 15px;border:1px solid var(--rule);border-radius:12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;font-size:13px}
+.vital b{font-size:16px;font-variant-numeric:tabular-nums}
+.vital small,.vitalBar{grid-column:1/-1;color:var(--dim)}
+.vitalBar{border-radius:8px;overflow:hidden;background:var(--rule);height:6px}
+.vitalBar i{display:block;height:100%;background:#0ca38c;border-radius:8px}
+.high .vitalBar i,.watchLog :is(.stage-memory,.stage-both,.stage-cpu,.stage-retry):before{background:#ef9126}
+.vital.high{border-color:#e3a344}
+.watchInfo .pressure{font-weight:600;color:var(--ink)}
+#sampleDialog,#mockDialog{max-height:90dvh;overflow:auto}
+#sampleDialog{width:min(510px,94vw)}
+.sampleIncident{border-top:1px solid var(--rule);padding-top:16px;margin-top:16px}
+.sampleIncident button,.watchInfo>button{margin-top:10px}
+.sampleWindow{background:#114a47;color:#fff;border-radius:10px;padding:14px 20px;margin-top:10px;font:13px/1.5 var(--mono)}
+.sampleWindow strong{font:600 18px/1.5 'Segoe UI',sans-serif;display:block;margin:20px 0}
+@media(max-width:540px){.diagGrid{grid-template-columns:1fr;gap:8px}.vital{padding:8px 12px}}

@@ -1,7 +1,8 @@
 import { readFile,writeFile,rename,unlink } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 
-export const causes=['running','stopped','hung','unknown','paused','pending','missing','launched','held','mismatch','recovered','verified']
+const signals=['cpu','memory','both','normal']
+export const causes=['running','stopped','hung','unknown','paused','pending','missing','launched','held','mismatch','recovered','verified','retry',...signals]
 const count=n=>Number.isSafeInteger(n) && n>=0
 export const safeEvents=rows=>Array.isArray(rows) && rows.length<=12 &&
   rows.every(r=>Array.isArray(r) && r.length===2 && count(r[0]) && r[0]<8640000000000000 && causes.includes(r[1]))
@@ -48,14 +49,18 @@ export async function uptime(file,names) {
     dirty=true
     return report(name,at)[0]
   }
-  function transition(name,at,kind,restart) {
+  function transition(name,at,kind,restart,pressure) {
     const log=events.get(name)??[]
-    const last=log[0]?.[1]
+    const last=log.find(([,k])=>!signals.includes(k))?.[1]
     if (kind==='running' && last==='launched' && restart==='cooldown') kind='verified'
     else if (kind==='running' && last && !['running','recovered','verified','mismatch'].includes(last)) kind='recovered'
-    const prior=log.find(([,k])=>!['launched','held','mismatch'].includes(k))?.[1]
+    const prior=log.find(([,k])=>!['launched','held','mismatch','retry',...signals].includes(k))?.[1]
     if (!(kind==='running' && ['verified','recovered'].includes(prior)) && prior!==kind) log.unshift([at,kind])
-    if (['launched','held','mismatch'].includes(restart) && last!==restart) log.unshift([at,restart])
+    if (['launched','held','mismatch','retry'].includes(restart) && last!==restart && kind!=='unknown') log.unshift([at,restart])
+    const priorSignal=log.find(([,k])=>signals.includes(k))?.[1]
+    if (pressure && priorSignal!==pressure) log.unshift([at,pressure])
+    if (!pressure && priorSignal && priorSignal!=='normal' && ['running','verified','recovered'].includes(kind))
+      log.unshift([at,'normal'])
     const recent=log.slice(0,12)
     events.set(name,recent)
     return recent

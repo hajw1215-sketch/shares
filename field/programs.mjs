@@ -1,3 +1,4 @@
+import { diagnostics,safeVitals } from './diagnostics.mjs'
 import { approvals, recovery } from './restart.mjs'
 import { uptime,safeEvents } from './uptime.mjs'
 import { basename } from 'node:path'
@@ -36,6 +37,10 @@ $data=foreach ($check in (ConvertFrom-Json -InputObject $env:SHARES_WATCH_LIST))
   $items=@()
   try {
     $items=@([Diagnostics.Process]::GetProcessesByName([IO.Path]::GetFileNameWithoutExtension($name)))
+    $work=0.0
+    $ids=@()
+    $procId=$null
+    $started=$null
     $bytes=0L
     $count=0
     $window=$false
@@ -46,6 +51,12 @@ $data=foreach ($check in (ConvertFrom-Json -InputObject $env:SHARES_WATCH_LIST))
       $count++
       if ($item.ProcessName+'.exe' -ine $name) {throw 'Uncertain name'}
       $bytes+=$item.WorkingSet64
+      try {
+        $procId=$item.Id
+        $started=$item.StartTime.Ticks.ToString()
+        $work+=$item.TotalProcessorTime.TotalMilliseconds
+        $ids+=("$procId-"+$started)
+      } catch { $started=$null }
       if ($item.MainWindowHandle -ne [IntPtr]::Zero) {
         $window=$true
         if (!$hung -and !$item.Responding) {$hung=$true}
@@ -54,7 +65,10 @@ $data=foreach ($check in (ConvertFrom-Json -InputObject $env:SHARES_WATCH_LIST))
         try {if ($item.MainModule.FileName -ieq $check.path) {$match=$true}} catch {}
       }
     }
-    @{count=$count; mib=[math]::Round($bytes/1MB); window=$window; hung=$hung; match=$match}
+    @{count=$count; mib=[math]::Round($bytes/1MB); window=$window; hung=$hung; match=$match;
+      pid=$procId;started=$started;cores=[Environment]::ProcessorCount;work=$work;
+      stamp=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds();
+      identity=$(if ($ids.Count -eq $count) {($ids | Sort-Object) -join ','})}
   } catch { @{count=-1} }
   finally { foreach ($item in $items) {$item.Dispose()} }
 }
@@ -110,7 +124,7 @@ export function publicRows(rows) {
   try {
     if (!Array.isArray(rows) || rows.length>8) return []
     names(rows.map(r=>r.name))
-    return rows.map(({name,count,mib,history,checkedAt,window,hung,restart,stats,storage,periods,timeline,service,policy})=>{
+    return rows.map(({name,count,mib,history,checkedAt,window,hung,restart,stats,storage,periods,timeline,service,policy,vitals})=>{
       if (!valid(checkedAt,8640000000000000) || typeof history!=='string' || !/^[01h?]{0,30}$/.test(history) ||
           !(count===null && mib===null || valid(count,1000000) && valid(mib,1e9)) ||
           (history ? !history.endsWith(count===null?'?':count?hung?'h':'1':'0') : count!==null)) throw Error('Invalid observation')
@@ -119,7 +133,7 @@ export function publicRows(rows) {
         if (typeof window!=='boolean' || typeof hung!=='boolean' || hung && (!window || !count)) throw Error()
         Object.assign(row,{window,hung})
       }
-      if (['off','waiting','armed','launched','held','cooldown','mismatch'].includes(restart)) row.restart=restart
+      if (['off','waiting','armed','launched','held','retry','cooldown','mismatch'].includes(restart)) row.restart=restart
       if (stats && [stats.up,stats.down,stats.unknown].every(v=>valid(v,1e7))) {
         row.stats={up:stats.up,down:stats.down,unknown:stats.unknown}
         row.storage=storage==='disk'?'disk':'memory'
@@ -132,6 +146,8 @@ export function publicRows(rows) {
       if (isService(name)) row.service=['running','paused','stopped','pending','missing'].includes(service)?service:'unknown'
       if (!isService(name) && valid(policy?.misses,6) && policy.misses>=2 && valid(policy.cooldown,60) && policy.cooldown>0)
         row.policy={misses:policy.misses,cooldown:policy.cooldown}
+      if (row.policy && valid(policy.attempts,3) && policy.attempts>0) row.policy.attempts=policy.attempts
+      if (!isService(name) && safeVitals(vitals)) row.vitals=safeVitals(vitals)
       return row
     })
   } catch { return [] }
@@ -144,6 +160,7 @@ export async function watchPrograms(file, probe=sample, onSample=()=>{}) {
   let readings=new Map(), pending, closed=false, updating=false
   const stats=await uptime(file+'.uptime',list)
   const recover=recovery()
+  const diag=diagnostics(file,process.platform==='win32' && probe===sample)
   const snapshot=()=>list.map(name=>readings.has(name)?{...readings.get(name),storage:stats.storage()}:
     {name,count:null,mib:null,history:'',checkedAt:0})
   const rules=async()=>process.platform==='win32' && probe===sample?approvals(file).catch(()=>[]):[]
@@ -169,15 +186,17 @@ export async function watchPrograms(file, probe=sample, onSample=()=>{}) {
         const [last]=await sample([name])
         const permission=find(await rules(),name)
         return last?.count===0 && permission?.sha256===rule.sha256 && permission?.path===rule.path &&
-          permission.misses===rule.misses && permission.cooldown===rule.cooldown && active() && !updating
+          permission.misses===rule.misses && permission.cooldown===rule.cooldown && permission.attempts===rule.attempts && active() && !updating
       })
       if (!active()) return
       const kind=service??({'0':'stopped','1':'running',h:'hung','?':'unknown'})[value]
       const daily=stats.add(name,value,checkedAt)
-      const timeline=stats.transition(name,checkedAt,kind,restart)
-      const policy=rule?{misses:rule.misses??2,cooldown:rule.cooldown??10}:undefined
+      const vitals=service?undefined:await diag.observe(name,ok?r:null,checkedAt,restart,active)
+      if (!active()) return
+      const timeline=stats.transition(name,checkedAt,kind,restart,vitals?.pressure)
+      const policy=rule?{misses:rule.misses??2,cooldown:rule.cooldown??10,attempts:rule.attempts??1}:undefined
       readings.set(name,{name,count:ok?r.count:null,mib:ok?r.mib:null,history,checkedAt,window,hung,restart,
-        stats:daily,periods:stats.report(name,checkedAt),timeline,service,policy})
+        stats:daily,periods:stats.report(name,checkedAt),timeline,service,policy,vitals})
     }
     onSample(snapshot())
     await stats.flush()
@@ -204,6 +223,7 @@ export async function watchPrograms(file, probe=sample, onSample=()=>{}) {
       list=next
       readings.delete(name)
       await recover(name,null)
+      diag.forget(name)
       stats.remove(name)
       await stats.flush(true)
       onSample(snapshot())
@@ -211,5 +231,5 @@ export async function watchPrograms(file, probe=sample, onSample=()=>{}) {
       else tick()
     } finally { updating=false; await unlink(temp).catch(()=>{}) }
   }
-  return {snapshot,change,tick,async close(){closed=true;clearInterval(timer);await pending;await stats.flush(true)}}
+  return {snapshot,change,tick,async close(){closed=true;clearInterval(timer);await pending;await diag.drain();await stats.flush(true)}}
 }

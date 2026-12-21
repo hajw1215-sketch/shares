@@ -25,22 +25,23 @@ export async function approvals(file) {
   try {
     const rows=JSON.parse(await readFile(policyPath(file),'utf8'))
     if (!Array.isArray(rows) || rows.length>8 || rows.some(r=>typeof r?.path!=='string' ||
-        !/^[a-f0-9]{64}$/.test(r.sha256) || !limits(r.misses,r.cooldown))) throw Error()
+        !/^[a-f0-9]{64}$/.test(r.sha256) || !limits(r.misses,r.cooldown,r.attempts))) throw Error()
     return rows
   } catch (e) { if (e.code==='ENOENT') return [];throw Error('Check local restart permissions') }
 }
-export function limits(misses=2,cooldown=10) {
+export function limits(misses=2,cooldown=10,attempts=1) {
+  if (!Number.isInteger(attempts) || attempts<1 || attempts>3) throw Error('Invalid attempt limit')
   if (!Number.isInteger(misses) || misses<2 || misses>6 || !Number.isInteger(cooldown) || cooldown<1 || cooldown>60)
     throw Error('Invalid restart limits')
-  return {misses,cooldown}
+  return {misses,cooldown,attempts}
 }
-export async function permission(file,path,action,misses,cooldown) {
+export async function permission(file,path,action,misses,cooldown,attempts) {
   const name=basename(path)
   const rows=(await approvals(file)).filter(r=>!same(name,basename(r.path)))
   if (action==='approve') {
     const config=JSON.parse((await readFile(file,'utf8')).replace(/^\uFEFF/,''))
     if (rows.length>=8 || !config.programs.some(n=>same(n,name))) throw Error()
-    rows.push({...limits(misses,cooldown),path:await local(path),sha256:await digest(path)})
+    rows.push({...limits(misses,cooldown,attempts),path:await local(path),sha256:await digest(path)})
   } else if (action!=='revoke') throw Error()
   const target=policyPath(file), temp=target+'.'+randomUUID()
   await mkdir(dirname(target),{recursive:true,mode:0o700})
@@ -63,28 +64,32 @@ export async function launch(rule,enabled) {
 }
 
 // Never terminate hung apps. Require a previously observed, matching local
-// executable, two confirmed absences and a final check before one launch.
+// executable, consecutive confirmed absences and a final check before every launch.
 export function recovery(start=launch) {
   const states=new Map()
   return async (name,rule,observation,now,enabled)=>{
     if (!rule) { states.delete(name); return 'off' }
-    const {misses,cooldown}=limits(rule.misses,rule.cooldown)
+    const {misses,cooldown,attempts}=limits(rule.misses,rule.cooldown,rule.attempts)
     let state=states.get(name)
-    if (!state || state.rule!==rule.sha256 || state.path!==rule.path || state.misses!==misses || state.cooldown!==cooldown) {
-      state={misses,cooldown,rule:rule.sha256,path:rule.path,armed:false,missing:0,next:0,status:'waiting'}
+    if (!state || state.rule!==rule.sha256 || state.path!==rule.path || state.misses!==misses || state.cooldown!==cooldown || state.attempts!==attempts) {
+      state={misses,cooldown,attempts,used:0,rule:rule.sha256,path:rule.path,armed:false,missing:0,next:0,status:'waiting'}
       states.set(name,state)
     }
     if (observation?.count>0) {
       state.missing=0
       state.armed=observation.match===true
+      state.used=0
       state.status=!state.armed?'mismatch':now<state.next?'cooldown':'armed'
     } else if (observation?.count!==0) state.missing=0
-    else if (state.status==='launched') state.status='held'
-    else if (state.armed && ++state.missing>=misses) {
+    else if (state.status==='launched') {
+      state.status=state.used<attempts?'retry':'held'
+      state.missing=1
+    } else if (state.status==='retry' ? ++state.missing>=misses && now>=state.next : state.armed && ++state.missing>=misses) {
       state.armed=false
       if (now<state.next) return state.status='held'
       state.next=now+60000*cooldown
       try {
+        state.used++
         await start(rule,enabled)
         state.status='launched'
       } catch { state.status='held' }
@@ -95,11 +100,11 @@ export function recovery(start=launch) {
 
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
-    const [action,target,path,misses='2',cooldown='10']=process.argv.slice(2)
+    const [action,target,path,misses='2',cooldown='10',attempts='1']=process.argv.slice(2)
     const file=target==='center'?join(homedir(),'.shares','center','programs.json'):
       basename(target)==='field.env'?join(dirname(resolve(target)),'shares-programs.json'):null
     if (!file || !path) throw Error()
-    await permission(file,path,action,Number(misses),Number(cooldown))
+    await permission(file,path,action,Number(misses),Number(cooldown),Number(attempts))
     console.log('Local restart permission updated.')
   } catch {
     console.error('Choose approve or revoke, center or a field.env path, and a full local .exe path. Add the program to monitoring first.')

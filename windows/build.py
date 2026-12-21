@@ -15,8 +15,8 @@ if hashlib.sha256(archive.read_bytes()).hexdigest()!=SHA:
 
 def compile_app(output, *args):
     subprocess.run([str(CSC),'/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
-                    '/reference:System.IO.Compression.dll','/reference:Microsoft.CSharp.dll','/reference:System.Security.dll',
-                    '/out:'+str(output),*args,str(ROOT/'windows/ShareS.cs')],check=True)
+                    '/reference:System.IO.Compression.dll','/reference:Microsoft.CSharp.dll','/reference:System.Security.dll','/reference:System.Web.Extensions.dll',
+                    '/out:'+str(output),*args,str(ROOT/'windows/ShareS.cs'),str(ROOT/'windows/Diagnostics.cs')],check=True)
     thumb = os.environ.get('SHARES_SIGN_THUMBPRINT')
     tool = os.environ.get('SHARES_SIGNTOOL')
     if thumb or tool:

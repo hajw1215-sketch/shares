@@ -9,8 +9,11 @@ export function programAlerts(device,notify) {
     for (const name of states.keys()) if (!rows.some(r=>r.name===name)) states.delete(name)
     for (const row of rows) {
       if (row.count===null && row.service!=='missing') continue
-      const fault=['missing','paused'].includes(row.service)?row.service:!row.count?'stopped':row.hung?'hung':null
       const prior=states.get(row.name)
+      const pressure=row.vitals?.pressure
+      const fault=['missing','paused'].includes(row.service)?row.service:!row.count?
+        (['held','retry'].includes(row.restart)?row.restart:'stopped'):row.hung?'hung':
+        ['cpu','memory','both'].includes(pressure)?pressure:null
       if ((prior?.fault??null)===fault) continue
       const at=Date.now()
       const state={fault,since:prior?.fault?prior.since:at,delivery:'queued'}

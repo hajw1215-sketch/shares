@@ -8,9 +8,9 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 [assembly: AssemblyProduct("ShareS")]
-class ShareS {
+partial class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
     static string prefs = Path.Combine(Directory.GetParent(root.TrimEnd('\\')).FullName,"launch.txt");
     static string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
@@ -41,12 +41,14 @@ class ShareS {
     }
 
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.3.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.4.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
-    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.2.0","ShareS.exe"); } }
+    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.3.0","ShareS.exe"); } }
     static string Prior(string file) {
         if (Owned(file,Previous)) return Previous;
+        string recent=Path.Combine(Directory.GetParent(folder).FullName,"1.2.0","ShareS.exe");
+        if (Owned(file,recent)) return recent;
         string old=Path.Combine(Directory.GetParent(folder).FullName,"1.1.0","ShareS.exe");
         if (Owned(file,old)) return old;
         return Path.Combine(Directory.GetParent(folder).FullName,"1.0.0","ShareS.exe");
@@ -133,7 +135,7 @@ class ShareS {
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
         if (remove) {
-            if (MessageBox.Show("Remove ShareS 1.3.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
+            if (MessageBox.Show("Remove ShareS 1.4.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
                 "ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
             Remove();
             MessageBox.Show("ShareS removed.","ShareS Setup");
@@ -141,10 +143,10 @@ class ShareS {
         }
         using (var form=new Form {Text="ShareS Setup",ClientSize=new Size(510,315),StartPosition=FormStartPosition.CenterScreen,
                FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White}) {
-            form.Controls.Add(new Label {Text="ShareS   /   1.3.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
+            form.Controls.Add(new Label {Text="ShareS   /   1.4.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
                 ForeColor=Color.FromArgb(0,116,104),Left=24,Top=18,Width=460,Height=45});
             form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and a Start menu shortcut. Find ShareS in the Windows tray. First setup shows a private one-time code.\n\n"+
-                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.3.0." : "Setup will not enable launch at sign-in.")+
+                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.4.0." : "Setup will not enable launch at sign-in.")+
                 "\nClose previous ShareS consoles first.\n\n"+folder,Left=26,Top=72,Width=460,Height=176});
             var cancel=new Button {Text="Cancel",Left=168,Top=255,Width=100,Height=40,DialogResult=DialogResult.Cancel};
             var install=new Button {Text="Install and open",Left=280,Top=255,Width=200,Height=40,DialogResult=DialogResult.OK,
@@ -254,7 +256,7 @@ class ShareS {
             };
             menu.Items.Add("Stop ShareS and exit",null,delegate {stop();});
             tray.Icon=brand;
-            tray.Text="ShareS 1.3.0";
+            tray.Text="ShareS 1.4.0";
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=delegate {open();};
             child.Start();
@@ -376,21 +378,23 @@ class ShareS {
         }
     }
     static string RestartLimits(string path) {
-        using (var f=Settings("ShareS   /   Recovery policy",310)) {
+        using (var f=Settings("ShareS   /   Recovery policy",388)) {
             var misses=new NumericUpDown {Left=355,Top=110,Minimum=2,Maximum=6,Value=2,Width=105};
             var minutes=new NumericUpDown {Left=355,Top=156,Minimum=1,Maximum=60,Value=10,Width=105};
-            var approve=new Button {Left=267,Top=248,Width=193,Height=40,Text="Allow auto-restart",DialogResult=DialogResult.OK};
-            var cancel=new Button {Left=24,Top=248,Width=120,Height=40,Text="Cancel",DialogResult=DialogResult.Cancel};
+            var attempts=new NumericUpDown {Left=355,Top=201,Minimum=1,Maximum=3,Value=1,Width=105};
+            var approve=new Button {Left=267,Top=325,Width=193,Height=40,Text="Allow auto-restart",DialogResult=DialogResult.OK};
+            var cancel=new Button {Left=24,Top=325,Width=120,Height=40,Text="Cancel",DialogResult=DialogResult.Cancel};
             f.Controls.AddRange(new Control[]{
                 new Label {Left=22,Top=18,Width=440,Height=84,Text=path,AutoEllipsis=true},
                 new Label {Left=22,Top=112,Width=320,Height=30,Text="Consecutive exits detected (2–6 checks)"},
                 new Label {Left=22,Top=158,Width=320,Height=30,Text="Cooldown (1–60 minutes)"},
-                new Label {Left=22,Top=207,Width=445,Height=32,Text="Runs without arguments. Intentional exits count too."},
+                attempts,new Label {Left=22,Top=203,Width=320,Text="Launch attempts (1–3, including first)"},
+                new Label {Left=22,Top=248,Width=445,Height=72,Text="Retry only after cooldown if still absent. Then pause for review. Runs without arguments. Intentional exits count too."},
                 misses,minutes,approve,cancel
             });
             f.CancelButton=cancel;
             if (f.ShowDialog()!=DialogResult.OK) return null;
-            return " "+(int)misses.Value+" "+(int)minutes.Value;
+            return " "+(int)misses.Value+" "+(int)minutes.Value+" "+(int)attempts.Value;
         }
     }
 
@@ -461,7 +465,7 @@ class ShareS {
             if (Owned(Link,Application.ExecutablePath)) return RunTray(Launch(cfg),false);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   1.3.0", ClientSize=new Size(500,400), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   1.4.0", ClientSize=new Size(500,446), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
             ForeColor=Color.FromArgb(0,116,104),Left=22,Top=16,Width=456,Height=42 });
@@ -483,11 +487,21 @@ class ShareS {
         channels.Click+=delegate {
             try {EditChat();} catch {MessageBox.Show("Cannot read the settings for this Windows account.","ShareS");}
         };
+        var diagnostics=new Button {Left=24,Top=335,Width=218,Height=38,Text="Diagnostics..."};
+        var history=new Button {Left=254,Top=335,Width=220,Height=38,Text="Incident history..."};
+        diagnostics.Click+=delegate {
+            try {EditDiagnostics(fieldMode()?path.Text:"center");} catch {MessageBox.Show("Check the app, local log path and selected profile.","ShareS");}
+        };
+        history.Click+=delegate {
+            try {History(fieldMode()?path.Text:"center");} catch {MessageBox.Show("Check the selected profile and local history.","ShareS");}
+        };
+        form.Controls.Add(diagnostics);
+        form.Controls.Add(history);
         form.Controls.Add(channels);
         form.Controls.Add(permission);
         Action update = delegate {
             channels.Enabled=!fieldMode();
-            permission.Enabled=fieldMode() || mode.SelectedIndex==3;
+            diagnostics.Enabled=history.Enabled=permission.Enabled=fieldMode() || mode.SelectedIndex==3;
             browse.Enabled=mode.SelectedIndex!=0;
             browse.Text=mode.SelectedIndex==3 ? "Invite…" : "Browse…";
             path.Text=mode.SelectedIndex==3 ? "Use Invite for an existing private pair" : path.Text;
@@ -504,8 +518,8 @@ class ShareS {
             using (var file = new OpenFileDialog {Filter=fieldMode() ? "Field identity|field.env":"Fleet configuration|*.json"})
                 if (file.ShowDialog()==DialogResult.OK) path.Text=file.FileName;
         };
-        var save = new Button {Left=24,Top=344,Width=166,Height=38,Text="Save settings"};
-        var run = new Button {Left=230,Top=344,Width=244,Height=38,Text="Save and launch",BackColor=Color.FromArgb(0,116,104),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+        var save = new Button {Left=24,Top=390,Width=166,Height=38,Text="Save settings"};
+        var run = new Button {Left=230,Top=390,Width=244,Height=38,Text="Save and launch",BackColor=Color.FromArgb(0,116,104),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
         EventHandler apply = delegate(object sender,EventArgs e) {
             try {
                 if ((mode.SelectedIndex==1 || fieldMode()) && !File.Exists(path.Text)) throw new Exception("Choose a configuration file first.");
