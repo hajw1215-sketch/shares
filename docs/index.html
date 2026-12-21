@@ -7,7 +7,7 @@
 <meta name="description" content="Schedule signed kiosk updates by site, monitor devices and verify a rollback after restart in a browser simulation.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="dashboard.css?v=100">
+<link rel="stylesheet" href="dashboard.css?v=101">
 </head>
 <body>
 <header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.0.0</small></div>
@@ -40,6 +40,17 @@
 <div class="title"><div><div class="kicker" id="mode">ShareS</div>
 <h1 data-ko="현장 기기 관리">Fleet dashboard</h1></div>
 <div class="sync"><span id="pulse"></span><span id="sync" role="status"></span><button id="refresh" data-ko="새로고침">Refresh</button></div></div>
+<section id="pilotGuide" hidden aria-labelledby="pilotTitle">
+<div class="pilotTop"><span class="kicker" data-ko="가상 기기 실습 · 설치 불필요">Browser simulation · No install</span>
+<ol id="pilotSteps"><li data-ko="1 예약">1 Schedule</li><li data-ko="2 재시작">2 Restart</li><li data-ko="3 복원">3 Roll back</li></ol></div>
+<h2 id="pilotTitle" aria-live="polite"></h2><p id="pilotNote"></p>
+<code id="pilotId"></code>
+<div class="buttons"><button id="pilotGo"></button><button id="pilotReset" hidden data-ko="다시 실습">Try again</button>
+<a href="https://github.com/hajw1215-sketch/shares/issues/1" target="_blank" rel="noreferrer" data-ko="결과 또는 막힌 점 남기기 ↗">Share a result or blocker ↗</a>
+<a href="https://github.com/hajw1215-sketch/shares/blob/main/PILOT.md" target="_blank" rel="noreferrer" data-ko="PC 두 대로 실습 ↗">Try two PCs ↗</a></div>
+</section>
+<a id="pilotLink" href="?pilot=1" hidden data-ko="01번 기기로 예약·재시작·복원 따라 하기 →">Try a guided update and rollback on Kiosk 01 →</a>
+
 <div class="centerbar" id="centerbar" hidden>
 <div><b data-ko="기기 관리">Fleet operations</b>
 <p id="centerTip"></p></div>
@@ -183,5 +194,5 @@
 <script src="center.js?v=100"></script>
 <script src="access.js?v=100"></script>
 <script src="diagnosis.js?v=100"></script>
-<script type="module" src="dashboard.js?v=100"></script>
+<script type="module" src="dashboard.js?v=101"></script>
 </body></html>

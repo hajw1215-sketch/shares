@@ -332,3 +332,20 @@ dialog input:read-only{background:#f1edff;color:var(--purple);font-family:var(--
 #versions summary{font-weight:600;cursor:pointer;color:var(--purple)}
 #routeInfo{color:var(--dim);margin-left:6px}
 #versionRows{max-height:230px;overflow:auto;padding-left:20px;font-size:14px;line-height:1.7}
+
+#pilotLink{display:inline-block;margin:8px 0}
+#pilotGuide{margin:18px 0;border-radius:18px;padding:22px 24px;background:#241946;color:#fff}
+#pilotGuide .kicker{color:#d4c7ff}
+#pilotGuide h2{font-size:clamp(21px,3vw,28px);line-height:1.23;margin:18px 0 7px}
+#pilotNote{color:#e2dcf7;max-width:70ch}
+#pilotId{display:inline-block;color:#a5f4db;background:#16102f;border:1px solid #4e4072;padding:8px 12px;border-radius:7px;margin:16px 0;font:14px var(--mono);white-space:pre-wrap}
+#pilotGuide .buttons,.pilotTop,#pilotSteps{display:flex;align-items:center;flex-wrap:wrap;gap:13px}
+.pilotTop{justify-content:space-between}
+#pilotSteps{padding:0;list-style:none;color:#c3b8dd;font-size:13px}
+#pilotSteps li{padding:4px 0;border-bottom:3px solid #574d79}
+#pilotSteps .complete{border-color:#70dfbb;color:#a5f4db}
+#pilotSteps .next{border-color:#d9c7ff;color:#fff;font-weight:700}
+#pilotGuide a{color:#e1d5ff;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#pilotGuide button{min-height:44px;color:#231744;background:#a5f4db;border:0}
+#pilotGuide button:hover{background:#ccffef}
+@media(max-width:550px){#pilotGuide{padding:17px}#pilotGuide button{width:100%}#pilotId{font-size:12px;padding:8px}#pilotSteps{gap:10px}}

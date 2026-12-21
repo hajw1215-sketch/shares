@@ -2,6 +2,8 @@
 
 [웹 데모](https://hajw1215-sketch.github.io/shares/?v=100) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v1.0.0/ShareS-1.0.0.zip) · [English guide](README.md#two-pc-recovery)
 
+[20초 예약부터 복원까지 따라 하기](https://hajw1215-sketch.github.io/shares/?pilot=1) · [현장 PC 읽기 전용 점검](PILOT.ko.md)
+
 ## 모바일에서 먼저 체험하기
 
 1. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=100)에서 **＋ 기기 등록 → 예제 QR 읽기 → 등록하고 상태 확인**을 선택하세요.

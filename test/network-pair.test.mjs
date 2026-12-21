@@ -4,7 +4,8 @@ import { request as tlsRequest } from 'node:https'
 import { setTimeout as delay } from 'node:timers/promises'
 import { adminHeaders } from '../tools/session-fixture.mjs'
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util'
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { createPrivateKey, createPublicKey, randomUUID, X509Certificate } from 'node:crypto';
 import { once } from 'node:events';
 import { writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -652,4 +653,25 @@ test('a field restart verifies both stored versions, rejects damaged files and r
     await assert.rejects(agent.boot())
     await agent.close()
   }
+})
+
+test('the paired pilot CLI sends only pinned status requests and omits identifying data',{skip},async t=>{
+  const port=reservePort()
+  port.listen(0,'127.0.0.1')
+  await once(port,'listening')
+  const number=port.address().port
+  await new Promise(done=>port.close(done))
+  const {path,field}=pairedFixture(t,'127.0.0.1',number)
+  const received=[]
+  const listener=listenForDevice('--lan',{handle:async request=>{
+    received.push(request)
+    return {ok:true,active:null,versions:[{revision:'sensitive'}]}
+  }},field)
+  await once(listener,'listening')
+  t.after(()=>new Promise(done=>listener.close(done)))
+  const script=fileURLToPath(new URL('../tools/pilot.mjs',import.meta.url))
+  const {stdout}=await promisify(execFile)(process.execPath,[script,'--pair',path,'--checks','1'],{windowsHide:true})
+  assert.deepEqual(received,[{op:'status',dashboard:true}])
+  assert.equal(JSON.parse(stdout).result,'connected-empty')
+  assert.doesNotMatch(stdout,/127\.0|sensitive|shares-pair|pem/)
 })

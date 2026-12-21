@@ -6,7 +6,17 @@
 
 [Download Windows x64 Setup (self-signed)](https://github.com/hajw1215-sketch/shares/releases/download/v1.0.0/ShareS-Setup-1.0.0-win-x64.exe) · [Start a management server](#management-server) · [Windows setup](#windows-setup-and-access) · [한국어 가이드](TWO-PC.ko.md)
 
-**Try the new workflow** · Open **Sites & schedules → Schedule update**. Confirm the North selection within 20 seconds. Keep the tab open until **Activity** shows **Verified**. Select Kiosk 01 and open **Build & rollback history → Simulate restart**, then check **Roll back**. Reload before the QR exercise.
+### Try a rollback in under a minute
+
+[**Start the guided browser demo →**](https://hajw1215-sketch.github.io/shares/?pilot=1) · [Two-PC pilot](PILOT.md) · [한국어 시범 운영](PILOT.ko.md)
+
+1. Schedule the sample update for Kiosk 01. The receipt stays at **$12.50** while the build ID changes.
+2. Simulate a restart, then roll back. Can you find the original ID again?
+3. [Tell us the first step that was unclear](https://github.com/hajw1215-sketch/shares/issues/1). A one-line result is enough. Keep addresses, screenshots and device logs private.
+
+The browser simulates the fleet. For a real worker process, use `npm run pilot -- --local` from the main branch after [setting up dependencies](PILOT.md#prepare-the-management-pc). The optional `--pair` path only reads status. You can try the demo without an account, installer or hardware.
+
+### Explore the full dashboard
 
 1. In the [interactive demo](https://hajw1215-sketch.github.io/shares/?v=100), choose **＋ Add device → Read sample QR → Register and check status**.
 2. Open **Batch actions → Select eligible → Review selection**. Confirm the update for Kiosk 01 and Lobby 04. Each runs a new WebAssembly build and checks the $12.50 receipt.

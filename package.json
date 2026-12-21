@@ -17,6 +17,7 @@
     "repair": "node developer/repair.mjs",
     "replay": "node developer/trial.mjs --local --sample",
     "trial": "node developer/trial.mjs",
+    "pilot": "node tools/pilot.mjs",
     "soak": "node tools/soak.mjs",
     "test": "node --test"
   },

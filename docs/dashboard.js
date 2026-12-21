@@ -187,6 +187,43 @@ function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.
   }
 }
 
+// Runs only in the public simulation. Does not read local settings or call the center.
+function guidedPilot(fleet,clock=Date.now) {
+  let job, restarted=false, finished=false
+  function view(d) {
+    const receipt=d?.state==='online' && d.price==='12.50'
+    if (!receipt || d.id!=='01' || !d.update) return 'changed'
+    if (finished) return d.digest===job.previous && d.active===job.from ? 'done':'changed'
+    if (!job) return d.active==='baseline' ? 'start':'changed'
+    const plan=fleet.plan().find(p=>p.id===job.id)
+    if (plan?.state==='pending') return 'pending'
+    if (plan?.state!=='verified' || d.active!==job.target || d.digest!==job.digest ||
+        d.prior?.digest!==job.previous || d.prior.revision!==job.from) return 'changed'
+    if (!restarted) return 'restart'
+    return d.versions[0]?.change==='restart' && d.versions[0].digest===job.digest ? 'rollback':'changed'
+  }
+  function act(step) {
+    const d=fleet.read().find(row=>row.id==='01')
+    if (step!==view(d)) return
+    if (step==='start') {
+      const item={id:d.id,from:d.active,previous:d.digest,target:d.update.revision,digest:d.update.digest}
+      const [plan]=fleet.plan({action:'schedule',site:d.site,at:clock()+20000,items:[item]})
+      job={...item,id:plan.id,at:plan.at}
+    } else if (step==='pending') {
+      fleet.plan({action:'cancel',id:job.id})
+      job=null
+    } else if (step==='restart') {
+      fleet.restart(d.id)
+      restarted=true
+    } else if (step==='rollback') {
+      fleet.deploy({id:d.id,from:d.active,previous:d.digest,target:job.from,digest:job.previous},'rollback')
+      finished=true
+    }
+  }
+  return {view,act,remaining:()=>Math.max(0,Math.ceil((job.at-clock())/1000))}
+}
+
+
 function startConsole() {
   const $ = id => document.getElementById(id)
   const mode = document.documentElement.dataset.mode
@@ -370,7 +407,58 @@ function startConsole() {
     $('evidence').textContent = t('Evidence · ','관측 근거 · ') + evidence
     $('advice').textContent = next
   }
+  const guide=demo && new URLSearchParams(location.search).get('pilot')==='1' && guidedPilot(fleet)
+  function paintGuide() {
+    $('pilotLink').hidden=!demo || !!guide
+    if (!guide) return
+    $('pilotGuide').hidden=false
+    const kiosk=devices.find(row=>row.id==='01')
+    const step=guide.view(kiosk)
+    const labels={
+      start:[0,t('Can you undo a kiosk update after a restart?','재시작 후에도 업데이트를 되돌릴 수 있을까요?'),
+        t('Schedule a sample update for Kiosk 01. Watch the build ID while the receipt stays at $12.50.','01번에 예제 업데이트를 예약하세요. 영수증이 12.50달러로 유지되는 동안 버전 식별자가 바뀝니다.'),
+        t('Schedule in 20s','20초 뒤 업데이트')],
+      pending:[0,t('Update scheduled','업데이트 예약됨'),
+        t('Keep this tab open. Seconds left · ','탭을 열어 두세요. 남은 시간(초) · ')+(step==='pending' ? guide.remaining() : ''),
+        t('Cancel schedule','예약 취소')],
+      restart:[1,t('The build changed. The price stayed the same.','가격은 그대로이고 버전이 바뀌었습니다.'),
+        t('Restart the simulated kiosk and check whether its build ID survives.','가상 기기를 재시작하고 버전 식별자가 유지되는지 확인하세요.'),
+        t('Simulate restart','재시작 실습')],
+      rollback:[2,t('The repaired build survived the restart.','재시작 후에도 수정 버전이 유지됐습니다.'),
+        t('Restore the previous module and compare the ID with the original.','직전 모듈을 복원하고 처음 기록한 식별자와 비교하세요.'),
+        t('Roll back to baseline','기준 버전으로 복원')],
+      done:[3,t('Original build restored','기준 버전 복원 완료'),
+        t('The original ID matches. What evidence would you need before trying this on a spare PC?','처음과 식별자가 일치합니다. 테스트 PC에서 실행하기 전에 무엇을 더 확인하고 싶으세요?')],
+      changed:[0,t('Kiosk 01 changed','01번 상태가 바뀌었습니다'),
+        t('Reload this demo to start again with the original sample.','데모를 새로 고쳐 초기 상태에서 다시 시작하세요.')]
+    }
+    const [index,title,note,button]=labels[step]
+    $('pilotTitle').textContent=title
+    $('pilotNote').textContent=access.admin() ? note : t('Select Administrator to continue the demo.','관리자 역할로 전환하면 계속할 수 있습니다.')
+    $('pilotId').textContent='01 / '+(kiosk?.active || '—')+' · '+(kiosk?.digest?.slice(0,10) || '—')+' / '+(kiosk?.price ? '$'+kiosk.price : '—')
+    $('pilotGo').hidden=!button || !access.admin()
+    $('pilotGo').textContent=button || ''
+    $('pilotGo').onclick=()=>{
+      if (!access.admin()) return
+      try {
+        guide.act(step)
+        selected='01'
+        $('site').value=$('search').value=''
+        $('filter').value='all'
+        void refresh()
+      } catch { $('pilotNote').textContent=t('Check the current build and retry.','실행 버전을 확인한 뒤 다시 시도하세요.') }
+    }
+    $('pilotReset').hidden=step!=='changed' && step!=='done'
+    $('pilotReset').onclick=()=>location.reload()
+    for (const [i,node] of [...$('pilotSteps').children].entries()) {
+      node.className=i<index ? 'complete' : i===index ? 'next':''
+      if (i===index) node.setAttribute('aria-current','step')
+      else node.removeAttribute('aria-current')
+    }
+  }
+
   function paint() {
+    paintGuide()
     const online = devices.filter(d => d.state === 'online').length
     const count = key => devices.filter(d => d.state === key).length
     $('connected').textContent = (online+count('idle')+count('unavailable'))+' / '+devices.length
