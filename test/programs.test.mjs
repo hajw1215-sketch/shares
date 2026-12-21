@@ -68,6 +68,13 @@ test('center restricts watch changes to a local administrator',async t=>{
     const user=await (await post('/login',view)).json()
     const viewer={...headers,Authorization:'Bearer '+user.token}
     assert.equal((await post('/programs',add,viewer)).status,403)
+    assert.equal((await fetch(app.url+'/catalog',{headers:viewer})).status,403)
+    assert.equal((await fetch(app.url+'/catalog',{headers:{'X-ShareS':'dashboard'}})).status,401)
+    if (process.platform==='win32') {
+      const choices=await (await fetch(app.url+'/catalog',{headers})).json()
+      assert.ok(choices.includes('node.exe') && choices.includes('svc:EventLog'))
+      assert.ok(choices.every(n=>!n.includes('\\')))
+    }
     assert.equal((await post('/programs',add,{...headers,origin:'http://invalid.local'})).status,403)
     if (process.platform==='win32') {
       assert.equal((await post('/programs',add)).status,200)

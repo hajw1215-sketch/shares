@@ -1,6 +1,6 @@
 import { trayStop } from '../shared/tray.mjs'
 import { programAlerts } from './program-alerts.mjs'
-import { watchPrograms,publicRows } from '../field/programs.mjs'
+import { watchPrograms,publicRows,catalog } from '../field/programs.mjs'
 import { planner } from './planner.mjs'
 import { history as versionHistory } from '../field/state.mjs'
 // Local console. Paired recovery requires opt-in at both ends and a current incident.
@@ -279,6 +279,14 @@ export async function serve(sources, options = {}) {
     if (['/login','/logout','/users'].includes(path)) return access.handle(req,path,send)
     const session = access.session(req)
     if (!session) return send(401)
+    if (programs && path==='/catalog' && req.method==='GET') {
+      if (https || session.role!=='admin' || process.platform!=='win32') return send(403)
+      try {
+        const items=await catalog()
+        if (closing || !await access.current() || access.session(req)?.role!=='admin') return send(403)
+        return send(200,JSON.stringify(items),'application/json')
+      } catch { return send(503) }
+    }
     if (programs && path==='/programs') {
       const editable=!https && session.role==='admin' && process.platform==='win32'
       if (req.method==='POST') {

@@ -8,8 +8,8 @@ export function programAlerts(device,notify) {
     if (!send || !Array.isArray(rows)) return
     for (const name of states.keys()) if (!rows.some(r=>r.name===name)) states.delete(name)
     for (const row of rows) {
-      if (row.count===null) continue
-      const fault=!row.count?'stopped':row.hung?'hung':null
+      if (row.count===null && row.service!=='missing') continue
+      const fault=['missing','paused'].includes(row.service)?row.service:!row.count?'stopped':row.hung?'hung':null
       const prior=states.get(row.name)
       if ((prior?.fault??null)===fault) continue
       const at=Date.now()

@@ -97,7 +97,7 @@ export function recommend(d, prediction, events, now) {
 
 export function formatAlert({device,at,kind,change,ms,program}) {
   if (kind==='program') return ['ShareS',device,program,
-    {stopped:'Stopped',hung:'Not responding',recovered:'Recovered'}[change],
+    {stopped:'Stopped',hung:'Not responding',missing:'Service not found',paused:'Service paused',recovered:'Recovered'}[change],
     ms===null?'':(ms/1000).toFixed(1)+' s',new Date(at).toISOString()].filter(Boolean).join(' · ')
   const cause = {worker:'Worker outage',link:'Connection loss',held:'Automatic restart paused',failed:'Recovery unconfirmed'}[kind]
   return ['ShareS',device,cause,change,ms === null ? '' : (ms/1000).toFixed(1)+' s',new Date(at).toISOString()]

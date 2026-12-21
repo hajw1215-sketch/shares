@@ -25,17 +25,22 @@ export async function approvals(file) {
   try {
     const rows=JSON.parse(await readFile(policyPath(file),'utf8'))
     if (!Array.isArray(rows) || rows.length>8 || rows.some(r=>typeof r?.path!=='string' ||
-        !/^[a-f0-9]{64}$/.test(r.sha256))) throw Error()
+        !/^[a-f0-9]{64}$/.test(r.sha256) || !limits(r.misses,r.cooldown))) throw Error()
     return rows
   } catch (e) { if (e.code==='ENOENT') return [];throw Error('Check local restart permissions') }
 }
-export async function permission(file,path,action) {
+export function limits(misses=2,cooldown=10) {
+  if (!Number.isInteger(misses) || misses<2 || misses>6 || !Number.isInteger(cooldown) || cooldown<1 || cooldown>60)
+    throw Error('Invalid restart limits')
+  return {misses,cooldown}
+}
+export async function permission(file,path,action,misses,cooldown) {
   const name=basename(path)
   const rows=(await approvals(file)).filter(r=>!same(name,basename(r.path)))
   if (action==='approve') {
     const config=JSON.parse((await readFile(file,'utf8')).replace(/^\uFEFF/,''))
     if (rows.length>=8 || !config.programs.some(n=>same(n,name))) throw Error()
-    rows.push({path:await local(path),sha256:await digest(path)})
+    rows.push({...limits(misses,cooldown),path:await local(path),sha256:await digest(path)})
   } else if (action!=='revoke') throw Error()
   const target=policyPath(file), temp=target+'.'+randomUUID()
   await mkdir(dirname(target),{recursive:true,mode:0o700})
@@ -63,9 +68,10 @@ export function recovery(start=launch) {
   const states=new Map()
   return async (name,rule,observation,now,enabled)=>{
     if (!rule) { states.delete(name); return 'off' }
+    const {misses,cooldown}=limits(rule.misses,rule.cooldown)
     let state=states.get(name)
-    if (!state || state.rule!==rule.sha256 || state.path!==rule.path) {
-      state={rule:rule.sha256,path:rule.path,armed:false,missing:0,next:0,status:'waiting'}
+    if (!state || state.rule!==rule.sha256 || state.path!==rule.path || state.misses!==misses || state.cooldown!==cooldown) {
+      state={misses,cooldown,rule:rule.sha256,path:rule.path,armed:false,missing:0,next:0,status:'waiting'}
       states.set(name,state)
     }
     if (observation?.count>0) {
@@ -74,10 +80,10 @@ export function recovery(start=launch) {
       state.status=!state.armed?'mismatch':now<state.next?'cooldown':'armed'
     } else if (observation?.count!==0) state.missing=0
     else if (state.status==='launched') state.status='held'
-    else if (state.armed && ++state.missing>=2) {
+    else if (state.armed && ++state.missing>=misses) {
       state.armed=false
       if (now<state.next) return state.status='held'
-      state.next=now+600000
+      state.next=now+60000*cooldown
       try {
         await start(rule,enabled)
         state.status='launched'
@@ -89,11 +95,11 @@ export function recovery(start=launch) {
 
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
-    const [action,target,path]=process.argv.slice(2)
+    const [action,target,path,misses='2',cooldown='10']=process.argv.slice(2)
     const file=target==='center'?join(homedir(),'.shares','center','programs.json'):
       basename(target)==='field.env'?join(dirname(resolve(target)),'shares-programs.json'):null
     if (!file || !path) throw Error()
-    await permission(file,path,action)
+    await permission(file,path,action,Number(misses),Number(cooldown))
     console.log('Local restart permission updated.')
   } catch {
     console.error('Choose approve or revoke, center or a field.env path, and a full local .exe path. Add the program to monitoring first.')

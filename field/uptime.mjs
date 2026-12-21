@@ -1,40 +1,69 @@
 import { readFile,writeFile,rename,unlink } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 
-// Per-minute counters for the current minute and the 1,439 before it.
-// A missing check is never counted as successful, failed or elapsed downtime.
+export const causes=['running','stopped','hung','unknown','paused','pending','missing','launched','held','mismatch','recovered','verified']
+const count=n=>Number.isSafeInteger(n) && n>=0
+export const safeEvents=rows=>Array.isArray(rows) && rows.length<=12 &&
+  rows.every(r=>Array.isArray(r) && r.length===2 && count(r[0]) && r[0]<8640000000000000 && causes.includes(r[1]))
+  ? rows.map(([at,kind])=>[at,kind]):[]
+
+// Minute buckets allow exact rolling windows without logging a sample per poll.
+// Load the v1.2 pair format as a prefix of the new record.
 export async function uptime(file,names) {
-  const entries=new Map()
+  const entries=new Map(),events=new Map()
   let storage='disk',dirty=false,lastFlush=0
   try {
     const data=JSON.parse(await readFile(file,'utf8'))
     if (!Array.isArray(data) || data.length>8) throw Error()
-    for (const [name,minutes] of data) {
+    for (const [name,minutes,log] of data) {
       if (!names.includes(name)) continue
-      if (!Array.isArray(minutes) || minutes.length>1440 || minutes.some(row=>
-          !Array.isArray(row) || row.length!==4 || !row.every(v=>Number.isSafeInteger(v) && v>=0))) throw Error()
+      if (!Array.isArray(minutes) || minutes.length>43200 || minutes.some((row,i)=>
+          !Array.isArray(row) || row.length!==4 || !row.every(count) || i && row[0]<=minutes[i-1][0])) throw Error()
       entries.set(name,minutes)
+      events.set(name,safeEvents(log))
     }
   } catch (e) { if (e.code!=='ENOENT') storage='memory' }
+  function report(name,at) {
+    const now=Math.floor(at/60000)
+    const windows=[1,7,30].map(()=>({up:0,down:0,unknown:0}))
+    for (const [minute,up,down,unknown] of entries.get(name)??[]) {
+      if (minute>now || minute<=now-43200) continue
+      for (let index=minute>now-1440?0:minute>now-10080?1:2;index<3;index++) {
+        const target=windows[index]
+        target.up+=up
+        target.down+=down
+        target.unknown+=unknown
+      }
+    }
+    return windows
+  }
   function add(name,value,at) {
     const now=Math.floor(at/60000)
-    const rows=(entries.get(name)??[]).filter(r=>r[0]>now-1440 && r[0]<=now)
+    const rows=entries.get(name)??[]
+    while (rows.length && rows.at(-1)[0]>now) rows.pop()
+    while (rows.length && rows[0][0]<=now-43200) rows.shift()
     if (rows.at(-1)?.[0]!==now) rows.push([now,0,0,0])
     rows.at(-1)[value==='1'?1:value==='?'?3:2]++
     entries.set(name,rows)
     dirty=true
-    const totals={up:0,down:0,unknown:0}
-    for (const [,up,down,unknown] of rows) {
-      totals.up+=up
-      totals.down+=down
-      totals.unknown+=unknown
-    }
-    return totals
+    return report(name,at)[0]
+  }
+  function transition(name,at,kind,restart) {
+    const log=events.get(name)??[]
+    const last=log[0]?.[1]
+    if (kind==='running' && last==='launched' && restart==='cooldown') kind='verified'
+    else if (kind==='running' && last && !['running','recovered','verified','mismatch'].includes(last)) kind='recovered'
+    const prior=log.find(([,k])=>!['launched','held','mismatch'].includes(k))?.[1]
+    if (!(kind==='running' && ['verified','recovered'].includes(prior)) && prior!==kind) log.unshift([at,kind])
+    if (['launched','held','mismatch'].includes(restart) && last!==restart) log.unshift([at,restart])
+    const recent=log.slice(0,12)
+    events.set(name,recent)
+    return recent
   }
   let queue=Promise.resolve()
   function flush(force=false) {
     if (!dirty || storage!=='disk' || !force && Date.now()-lastFlush<60000) return queue
-    const data=JSON.stringify([...entries])
+    const data=JSON.stringify([...entries].map(([name,rows])=>[name,rows,events.get(name)??[]]))
     dirty=false
     lastFlush=Date.now()
     queue=queue.then(async()=>{
@@ -43,10 +72,10 @@ export async function uptime(file,names) {
       try {
         await writeFile(temp,data,{flag:'wx',mode:0o600})
         await rename(temp,file)
-      } catch { storage='memory' }
-      finally { await unlink(temp).catch(()=>{}) }
+      } catch {storage='memory'}
+      finally {await unlink(temp).catch(()=>{})}
     })
     return queue
   }
-  return {add,flush,storage:()=>storage,remove(name){if (entries.delete(name)) dirty=true}}
+  return {add,report,transition,flush,storage:()=>storage,remove(name){events.delete(name);if (entries.delete(name)) dirty=true}}
 }

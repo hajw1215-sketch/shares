@@ -1,4 +1,4 @@
-import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=120'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=130'
 'use strict'
 // The static site never contacts an agent. Only a ShareS server sets a different mode.
 function demoResources(i,ms) {

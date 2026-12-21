@@ -1,5 +1,5 @@
 import { approvals, recovery } from './restart.mjs'
-import { uptime } from './uptime.mjs'
+import { uptime,safeEvents } from './uptime.mjs'
 import { basename } from 'node:path'
 // Opt-in checks of named Windows processes. No command lines, paths or PIDs leave the PC.
 import { execFile } from 'node:child_process'
@@ -8,9 +8,10 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { readFile, writeFile, rename, unlink } from 'node:fs/promises'
 
+export const isService=n=>typeof n==='string' && /^svc:[\p{L}\p{N}_][\p{L}\p{N}_. ()+$-]{0,79}$/u.test(n)
 export function names(list) {
   if (!Array.isArray(list) || list.length>8 || list.some(n=>typeof n!=='string' ||
-      !/^[\p{L}\p{N}_][\p{L}\p{N}_. ()+-]{0,59}\.exe$/iu.test(n)) ||
+      !isService(n) && !/^[\p{L}\p{N}_][\p{L}\p{N}_. ()+-]{0,59}\.exe$/iu.test(n)) ||
       new Set(list.map(n=>n.toLowerCase())).size!==list.length) throw Error('Invalid watch list')
   return list
 }
@@ -19,6 +20,19 @@ const script = String.raw`
 $ErrorActionPreference='Stop'
 $data=foreach ($check in (ConvertFrom-Json -InputObject $env:SHARES_WATCH_LIST)) {
   $name=$check.name
+  if ($name.StartsWith('svc:')) {
+    $service=$null
+    try {
+      $service=Get-Service -Name $name.Substring(4) -ErrorAction Stop
+      if ($service.Name -ine $name.Substring(4)) {throw 'No exact match'}
+      $state=switch ([int]$service.Status) { 4 {'running'} 1 {'stopped'} 7 {'paused'} default {'pending'} }
+      @{count=([int]($state -eq 'running'));mib=0;service=$state}
+    } catch {
+      if ($_.FullyQualifiedErrorId -like 'NoServiceFoundForGivenName*') { @{count=-1;service='missing'} }
+      else { @{count=-1;service='unknown'} }
+    }
+    continue
+  }
   $items=@()
   try {
     $items=@([Diagnostics.Process]::GetProcessesByName([IO.Path]::GetFileNameWithoutExtension($name)))
@@ -73,12 +87,30 @@ async function query(file,list,rules) {
   return rows
 }
 
+// Only a signed-in local administrator can open the picker. Return names only.
+export async function catalog() {
+  if (process.platform!=='win32') throw Error('Windows required')
+  const file=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
+  const cmd=[
+    "$ErrorActionPreference='Stop'",
+    "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)",
+    "$apps=@(Get-Process | Where-Object {$_.Id -ne $PID} | ForEach-Object {$_.ProcessName+'.exe'})",
+    "$services=@(Get-Service | ForEach-Object {'svc:'+$_.Name})",
+    "ConvertTo-Json -InputObject @(($apps+$services) | Sort-Object -Unique) -Compress"
+  ].join(';')
+  const {stdout}=await promisify(execFile)(file,['-NoLogo','-NoProfile','-NonInteractive','-Command',cmd],{
+    windowsHide:true,timeout:9000,maxBuffer:512*1024,
+    env:{SystemRoot:process.env.SystemRoot, TEMP:process.env.TEMP, USERPROFILE:process.env.USERPROFILE}
+  })
+  return JSON.parse(stdout).filter(name=>{try {names([name]);return true} catch {return false}}).slice(0,4096)
+}
+
 const valid=(n,max)=>Number.isSafeInteger(n) && n>=0 && n<=max
 export function publicRows(rows) {
   try {
     if (!Array.isArray(rows) || rows.length>8) return []
     names(rows.map(r=>r.name))
-    return rows.map(({name,count,mib,history,checkedAt,window,hung,restart,stats,storage})=>{
+    return rows.map(({name,count,mib,history,checkedAt,window,hung,restart,stats,storage,periods,timeline,service,policy})=>{
       if (!valid(checkedAt,8640000000000000) || typeof history!=='string' || !/^[01h?]{0,30}$/.test(history) ||
           !(count===null && mib===null || valid(count,1000000) && valid(mib,1e9)) ||
           (history ? !history.endsWith(count===null?'?':count?hung?'h':'1':'0') : count!==null)) throw Error('Invalid observation')
@@ -92,6 +124,14 @@ export function publicRows(rows) {
         row.stats={up:stats.up,down:stats.down,unknown:stats.unknown}
         row.storage=storage==='disk'?'disk':'memory'
       }
+      if (Array.isArray(periods) && periods.length===3 && periods.every(x=>
+          x && [x.up,x.down,x.unknown].every(n=>valid(n,1e7)))) {
+        row.periods=periods.map(({up,down,unknown})=>({up,down,unknown}))
+      }
+      if (timeline) row.timeline=safeEvents(timeline)
+      if (isService(name)) row.service=['running','paused','stopped','pending','missing'].includes(service)?service:'unknown'
+      if (!isService(name) && valid(policy?.misses,6) && policy.misses>=2 && valid(policy.cooldown,60) && policy.cooldown>0)
+        row.policy={misses:policy.misses,cooldown:policy.cooldown}
       return row
     })
   } catch { return [] }
@@ -110,7 +150,7 @@ export async function watchPrograms(file, probe=sample, onSample=()=>{}) {
   const find=(rules,name)=>rules.find(r=>basename(r.path).toLowerCase()===name.toLowerCase())
   async function inspect(current) {
     const allowed=await rules()
-    const policies=current.map(name=>find(allowed,name))
+    const policies=current.map(name=>isService(name)?undefined:find(allowed,name))
     let rows
     try { rows=await probe(current,policies) } catch { rows=[] }
     const checkedAt=Date.now()
@@ -118,7 +158,8 @@ export async function watchPrograms(file, probe=sample, onSample=()=>{}) {
     for (const [i,name] of current.entries()) {
       if (!active()) return
       const r=rows?.[i],rule=policies[i]
-      const ok=valid(r?.count,1000000) && valid(r.mib,1e9)
+      const service=isService(name)?r?.service??"unknown":undefined
+      const ok=service!=='pending' && valid(r?.count,1000000) && valid(r.mib,1e9)
       const window=!!(ok && r.count && r.window)
       const hung=window && r.hung===true
       const value=!ok?'?':!r.count?'0':hung?'h':'1'
@@ -127,11 +168,16 @@ export async function watchPrograms(file, probe=sample, onSample=()=>{}) {
         if (!active() || updating) return false
         const [last]=await sample([name])
         const permission=find(await rules(),name)
-        return last?.count===0 && permission?.sha256===rule.sha256 && permission?.path===rule.path && active() && !updating
+        return last?.count===0 && permission?.sha256===rule.sha256 && permission?.path===rule.path &&
+          permission.misses===rule.misses && permission.cooldown===rule.cooldown && active() && !updating
       })
       if (!active()) return
+      const kind=service??({'0':'stopped','1':'running',h:'hung','?':'unknown'})[value]
+      const daily=stats.add(name,value,checkedAt)
+      const timeline=stats.transition(name,checkedAt,kind,restart)
+      const policy=rule?{misses:rule.misses??2,cooldown:rule.cooldown??10}:undefined
       readings.set(name,{name,count:ok?r.count:null,mib:ok?r.mib:null,history,checkedAt,window,hung,restart,
-        stats:stats.add(name,value,checkedAt)})
+        stats:daily,periods:stats.report(name,checkedAt),timeline,service,policy})
     }
     onSample(snapshot())
     await stats.flush()

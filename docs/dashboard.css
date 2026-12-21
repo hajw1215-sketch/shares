@@ -555,3 +555,33 @@ button.badge:hover{box-shadow:0 0 0 2px currentColor}
 [data-theme=dark] #usage #memoryTrend{color:#86caff}
 [data-theme=dark] #usage #diskTrend{color:#f6c665}
 [data-theme=dark] dialog::backdrop{background:#020a10ad}
+
+.watchTools,.watchTabs{display:flex;align-items:center;gap:10px}
+.watchTools{flex-wrap:wrap;background:#f2f7f7;border-radius:10px;padding:8px 12px;margin:14px 0 8px}
+.watchTabs{gap:3px}
+.watchTabs button,.watchTools>button{font-size:13px;padding:7px 11px;border:1px solid transparent;background:none;color:var(--dim)}
+.watchTabs button[aria-pressed=true],.watchTools>button{color:var(--purple);background:white;border-color:var(--rule);box-shadow:0 2px 4px #152d3608}
+#watchTotals{flex:1;font-size:13px;color:var(--dim);text-align:center}
+#watchDialog{width:min(480px,94vw);max-height:90dvh}
+#watchDialog p{margin:10px 0 12px}
+#watchSearch{margin:10px 0}
+#watchChoices{max-height:min(28vh,245px);overflow:auto;overscroll-behavior:contain}
+#watchChoices button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border-radius:0;border:0;border-bottom:1px solid var(--rule);padding:11px 10px;text-align:left}
+#watchChoices span{color:var(--purple);font-size:17px}
+.watchLog{border-top:1px solid var(--rule);margin:12px 0;padding-top:10px}
+.watchLog ol{overflow:auto;max-height:170px;list-style:none;margin:8px 0 0;padding:0}
+.watchLog li{display:flex;align-items:center;gap:12px;font-size:13px;padding:5px 0}
+.watchLog time{min-width:128px;color:var(--dim);font-variant-numeric:tabular-nums}
+.watchLog li:before{content:"";width:9px;height:9px;border-radius:50%;background:#12ab87;flex:none}
+.watchLog :is(.stage-stopped,.stage-hung,.stage-missing,.stage-paused,.stage-held,.stage-mismatch):before{background:#ec6a63}
+.watchLog :is(.stage-launched,.stage-pending,.stage-unknown):before{background:#e9a132}
+[data-theme=dark] .watchTools{background:#10212b}
+[data-theme=dark] .watchTabs button[aria-pressed=true]{background:#134a40;color:#7af2d1;border-color:#2e8b77}
+@media(max-width:740px){
+ .watchTools{justify-content:space-between}
+ #watchTotals{order:3;flex:0 0 100%;font-size:12px;text-align:left}
+ .watchTabs button,.watchTools>button{padding:7px 8px}
+ .watchLog li{gap:7px;font-size:12px}
+ .watchLog time{min-width:105px}
+}
+#mockSettings input[type=checkbox]{width:18px;height:18px;min-height:0;vertical-align:middle;margin:0 5px 0 0;accent-color:var(--purple)}

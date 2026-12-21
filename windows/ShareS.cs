@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 // Per-user interactive launcher. No service, elevated permissions or silent registration.
 using System;
 using System.IO;
@@ -6,7 +8,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 [assembly: AssemblyProduct("ShareS")]
 class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -39,12 +41,14 @@ class ShareS {
     }
 
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.2.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.3.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
-    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.1.0","ShareS.exe"); } }
+    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.2.0","ShareS.exe"); } }
     static string Prior(string file) {
         if (Owned(file,Previous)) return Previous;
+        string old=Path.Combine(Directory.GetParent(folder).FullName,"1.1.0","ShareS.exe");
+        if (Owned(file,old)) return old;
         return Path.Combine(Directory.GetParent(folder).FullName,"1.0.0","ShareS.exe");
     }
     static void Install() {
@@ -129,7 +133,7 @@ class ShareS {
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
         if (remove) {
-            if (MessageBox.Show("Remove ShareS 1.2.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
+            if (MessageBox.Show("Remove ShareS 1.3.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
                 "ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
             Remove();
             MessageBox.Show("ShareS removed.","ShareS Setup");
@@ -137,10 +141,10 @@ class ShareS {
         }
         using (var form=new Form {Text="ShareS Setup",ClientSize=new Size(510,315),StartPosition=FormStartPosition.CenterScreen,
                FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White}) {
-            form.Controls.Add(new Label {Text="ShareS   /   1.2.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
+            form.Controls.Add(new Label {Text="ShareS   /   1.3.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
                 ForeColor=Color.FromArgb(0,116,104),Left=24,Top=18,Width=460,Height=45});
             form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and a Start menu shortcut. Find ShareS in the Windows tray. First setup shows a private one-time code.\n\n"+
-                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.2.0." : "Setup will not enable launch at sign-in.")+
+                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.3.0." : "Setup will not enable launch at sign-in.")+
                 "\nClose previous ShareS consoles first.\n\n"+folder,Left=26,Top=72,Width=460,Height=176});
             var cancel=new Button {Text="Cancel",Left=168,Top=255,Width=100,Height=40,DialogResult=DialogResult.Cancel};
             var install=new Button {Text="Install and open",Left=280,Top=255,Width=200,Height=40,DialogResult=DialogResult.OK,
@@ -250,7 +254,7 @@ class ShareS {
             };
             menu.Items.Add("Stop ShareS and exit",null,delegate {stop();});
             tray.Icon=brand;
-            tray.Text="ShareS 1.2.0";
+            tray.Text="ShareS 1.3.0";
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=delegate {open();};
             child.Start();
@@ -292,6 +296,104 @@ class ShareS {
             return 0;
         }
     }
+    static string ChatFile { get { return Path.Combine(Path.GetDirectoryName(prefs),"chat.dpapi"); } }
+    static string[] ReadChat(string path) {
+        if (!File.Exists(path)) return null;
+        var data=ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser);
+        try {
+            string[] values=System.Text.Encoding.UTF8.GetString(data).Split('\n');
+            CheckChat(values);
+            return values;
+        } finally { Array.Clear(data,0,data.Length); }
+    }
+    static void CheckChat(string[] v) {
+        if (v.Length!=4 || (v[3]!="1" && v[3]!="0")) throw new InvalidDataException();
+        if (v[0]!="" || v[1]!="") {
+            if (!Regex.IsMatch(v[0],@"\A\d{5,20}:[A-Za-z0-9_-]{20,128}\z") ||
+                !Regex.IsMatch(v[1],@"\A(?:-?\d{1,20}|@[a-zA-Z0-9_]{5,32})\z")) throw new InvalidDataException();
+        }
+        if (v[2]!="" && !Regex.IsMatch(v[2],@"\Ahttps://discord\.com/api(?:/v10)?/webhooks/\d{5,24}/[A-Za-z0-9._-]{20,200}\z"))
+            throw new InvalidDataException();
+        if (v[0]=="" && v[2]=="") throw new InvalidDataException();
+    }
+    static void SaveChat(string path,string[] v) {
+        CheckChat(v);
+        var data=System.Text.Encoding.UTF8.GetBytes(String.Join("\n",v));
+        string temp=path+"."+Guid.NewGuid().ToString("N");
+        try {
+            File.WriteAllBytes(temp,ProtectedData.Protect(data,null,DataProtectionScope.CurrentUser));
+            if (File.Exists(path)) File.Replace(temp,path,null);
+            else File.Move(temp,path);
+        } finally { Array.Clear(data,0,data.Length); if (File.Exists(temp)) File.Delete(temp); }
+    }
+    static int ChatTest() {
+        var file=Path.Combine(Path.GetTempPath(),"shares-test-"+Guid.NewGuid().ToString("N")+".dpapi");
+        try {
+            var v=new [] {"123456:"+new String('b',30),"12345","https://discord.com/api/webhooks/123456/"+new String('d',30),"1"};
+            SaveChat(file,v);
+            v[1]="67890";
+            SaveChat(file,v);
+            if (ReadChat(file)[1]!=v[1] || System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(file)).Contains(v[0])) return 7;
+            v[2]="https://example.org/";
+            try {CheckChat(v);return 8;} catch (InvalidDataException) {}
+            return 0;
+        } finally { if (File.Exists(file)) File.Delete(file); }
+    }
+    static Form Settings(string title,int height) {
+        return new Form { Text=title, ClientSize=new Size(490,height),StartPosition=FormStartPosition.CenterScreen,
+            FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
+    }
+    static void EditChat() {
+        var values=ReadChat(ChatFile) ?? new [] {"","","","0"};
+        using (var f=Settings("ShareS   /   Chat alerts",430)) {
+            var inputs=new TextBox[3];
+            string[] titles={"Telegram bot token","Telegram chat ID or @channel","Discord webhook URL"};
+            for (int i=0;i<3;i++) {
+                f.Controls.Add(new Label {Left=22,Top=18+i*70,Width=448,Height=24,Text=titles[i]});
+                inputs[i]=new TextBox {Left=22,Top=44+i*70,Width=446,UseSystemPasswordChar=i!=1,Text=values[i],MaxLength=320};
+                f.Controls.Add(inputs[i]);
+            }
+            var names=new CheckBox {Left=22,Top=226,Width=450,Height=44,Text="Include program and service names in incident and recovery messages",Checked=values[3]=="1"};
+            f.Controls.Add(names);
+            f.Controls.Add(new Label {Left=22,Top=280,Width=444,Height=84,
+                Text="Encrypted for this Windows account. Saving sends no messages. To deliver alerts, enable Send alerts and launch again. Saved channels replace Telegram and Discord environment settings."});
+            var save=new Button {Left=314,Top=372,Width=154,Height=38,Text="Save settings",BackColor=Color.FromArgb(0,116,104),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+            var clear=new Button {Left=22,Top=372,Width=142,Height=38,Text="Forget saved"};
+            var cancel=new Button {Left=184,Top=372,Width=120,Height=38,Text="Cancel",DialogResult=DialogResult.Cancel};
+            save.Click+=delegate{
+                try {
+                    SaveChat(ChatFile,new [] {inputs[0].Text.Trim(),inputs[1].Text.Trim(),inputs[2].Text.Trim(),names.Checked?"1":"0"});
+                    f.Close();
+                } catch {MessageBox.Show("Check the token and chat ID pair, Discord URL and write access.","ShareS");}
+            };
+            clear.Click+=delegate{
+                if (MessageBox.Show("Remove both saved channels? Environment settings apply on the next launch.","ShareS",MessageBoxButtons.OKCancel)!=DialogResult.OK) return;
+                try {File.Delete(ChatFile);f.Close();} catch {MessageBox.Show("Cannot remove saved channels.");}
+            };
+            f.CancelButton=cancel;
+            f.Controls.AddRange(new Control[]{clear,cancel,save});
+            f.ShowDialog();
+        }
+    }
+    static string RestartLimits(string path) {
+        using (var f=Settings("ShareS   /   Recovery policy",310)) {
+            var misses=new NumericUpDown {Left=355,Top=110,Minimum=2,Maximum=6,Value=2,Width=105};
+            var minutes=new NumericUpDown {Left=355,Top=156,Minimum=1,Maximum=60,Value=10,Width=105};
+            var approve=new Button {Left=267,Top=248,Width=193,Height=40,Text="Allow auto-restart",DialogResult=DialogResult.OK};
+            var cancel=new Button {Left=24,Top=248,Width=120,Height=40,Text="Cancel",DialogResult=DialogResult.Cancel};
+            f.Controls.AddRange(new Control[]{
+                new Label {Left=22,Top=18,Width=440,Height=84,Text=path,AutoEllipsis=true},
+                new Label {Left=22,Top=112,Width=320,Height=30,Text="Consecutive exits detected (2–6 checks)"},
+                new Label {Left=22,Top=158,Width=320,Height=30,Text="Cooldown (1–60 minutes)"},
+                new Label {Left=22,Top=207,Width=445,Height=32,Text="Runs without arguments. Intentional exits count too."},
+                misses,minutes,approve,cancel
+            });
+            f.CancelButton=cancel;
+            if (f.ShowDialog()!=DialogResult.OK) return null;
+            return " "+(int)misses.Value+" "+(int)minutes.Value;
+        }
+    }
+
     static void EditPermission(string target) {
         if (target.Contains("\"") || target!="center" && (!File.Exists(target) || !Path.GetFileName(target).Equals("field.env",StringComparison.OrdinalIgnoreCase))) {
             MessageBox.Show("Choose the field.env first.","ShareS");return;
@@ -303,7 +405,9 @@ class ShareS {
             bool approve=choice==DialogResult.Yes;
             if (approve && MessageBox.Show("Allow this exact file to restart automatically, without arguments?\n\n"+dialog.FileName,
                 "ShareS",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK) return;
-            var command="field/restart.mjs "+(approve?"approve":"revoke")+" \""+target+"\" \""+dialog.FileName+"\"";
+            string limits=approve?RestartLimits(dialog.FileName):"";
+            if (limits==null) return;
+            var command="field/restart.mjs "+(approve?"approve":"revoke")+" \""+target+"\" \""+dialog.FileName+"\""+limits;
             using (var run=Process.Start(new ProcessStartInfo(Path.Combine(root,"node.exe"),command) {
                 WorkingDirectory=root, UseShellExecute=false,CreateNoWindow=true
             })) {
@@ -329,6 +433,15 @@ class ShareS {
         var start = new ProcessStartInfo(Path.Combine(root,"node.exe"),args) {
             WorkingDirectory=field ? Path.GetDirectoryName(cfg[1]) : root, UseShellExecute=false
         };
+        if (!field && cfg[2]=="yes") {
+            var values=ReadChat(ChatFile);
+            if (values!=null) {
+                start.EnvironmentVariables["SHARES_TELEGRAM_TOKEN"]=values[0];
+                start.EnvironmentVariables["SHARES_TELEGRAM_CHAT"]=values[1];
+                start.EnvironmentVariables["SHARES_DISCORD_WEBHOOK"]=values[2];
+                start.EnvironmentVariables["SHARES_PROGRAM_ALERTS"]=values[3];
+            }
+        }
         return start;
     }
     static int Execute(string[] args) {
@@ -336,6 +449,7 @@ class ShareS {
             return RunTray(Launch(new [] {"3","","no"}),false);
         }
         if (args.Length==1 && args[0]=="--tray-test") {
+            if (ChatTest()!=0) return 7;
             return RunTray(new ProcessStartInfo(Path.Combine(root,"node.exe"),"windows/smoke.mjs --tray") {
                 WorkingDirectory=root,UseShellExecute=false
             },true);
@@ -347,7 +461,7 @@ class ShareS {
             if (Owned(Link,Application.ExecutablePath)) return RunTray(Launch(cfg),false);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   1.2.0", ClientSize=new Size(500,400), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   1.3.0", ClientSize=new Size(500,400), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
             ForeColor=Color.FromArgb(0,116,104),Left=22,Top=16,Width=456,Height=42 });
@@ -358,15 +472,21 @@ class ShareS {
         var path = new TextBox {Left=24,Top=112,Width=350,Text=cfg[1],ReadOnly=true};
         var browse = new Button {Left=385,Top=110,Width=90,Height=32,Text="Browse…"};
         var autorun = new CheckBox {Left=24,Top=155,Width=445,Text="Launch this mode when I sign in to Windows",Checked=Owned(Link,Application.ExecutablePath)};
-        var alerts = new CheckBox {Left=24,Top=187,Width=450,Text="Send alerts to configured channels (environment)",Checked=cfg[2]=="yes"};
+        var alerts = new CheckBox {Left=24,Top=187,Width=450,Text="Send alerts to configured channels",Checked=cfg[2]=="yes"};
         var info = new Label {Left=24,Top=225,Width=450,Height=55};
-        var permission=new Button {Left=24,Top=289,Width=450,Height=34,Text="Automatic restart permissions..."};
+        var permission=new Button {Left=24,Top=289,Width=218,Height=38,Text="Recovery policy..."};
         permission.Click+=delegate {
             try {EditPermission(fieldMode()?path.Text:"center");}
             catch {MessageBox.Show("Cannot change local permissions.","ShareS");}
         };
+        var channels=new Button {Left=254,Top=289,Width=220,Height=38,Text="Telegram / Discord..."};
+        channels.Click+=delegate {
+            try {EditChat();} catch {MessageBox.Show("Cannot read the settings for this Windows account.","ShareS");}
+        };
+        form.Controls.Add(channels);
         form.Controls.Add(permission);
         Action update = delegate {
+            channels.Enabled=!fieldMode();
             permission.Enabled=fieldMode() || mode.SelectedIndex==3;
             browse.Enabled=mode.SelectedIndex!=0;
             browse.Text=mode.SelectedIndex==3 ? "Invite…" : "Browse…";
