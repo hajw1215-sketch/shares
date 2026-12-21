@@ -1,3 +1,4 @@
+import { watchPrograms } from './programs.mjs';
 // Start the field agent on private pipes or on an explicitly selected network interface.
 import { join,resolve,dirname } from 'node:path';
 import { createPublicKey } from 'node:crypto';
@@ -38,8 +39,14 @@ async function main() {
     }
     return;
   }
+  const programs=await watchPrograms(join(dirname(stateFile),'shares-programs.json'));
   let ready=false;
-  const server = listenForDevice(mode, {handle:request=>ready ? device.handle(request) : Promise.reject(Error('Starting'))});
+  const server = listenForDevice(mode, {async handle(request) {
+    if (!ready) throw Error('Starting');
+    const result=await device.handle(request);
+    const rows=programs.snapshot();
+    return request.op==='status' && request.dashboard===true && rows.length ? {...result,programs:rows} : result;
+  }});
   let terminal;
   const stop = () => server.close();
   process.once('SIGINT', stop);
@@ -67,6 +74,7 @@ async function main() {
   } finally {
     if (server.listening) server.close();
     terminal?.close();
+    await programs.close();
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);
     await device.close();

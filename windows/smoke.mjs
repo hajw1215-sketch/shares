@@ -26,8 +26,15 @@ const center = await startCenter(directory,{},[],0)
 try {
   assert.ok(center.setup)
   assert.match(await (await fetch(center.url)).text(),/data-mode="center"/)
-  for (const name of ['center','qr-reader','plans','operations']) assert.equal((await fetch(center.url+'/'+name+'.js')).status,200)
+  for (const name of ['center','qr-reader','programs','plans','operations']) assert.equal((await fetch(center.url+'/'+name+'.js')).status,200)
 } finally {
   await center.close()
   await rmdir(directory)
+}
+
+import { sample } from '../field/programs.mjs'
+if (process.platform==='win32') {
+  const [running,missing]=await sample(['node.exe','ShareS-'+randomUUID()+'.exe'])
+  assert.ok(running.count>0)
+  assert.equal(missing.count,0)
 }

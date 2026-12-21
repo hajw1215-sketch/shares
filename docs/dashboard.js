@@ -1,6 +1,11 @@
-import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=100'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=110'
 'use strict'
 // The static site never contacts an agent. Only a ShareS server sets a different mode.
+function demoResources(i,ms) {
+  const x=ms/4000+i
+  return {cpu:Math.round(23+i*6+12*Math.sin(x)+4*Math.cos(x*3)),
+    memory:Math.round(48+i*7+5*Math.sin(x/2)+2*Math.cos(x)),disk:66+i*4}
+}
 function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.now()) {
   function load(item) {
     const bytes = Uint8Array.from(atob(item.wasm), c => c.charCodeAt(0))
@@ -160,7 +165,7 @@ function browserFleet(builds, now = () => globalThis.performance?.now() ?? Date.
           digest:builds[d.active].digest, price:(d.worker(...cases[0])/100).toFixed(2),
           failures:d.failures, last:d.last }
       }).map((d,i)=>({...d,
-        resources:d.state==='offline' ? null : {cpu:Math.round(23+i*6+12*Math.sin(now()/4000+i)),memory:48+i*7,disk:66+i*4},
+        resources:d.state==='offline' ? null : demoResources(i,now()),
         prior:d.active && fleet[i].prior ? {revision:fleet[i].prior,digest:builds[fleet[i].prior].digest} : null,
         routed:d.id==='01',versions:fleet[i].versions,name:fleet[i].name,site:fleet[i].site,attempt:fleet[i].attempt,
         update:{revision:'repaired',digest:builds.repaired.digest}}))
@@ -255,6 +260,15 @@ function startConsole() {
     return item
   }
   const access = consoleAccess($,t,demo,begin,paint)
+  const programs=programPanel({$,t,demo,center,access,label,element,clock})
+  const highlight=()=>{
+    for (const a of document.querySelectorAll('.rail a,.mobileTabs a')) {
+      if (a.hash===(location.hash || '#workspace')) a.setAttribute('aria-current','location')
+      else a.removeAttribute('aria-current')
+    }
+  }
+  window.addEventListener('hashchange',highlight)
+  highlight()
   const management = centerControls({$,t,access,fleet,enabled:center || demo,pending,label,refresh,download,
     select(id) {
       $('site').value = ''
@@ -306,8 +320,15 @@ function startConsole() {
       if (!d.digest || d.digest !== restored.get(d.id)?.digest || d.active !== restored.get(d.id)?.revision)
         restored.delete(d.id)
       const reads = history.get(d.id) ?? []
+      if (demo && !reads.length && d.resources && ['01','02'].includes(d.id)) {
+        const time=Date.now()
+        for (let i=29;i>=1;i--) {
+          const at=time-i*2000
+          reads.push({at,state:'online',resources:demoResources(Number(d.id)-1,performance.now()-i*2000)})
+        }
+      }
       if (d.state !== 'waiting') {
-        reads.push({ at:Date.now(), state:d.state })
+        reads.push({ at:Date.now(), state:d.state, resources:d.resources })
         if (reads.length > 30) reads.shift()
         history.set(d.id, reads)
       }
@@ -459,6 +480,7 @@ function startConsole() {
 
   function paint() {
     paintGuide()
+    programs.render(devices,error==='connection')
     const online = devices.filter(d => d.state === 'online').length
     const count = key => devices.filter(d => d.state === key).length
     $('connected').textContent = (online+count('idle')+count('unavailable'))+' / '+devices.length
@@ -516,6 +538,7 @@ function startConsole() {
     if (d) {
       explain(d)
       const reads = history.get(d.id) ?? []
+      for (const key of ['cpu','memory','disk']) drawTrend($(key+'Trend'),reads,key)
       const hits = reads.filter(r => r.state !== 'offline').length
       $('historytitle').textContent = label(d.id) + t(' · Connection',' · 연결 기록')
       $('ratio').textContent = hits + '/' + reads.length + t(' connected',' 연결')
@@ -710,6 +733,7 @@ function startConsole() {
     else if (busy && !id) return
     else busy = true
     let request
+    void programs.poll()
     try {
       if (op) paint()
       if (fleet) {

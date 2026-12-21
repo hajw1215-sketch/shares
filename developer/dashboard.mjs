@@ -1,3 +1,4 @@
+import { watchPrograms,publicRows } from '../field/programs.mjs'
 import { planner } from './planner.mjs'
 import { history as versionHistory } from '../field/state.mjs'
 // Local console. Paired recovery requires opt-in at both ends and a current incident.
@@ -59,6 +60,7 @@ function priceFeatures(message) {
 export async function observe(exchange) {
   const status = await exchange({ op: 'status', dashboard:true })
   const details = {}
+  if (status?.programs) details.programs=publicRows(status.programs)
   if (status?.versions) details.versions=versionHistory(status.versions)
   if (status?.resources) {
     const percent = n=>Number.isFinite(n) && n>=0 && n<=100 ? n : null
@@ -209,6 +211,7 @@ export async function serve(sources, options = {}) {
   const files = new Map([
     ['/', ['text/html', page]],
     ['/qr-reader.js', ['text/javascript', await read('docs/qr-reader.js')]],
+    ['/programs.js', ['text/javascript', await read('docs/programs.js')]],
     ['/plans.js', ['text/javascript', await read('docs/plans.js')]],
     ['/operations.js', ['text/javascript', await read('docs/operations.js')]],
     ['/center.js', ['text/javascript', await read('docs/center.js')]],
@@ -247,6 +250,7 @@ export async function serve(sources, options = {}) {
     finally { busy.delete(item.id) }
   }
   const plans=options.planDir && await planner({dir:options.planDir,sources,devices,access,audit,busy,performer,closing:()=>closing})
+  const programs=center && options.planDir && await watchPrograms(join(options.planDir,'programs.json'))
   const server = https ? httpsServer({key:https.key,cert:https.cert,minVersion:'TLSv1.3'}) : createServer()
   const authority = ()=>address+(https && server.address().port===443 ? '' : ':'+server.address().port)
   const origin = ()=>(https ? 'https://' : 'http://')+authority()
@@ -272,6 +276,23 @@ export async function serve(sources, options = {}) {
     if (['/login','/logout','/users'].includes(path)) return access.handle(req,path,send)
     const session = access.session(req)
     if (!session) return send(401)
+    if (programs && path==='/programs') {
+      const editable=!https && session.role==='admin' && process.platform==='win32'
+      if (req.method==='POST') {
+        if (!editable) return send(403)
+        try {
+          const data=await requestBody(req,1024)
+          const action=data?.action==='add'?'watch':'unwatch'
+          await audit.record(session.name,action,'console','started')
+          await programs.change(data,async()=>!closing && await access.current() && access.session(req)?.role==='admin')
+          await audit.record(session.name,action,'console','ok')
+        } catch {
+          await audit.record(session.name,'programs','console','rejected').catch(()=>{})
+          return send(400)
+        }
+      } else if (req.method!=='GET') return send(405)
+      return send(200,JSON.stringify({editable,windows:process.platform==='win32',rows:programs.snapshot()}),'application/json')
+    }
     if (plans && path==='/plans') {
       if (session.role!=='admin') return send(403)
       if (req.method==='GET') return send(200,JSON.stringify(plans.list()),'application/json')
@@ -392,6 +413,7 @@ export async function serve(sources, options = {}) {
       await new Promise(done => { server.close(done); server.closeAllConnections() })
       await Promise.all(sources.map(s => s.close?.()))
       await Promise.all(books.map(b=>b.drain()))
+      if (programs) await programs.close()
       await audit?.drain()
     }
   }

@@ -1,12 +1,25 @@
-# ShareS v1.0.0 · 지점별 예약 업데이트와 재부팅 후 복원
+# ShareS v1.1.0 · Windows 프로그램 감시와 현장 기기 관리
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=100) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v1.0.0/ShareS-1.0.0.zip) · [English guide](README.md#two-pc-recovery)
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=110) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v1.1.0/ShareS-1.1.0.zip) · [English guide](README.md#two-pc-recovery)
+
+## Windows 프로그램 감시
+
+1. **관리 PC**에서 아래의 Windows 설치 파일을 확인한 뒤 **Install and open**을 선택합니다. 콘솔에 표시된 일회용 코드로 최초 관리자 계정을 설정하세요. 관리 화면의 **프로그램 추가**에 작업 관리자에서 확인한 이름(예시 `notepad.exe`)을 입력합니다. 메모장을 열거나 닫고 다음 확인 결과를 보세요.
+2. **현장 PC**는 v1.1.0 에이전트가 필요합니다. 현장의 검증 키 옆(기본값은 `field.env`와 같은 폴더)에 UTF-8 파일 `shares-programs.json`을 만들고 아래 내용을 넣어 에이전트를 다시 시작하세요. 파일을 제거하고 재시작하면 감시가 해제됩니다.
+
+```json
+{"programs":["notepad.exe","PrintBridge.exe"]}
+```
+
+PC당 최대 8개까지 경로 없이 등록합니다. 10초마다 실행 개수와 합산 메모리(MiB)를 확인하며 최근 30회 결과를 표시합니다. 재시작하면 목록만 유지됩니다. 조회할 수 없는 경우 ‘확인 불가’로 표시됩니다. 모든 로그인 사용자가 이름과 상태를 볼 수 있고, 관리 PC 목록은 로컬 관리자만 바꿀 수 있습니다.
+
+실행 여부만 확인하므로 응답 정지는 판별할 수 없습니다. 일반 프로그램의 원격 실행·종료, 자동 복구, 별도 알림은 지원하지 않습니다. 웹 데모에서 상태를 누르면 가상 PC만 변경됩니다.
 
 [20초 예약부터 복원까지 따라 하기](https://hajw1215-sketch.github.io/shares/?pilot=1) · [현장 PC 읽기 전용 점검](PILOT.ko.md)
 
 ## 모바일에서 먼저 체험하기
 
-1. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=100)에서 **＋ 기기 등록 → 예제 QR 읽기 → 등록하고 상태 확인**을 선택하세요.
+1. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=110)에서 **＋ 기기 등록 → 예제 QR 읽기 → 등록하고 상태 확인**을 선택하세요.
 2. **일괄 작업 → 가능한 기기 전체 선택 → 선택 검토**에서 01·04번의 버전과 해시를 확인하고 **업데이트 · 2**를 누릅니다.
 3. 다시 **일괄 작업**을 열고 **이전 버전 복원**을 선택합니다. 대상을 검토해 복원을 승인한 뒤 **감사 로그**에서 기기별 결과를 확인하세요.
 
@@ -36,7 +49,7 @@ npm run invite -- --new 100.70.1.42 --vpn-center 100.70.2.8 --updates
 
 v1.0 네트워크 에이전트는 검증 키 옆 `shares-state.json`에 현재와 직전 서명 모듈, 최근 배포·복원·재시작 이력 최대 100건을 저장합니다. 현장 계정만 접근 가능한 영구 저장 폴더를 사용하세요. 로컬 이력은 참고용이며 파일에 쓰기 권한이 있으면 과거 정상 파일로 교체할 수 있습니다. 재부팅 후 에이전트가 시작되면 두 서명과 현재 모듈 계산 결과를 검증합니다. 파일이 손상되면 시작을 멈춥니다. 원본을 보존하고 신뢰할 수 있는 백업을 확인하세요. Windows 자동 실행은 사용자 로그인 시 선택 사항이며 VPN 연결이 준비돼 있어야 합니다.
 
-페어링 준비 후 `npm run soak -- 3600`을 실행하면 임시 에이전트 두 개가 한 시간 동안 같은 PC에서 LAN 모드와 외부 연결 모드를 시험합니다. 약 2초마다 응답과 계산 결과를 확인하고 5분마다 한 에이전트를 재시작해 복원과 재배포를 검증합니다. [릴리스](https://github.com/hajw1215-sketch/shares/releases/tag/v1.0.0)에 결과를 첨부했습니다. 실제 지점 간 VPN 품질과 Windows 재부팅은 현장 환경에서 별도로 검증해야 합니다.
+페어링 준비 후 `npm run soak -- 3600`을 실행하면 임시 에이전트 두 개가 한 시간 동안 같은 PC에서 LAN 모드와 외부 연결 모드를 시험합니다. 약 2초마다 응답과 계산 결과를 확인하고 5분마다 한 에이전트를 재시작해 복원과 재배포를 검증합니다. [릴리스](https://github.com/hajw1215-sketch/shares/releases/tag/v1.1.0)에는 이번 버전에서 320초간 실행한 결과를 첨부했습니다. 실제 지점 간 VPN 품질과 Windows 재부팅은 현장 환경에서 별도로 검증해야 합니다.
 
 ## 중앙 관리 서버 시작
 
@@ -61,7 +74,7 @@ $env:Path = (Resolve-Path .\.venv\Scripts).Path + ";" + $env:Path
 npm.cmd run invite -- --new 192.168.1.42 --updates
 ```
 
-설치판만 있는 경우 `%LOCALAPPDATA%\ShareS\1.0.0` 폴더에서 같은 Python 준비 과정을 거친 뒤 마지막 명령 대신 `.\node.exe developer/invite.mjs --new 192.168.1.42 --updates`를 실행하세요. 생성된 경로에서 **field 폴더만** 안전하게 현장 PC로 전달합니다. 현장 PC에서 런처의 **Field agent**로 `field.env`를 선택하거나 Node.js가 있다면 `start-field.cmd`를 실행하세요. 기본 포트는 TCP 8443입니다.
+설치판만 있는 경우 `%LOCALAPPDATA%\ShareS\1.1.0` 폴더에서 같은 Python 준비 과정을 거친 뒤 마지막 명령 대신 `.\node.exe developer/invite.mjs --new 192.168.1.42 --updates`를 실행하세요. 생성된 경로에서 **field 폴더만** 안전하게 현장 PC로 전달합니다. 현장 PC에서 런처의 **Field agent**로 `field.env`를 선택하거나 Node.js가 있다면 `start-field.cmd`를 실행하세요. 기본 포트는 TCP 8443입니다.
 
 현장 에이전트를 실행한 뒤 중앙 서버에서 관리자 계정으로 **＋ 기기 등록**을 누르고 15분 동안 유효한 일회용 코드, 고유한 기기 이름과 지점을 입력하세요. 등록할 때 서버가 상호 TLS와 고정된 인증서 지문으로 기기를 확인합니다. 표시된 기기 ID와 발급 화면의 ID를 대조하세요. 시간이 지나면 기존 페어링으로 코드를 다시 발급하세요.
 
@@ -101,12 +114,14 @@ npm.cmd run center -- --https 192.168.1.10
 
 ## Windows 설치와 자동 실행
 
-v0.7.0·v0.8.0·v0.9.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시 실행해 바로가기를 제거한 뒤 v1.0.0을 설치하세요. 기존 로컬 계정과 이력은 유지됩니다.
+v1.0.0 사용자는 기존 콘솔을 닫고 새 설치 파일을 실행하세요. 기존 버전 폴더는 남고, 이전 버전의 시작 메뉴와 이미 설정된 로그인 자동 실행 바로가기는 새 버전으로 연결됩니다.
 
-사용률과 이전 버전 복원을 쓰려면 현장 에이전트도 v1.0.0으로 올려야 합니다. Windows 런처 **Field agent**에서 기존 `field.env`를 선택하세요. 별도 패키지를 쓴다면 정지 후 현장 폴더의 `app/field`와 `app/shared`에 이번 소스의 해당 런타임 파일을 반영하고 인증서와 환경 파일은 유지하세요. 구버전의 메모리 상태는 이전할 수 없습니다. 업그레이드 후 승인된 초기 모듈을 배포하고, 이후 다른 버전을 배포하면 직전 버전으로 복원할 수 있습니다.
+v0.7.0·v0.8.0·v0.9.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시 실행해 바로가기를 제거한 뒤 v1.1.0을 설치하세요. 기존 로컬 계정과 이력은 유지됩니다.
 
-1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v1.0.0/ShareS-Setup-1.0.0-win-x64.exe)을 받습니다. **설치 파일과 런처 모두 자체 서명**했습니다. Windows에서 신뢰할 수 없는 게시자 경고가 나타날 수 있습니다. 신뢰 루트에 인증서를 등록하거나 보안 경고를 우회하지 마세요. [공개 인증서 지문 확인 방법](README.md#verify-the-windows-build)을 참고하세요. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-1.0.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v1.0.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
-2. 설치를 확인하면 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\1.0.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 콘솔은 열어 두세요.
+사용률과 이전 버전 복원을 쓰려면 현장 에이전트도 v1.1.0으로 올려야 합니다. Windows 런처 **Field agent**에서 기존 `field.env`를 선택하세요. 별도 패키지를 쓴다면 정지 후 현장 폴더의 `app/field`와 `app/shared`에 이번 소스의 해당 런타임 파일을 반영하고 인증서와 환경 파일은 유지하세요. 구버전의 메모리 상태는 이전할 수 없습니다. 업그레이드 후 승인된 초기 모듈을 배포하고, 이후 다른 버전을 배포하면 직전 버전으로 복원할 수 있습니다.
+
+1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v1.1.0/ShareS-Setup-1.1.0-win-x64.exe)을 받습니다. **설치 파일과 런처 모두 자체 서명**했습니다. Windows에서 신뢰할 수 없는 게시자 경고가 나타날 수 있습니다. 신뢰 루트에 인증서를 등록하거나 보안 경고를 우회하지 마세요. [공개 인증서 지문 확인 방법](README.md#verify-the-windows-build)을 참고하세요. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-1.1.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v1.1.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
+2. **Install and open**을 한 번 누르면 관리 콘솔과 브라우저가 열립니다. 프로그램은 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\1.1.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 콘솔은 열어 두세요.
 3. 실제 현장에서는 아래 절차로 먼저 페어링하세요. **Fleet dashboard**는 개발자 PC의 비공개 `fleet.json`을 사용합니다. **Field agent**는 신뢰하는 `field.env`로 LAN 에이전트를 시작하며 초기 배포와 수동·자동 복구는 꺼져 있습니다. 서명 배포와 복구 허용은 아래 명령으로 진행하세요.
 4. 로그인할 때 자동으로 실행하려면 **Launch this mode when I sign in to Windows**에 체크하고 **Save settings**를 누르세요. 기본값은 꺼짐이며 현재 사용자가 Windows에 로그인한 뒤 시작됩니다. 체크를 해제하고 저장하면 자동 실행이 해제됩니다.
 5. 종료는 콘솔에서 Ctrl+C를 누릅니다. 삭제는 프로그램을 종료한 후 같은 설치 파일을 다시 실행하세요. 실행 설정, 계정, 장애 이력, 페어링 파일은 유지됩니다.

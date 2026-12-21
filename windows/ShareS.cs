@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: AssemblyProduct("ShareS")]
 class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -26,8 +26,8 @@ class ShareS {
     static void CheckShortcut(string file,string exe) {
         if (File.Exists(file) && !Owned(file,exe)) throw new IOException("A shortcut for another application already exists at " + file);
     }
-    internal static void Shortcut(string file,string exe,string args) {
-        CheckShortcut(file,exe);
+    internal static void Shortcut(string file,string exe,string args,string previous=null) {
+        if (previous==null || !Owned(file,previous)) CheckShortcut(file,exe);
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic item = shell.CreateShortcut(file);
         item.TargetPath = exe;
@@ -39,12 +39,13 @@ class ShareS {
     }
 
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.0.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.1.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
+    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.0.0","ShareS.exe"); } }
     static void Install() {
         if (Directory.Exists(folder)) throw new IOException("Folder already exists. Remove this version first.");
-        CheckShortcut(icon,Path.Combine(folder,"ShareS.exe"));
+        if (!Owned(icon,Previous)) CheckShortcut(icon,Path.Combine(folder,"ShareS.exe"));
         string temp = folder + "-" + Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(temp);
         using (var zip = new System.IO.Compression.ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("app"))) {
@@ -57,7 +58,8 @@ class ShareS {
             }
         }
         Directory.Move(temp,folder);
-        Shortcut(icon,Path.Combine(folder,"ShareS.exe"),"");
+        Shortcut(icon,Path.Combine(folder,"ShareS.exe"),"",Previous);
+        if (Owned(Link,Previous)) Shortcut(Link,Path.Combine(folder,"ShareS.exe"),"--startup",Previous);
     }
     static void Remove() {
         string exe = Path.Combine(folder,"ShareS.exe");
@@ -104,6 +106,12 @@ class ShareS {
         run.Dispose();
         Remove();
         if (Directory.Exists(folder) || File.Exists(icon) || File.Exists(Link)) return 4;
+        // Test the old-version shortcut migration without touching a real profile.
+        Shortcut(icon,Previous,"");
+        Shortcut(Link,Previous,"--startup");
+        Install();
+        if (!Owned(icon,Path.Combine(folder,"ShareS.exe")) || !Owned(Link,Path.Combine(folder,"ShareS.exe"))) return 5;
+        Remove();
         Directory.Delete(menu); Directory.Delete(startup); Directory.Delete(temp);
         return 0;
     }
@@ -111,11 +119,31 @@ class ShareS {
         if (args.Length==1 && args[0]=="--self-test") return Verify();
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
-        string text = remove ? "Remove ShareS 1.0.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained."
-            : "Install ShareS 1.0.0 for your Windows account?\n\nIncludes Node.js and a Start menu shortcut.\nStart at sign-in is optional and off by default.";
-        if (MessageBox.Show(text+"\n\n"+folder,"ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
-        if (remove) { Remove(); MessageBox.Show("ShareS removed.","ShareS Setup"); }
-        else { Install(); Process.Start(Path.Combine(folder,"ShareS.exe")); }
+        if (remove) {
+            if (MessageBox.Show("Remove ShareS 1.1.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
+                "ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
+            Remove();
+            MessageBox.Show("ShareS removed.","ShareS Setup");
+            return 0;
+        }
+        using (var form=new Form {Text="ShareS Setup",ClientSize=new Size(510,315),StartPosition=FormStartPosition.CenterScreen,
+               FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White}) {
+            form.Controls.Add(new Label {Text="ShareS   /   1.1.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
+                ForeColor=Color.FromArgb(0,116,104),Left=24,Top=18,Width=460,Height=45});
+            form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and a Start menu shortcut. Keep the console open for the first administrator setup code.\n\n"+
+                (Owned(Link,Previous) ? "Existing ShareS sign-in launch will move to 1.1.0." : "Setup will not enable launch at sign-in.")+
+                "\nClose previous ShareS consoles first.\n\n"+folder,Left=26,Top=72,Width=460,Height=176});
+            var cancel=new Button {Text="Cancel",Left=168,Top=255,Width=100,Height=40,DialogResult=DialogResult.Cancel};
+            var install=new Button {Text="Install and open",Left=280,Top=255,Width=200,Height=40,DialogResult=DialogResult.OK,
+                BackColor=Color.FromArgb(0,116,104),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+            form.Controls.Add(cancel);
+            form.Controls.Add(install);
+            form.CancelButton=cancel;
+            form.AcceptButton=install;
+            if (form.ShowDialog()!=DialogResult.OK) return 0;
+        }
+        Install();
+        Process.Start(Path.Combine(folder,"ShareS.exe"),"--center");
         return 0;
     }
 #else
@@ -170,16 +198,20 @@ class ShareS {
         Process.Start(start);
     }
     static int Execute(string[] args) {
-        var cfg = File.Exists(prefs) ? File.ReadAllLines(prefs) : new [] {"0","","no"};
+        if (args.Length==1 && args[0]=="--center") {
+            Launch(new [] {"3","","no"});
+            return 0;
+        }
+        var cfg = File.Exists(prefs) ? File.ReadAllLines(prefs) : new [] {"3","","no"};
         if (cfg.Length!=3) throw new InvalidDataException();
         if (args.Length==1 && args[0]=="--startup") {
             if (Owned(Link,Application.ExecutablePath)) Launch(cfg);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   1.0.0", ClientSize=new Size(500,356), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   1.1.0", ClientSize=new Size(500,356), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
-            ForeColor=Color.FromArgb(78,41,181),Left=22,Top=16,Width=456,Height=42 });
+            ForeColor=Color.FromArgb(0,116,104),Left=22,Top=16,Width=456,Height=42 });
         var mode = new ComboBox { Left=24,Top=68,Width=450,DropDownStyle=ComboBoxStyle.DropDownList };
         mode.Items.AddRange(new [] {"Practice dashboard  •  Three signed workers","Fleet dashboard  •  Private fleet.json","Field agent  •  Private field.env (LAN)","Management server  •  Local console","Field agent  •  Private field.env (VPN)"});
         Func<bool> fieldMode = () => mode.SelectedIndex==2 || mode.SelectedIndex==4;
@@ -207,7 +239,7 @@ class ShareS {
                 if (file.ShowDialog()==DialogResult.OK) path.Text=file.FileName;
         };
         var save = new Button {Left=24,Top=294,Width=166,Height=38,Text="Save settings"};
-        var run = new Button {Left=230,Top=294,Width=244,Height=38,Text="Save and launch",BackColor=Color.FromArgb(78,41,181),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+        var run = new Button {Left=230,Top=294,Width=244,Height=38,Text="Save and launch",BackColor=Color.FromArgb(0,116,104),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
         EventHandler apply = delegate(object sender,EventArgs e) {
             try {
                 if ((mode.SelectedIndex==1 || fieldMode()) && !File.Exists(path.Text)) throw new Exception("Choose a configuration file first.");

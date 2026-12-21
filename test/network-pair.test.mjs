@@ -197,6 +197,7 @@ for (const automatic of [false,true]) test(
     });
     const { path } = pairedFixture(t, host, port);
     const env = process.env.SystemRoot ? { SystemRoot:process.env.SystemRoot } : {};
+    if (!automatic) writeFileSync(join(path,'field','shares-programs.json'),JSON.stringify({programs:['node.exe']}))
     child = spawn(process.execPath, ['--env-file=field.env','app/field/main.mjs','--lan','--drill', ...(automatic ? ['--auto-recover'] : [])],
       { cwd:join(path, 'field'), env, windowsHide:true, stdio:['pipe','ignore','pipe'] });
     closed = once(child, 'close');
@@ -225,6 +226,13 @@ for (const automatic of [false,true]) test(
     const headers = await adminHeaders(app);
     const read = async () => (await (await fetch(app.url+'/state',{headers})).json())[0];
     await waitFor(async () => (await read()).state === 'online');
+    if (!automatic) {
+      await waitFor(async () => (await read()).programs?.[0]?.checkedAt>0)
+      const [observed]=(await read()).programs
+      assert.equal(observed.name,'node.exe')
+      if (process.platform==='win32') assert.ok(observed.count>0)
+      else assert.equal(observed.count,null)
+    }
     const before = await read();
     assert.equal((await source.exchange({op:'drillReady'})).ready,false);
     assert.equal(before.digest,report.verified.digest);

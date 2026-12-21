@@ -80,6 +80,7 @@ function fleetOperations({$,t,access,fleet,pending,label,refresh,download}) {
     rejected:t('Rejected','거부됨'),unconfirmed:t('Unconfirmed','미확인'),ok:t('OK','완료')
   })[r] || r
   const actionName=key=>({
+    watch:t('Add monitor','감시 추가'),unwatch:t('Remove monitor','감시 해제'),programs:t('Windows programs','Windows 프로그램'),
     schedule:t('Schedule','예약'),move:t('Site assignment','지점 배정'),cancel:t('Cancel schedule','예약 취소'),
     restart:t('Restart','재시작'),automatic:t('Automatic recovery','자동 복구'),manual:t('Manual recovery','수동 복구'),fallback:t('Fallback','이전 버전 복구'),
     deploy:t('Update','업데이트'),rollback:t('Roll back','이전 버전 복원'),resume:t('Restore worker','워커 복구'),
