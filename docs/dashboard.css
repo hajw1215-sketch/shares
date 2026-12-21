@@ -449,7 +449,7 @@ button.badge:hover{box-shadow:0 0 0 2px currentColor}
  .watchLine{grid-template-columns:1fr auto auto 32px;gap:8px}
  .watchName{grid-column:1/3}
  .watchLine .badge{grid-column:3}
- .watchLine>span:last-child{grid-column:4;grid-row:1}
+
  .watchLine .checks{grid-column:1/-1;grid-row:2;margin:0}
  .checks i{height:15px}
  .measure{font-size:12px;color:var(--dim)}
@@ -466,3 +466,92 @@ button.badge:hover{box-shadow:0 0 0 2px currentColor}
  .accessbar{margin:8px 0}
  .metrics svg{width:28px;height:28px;bottom:11px;right:11px}
 }
+
+/* Program availability and detail controls */
+#theme{display:flex;align-items:center;justify-content:flex-start}
+.watchLine{grid-template-columns:minmax(145px,1fr) 128px minmax(90px,26%) 11% 8% 9% 32px}
+.watchName{padding:2px 0;text-align:left;background:none;border:0;white-space:normal;color:var(--ink)}
+.watchName:hover{color:var(--purple);background:none}
+.watchName small:after{content:'  ›';font-weight:bold;color:var(--purple)}
+.watchName[aria-expanded=true] small:after{content:'  ⌄'}
+.watchName[aria-expanded=true]{color:var(--purple)}
+.watchLine .badge.hung{color:#884308;background:#ffedcf}
+.badge.hung:before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:6px;vertical-align:1px;background:currentColor}
+.checks .frozen{background:#df921d}
+.rate{font-size:15px;font-weight:650;letter-spacing:-.2px}
+.rate small{display:none}
+.watchInfo{grid-column:1/-1;background:#f2f8f8;border:1px solid var(--rule);border-radius:12px;padding:16px}
+.healthCounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:12px;color:var(--dim);font-size:13px}
+.healthCounts b{display:block;margin-top:4px;font-size:16px;color:var(--ink)}
+.watchInfo p{margin-top:7px;color:var(--dim);font-size:13px}
+.watchInfo .previewNote{color:var(--purple);font-weight:600}
+.watchInfo .buttons{margin-top:12px}
+@media(max-width:1079px){
+ #theme span{display:none}
+ #theme{padding:4px}
+ .watchLine{grid-template-columns:minmax(140px,1fr) 125px minmax(74px,24%) 11% 8% 9% 32px;gap:6px}
+}
+@media(max-width:820px){
+ .watchLine{grid-template-columns:1fr auto auto 32px;gap:8px}
+ #watchHeader{display:none}
+ .watchName{grid-column:1/3}
+ .watchLine .badge{grid-column:3}
+ .watchLine>span:nth-child(7){grid-column:4;grid-row:1}
+ .watchLine .checks{grid-column:1/-1;grid-row:2;margin:0}
+ .checks i{height:16px}
+ .rate{font-size:14px;grid-column:1;grid-row:3}
+ .rate small,.measure small{display:inline;font:12px "Segoe UI",sans-serif;color:var(--dim)}
+ .measure{font-size:12px;color:var(--dim)}
+ .watchLine .measure:nth-child(5){grid-column:2;grid-row:3;text-align:right}
+ .watchLine .measure:nth-child(6){grid-column:3/5;grid-row:3;text-align:right}
+ .watchInfo{padding:12px}
+ .healthCounts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .healthCounts b{font-size:14px}
+ .watchInfo .buttons button{flex:auto;font-size:13px}
+}
+@media(max-width:480px){
+ .extras{gap:5px}
+ .logo{gap:5px;font-size:19px}
+ .extras button#lang{padding:4px}
+ .watchLine{grid-template-columns:minmax(0,1fr) auto auto 28px;gap:6px}
+ .watchLine .badge{white-space:normal;max-width:96px;text-align:center;font-size:12px}
+ .rate small{font-size:11px}
+}
+@media(max-width:359px){
+ .extras a:nth-child(2){display:none}
+ .watchLine .rate small{display:none}
+ .watchLine .badge{max-width:73px}
+}
+/* Shared colour tokens cover the login, console, native dialogs and mobile tabs. */
+:root[data-theme=dark]{color-scheme:dark;--ink:#e8f3f6;--dim:#a4bbc6;--purple:#62e1c2;--rule:#304452;--panel:#162731;--raised:#203743}
+[data-theme=dark] body{background:#0d1c24}
+[data-theme=dark] header{background:#0d242c;border-color:var(--rule)}
+[data-theme=dark] :is(.panel,.metrics>div,.mobileTabs,dialog){background:var(--panel);color:var(--ink)}
+[data-theme=dark] :is(button,select,input),[data-theme=dark] :is(#login,.filters,dialog) input{background:var(--raised);border-color:#3a5461;color:var(--ink)}
+[data-theme=dark] :is(input)::placeholder{color:#a2bbc6}
+[data-theme=dark] :is(.extras button,.watchName,.removeWatch){background:transparent}
+[data-theme=dark] :is(button,select):hover{background:#28454f}
+[data-theme=dark] :is(.primary,#pilotGuide button){background:#53dfba;color:#092d25;border-color:transparent}
+[data-theme=dark] .primary:hover{background:#86efcf}
+[data-theme=dark] :is(.unit[aria-pressed=true],#planTabs [aria-pressed=true],.mobileTabs a[aria-current]){background:#16453f;border-color:#32c6a1;color:#86efcf}
+[data-theme=dark] :is(.watchInfo,#usage>div,#summary>div,.plan,#planJobs article,#batchRows label:has(input:disabled),#rollout,#analysis small,.policy,#inbox){background:var(--raised);border-color:var(--rule);color:var(--ink)}
+[data-theme=dark] .mobileTabs a:not([aria-current]){color:var(--dim)}
+[data-theme=dark] .watchLine .badge.hung{background:#503b1b;color:#ffcf79}
+[data-theme=dark] .badge{background:#344852;color:var(--ink)}
+[data-theme=dark] :is(.badge.online,#recovery.done,.policy.verified){background:#12493c;color:#77f1c7}
+[data-theme=dark] :is(.badge.hung,.badge.idle,#recovery){background:#503b1b;color:#ffcf79}
+[data-theme=dark] :is(.badge.offline,.badge.unavailable,#warning,.policy.held,.policy.failed,#inbox.problem){background:#522937;color:#ffadbb}
+[data-theme=dark] :is(#watchError,#watchNotice,#regError,#loginError,#members #userError,#timeline .failed,#timeline .opened){color:#ffadbb}
+[data-theme=dark] :is(#timeline .sent,#timeline .cleared){color:#80eac5}
+[data-theme=dark] .checks i:not([class]),[data-theme=dark] .checks i[class=""],[data-theme=dark] #bars i:not([class]){background:#344956}
+[data-theme=dark] .checks .hit,[data-theme=dark] #bars .up{background:#42c5a3}
+[data-theme=dark] .checks .frozen{background:#f6b847}
+[data-theme=dark] .checks .miss{background:#fa7984}
+[data-theme=dark] .metrics>div svg{background:#223f50;color:#84ceff}
+[data-theme=dark] .metrics>div:nth-child(2) svg{background:#15453e;color:#7ae7c4}
+[data-theme=dark] .metrics>div:nth-child(3) svg{background:#293d50;color:#bfd2ed}
+[data-theme=dark] .metrics>div:nth-child(4) svg{background:#4a352a;color:#ffb786}
+[data-theme=dark] #usage svg{color:#77e7c3;background:repeating-linear-gradient(0deg,#334d5b 0 1px,transparent 1px 13px)}
+[data-theme=dark] #usage #memoryTrend{color:#86caff}
+[data-theme=dark] #usage #diskTrend{color:#f6c665}
+[data-theme=dark] dialog::backdrop{background:#020a10ad}

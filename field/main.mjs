@@ -1,3 +1,4 @@
+import { trayStop } from '../shared/tray.mjs'
 import { watchPrograms } from './programs.mjs';
 // Start the field agent on private pipes or on an explicitly selected network interface.
 import { join,resolve,dirname } from 'node:path';
@@ -51,6 +52,7 @@ async function main() {
   const stop = () => server.close();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
+  trayStop(stop)
   try {
     await once(server, 'listening');
     await device.boot();

@@ -1,3 +1,4 @@
+import { trayStop } from '../shared/tray.mjs'
 // A single management process serves the shared registry and polls enrolled agents.
 import { join,resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,6 +44,7 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
     const stop = ()=>{ process.off('SIGINT',stop); process.off('SIGTERM',stop); void app.close() }
     process.on('SIGINT',stop)
     process.on('SIGTERM',stop)
+    trayStop(stop)
   } catch {
     console.error('Cannot start ShareS center. Check port 8740, registered pairs and build settings. Set up the administrator locally before --https <private-ip>. Check certificate, key and alert settings.')
     process.exitCode=1

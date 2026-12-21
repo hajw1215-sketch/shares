@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyProduct("ShareS")]
 class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -39,13 +39,17 @@ class ShareS {
     }
 
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.1.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.2.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
-    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.0.0","ShareS.exe"); } }
+    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.1.0","ShareS.exe"); } }
+    static string Prior(string file) {
+        if (Owned(file,Previous)) return Previous;
+        return Path.Combine(Directory.GetParent(folder).FullName,"1.0.0","ShareS.exe");
+    }
     static void Install() {
         if (Directory.Exists(folder)) throw new IOException("Folder already exists. Remove this version first.");
-        if (!Owned(icon,Previous)) CheckShortcut(icon,Path.Combine(folder,"ShareS.exe"));
+        if (!Owned(icon,Prior(icon))) CheckShortcut(icon,Path.Combine(folder,"ShareS.exe"));
         string temp = folder + "-" + Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(temp);
         using (var zip = new System.IO.Compression.ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("app"))) {
@@ -58,8 +62,8 @@ class ShareS {
             }
         }
         Directory.Move(temp,folder);
-        Shortcut(icon,Path.Combine(folder,"ShareS.exe"),"",Previous);
-        if (Owned(Link,Previous)) Shortcut(Link,Path.Combine(folder,"ShareS.exe"),"--startup",Previous);
+        Shortcut(icon,Path.Combine(folder,"ShareS.exe"),"",Prior(icon));
+        if (Owned(Link,Prior(Link))) Shortcut(Link,Path.Combine(folder,"ShareS.exe"),"--startup",Prior(Link));
     }
     static void Remove() {
         string exe = Path.Combine(folder,"ShareS.exe");
@@ -104,6 +108,11 @@ class ShareS {
         });
         if (!run.WaitForExit(30000) || run.ExitCode!=0) return 3;
         run.Dispose();
+        using (var tray=Process.Start(new ProcessStartInfo(Path.Combine(folder,"ShareS.exe"),"--tray-test") {
+            WorkingDirectory=folder,UseShellExecute=false
+        })) {
+            if (!tray.WaitForExit(20000) || tray.ExitCode!=0) return 6;
+        }
         Remove();
         if (Directory.Exists(folder) || File.Exists(icon) || File.Exists(Link)) return 4;
         // Test the old-version shortcut migration without touching a real profile.
@@ -120,7 +129,7 @@ class ShareS {
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
         if (remove) {
-            if (MessageBox.Show("Remove ShareS 1.1.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
+            if (MessageBox.Show("Remove ShareS 1.2.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
                 "ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
             Remove();
             MessageBox.Show("ShareS removed.","ShareS Setup");
@@ -128,10 +137,10 @@ class ShareS {
         }
         using (var form=new Form {Text="ShareS Setup",ClientSize=new Size(510,315),StartPosition=FormStartPosition.CenterScreen,
                FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White}) {
-            form.Controls.Add(new Label {Text="ShareS   /   1.1.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
+            form.Controls.Add(new Label {Text="ShareS   /   1.2.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
                 ForeColor=Color.FromArgb(0,116,104),Left=24,Top=18,Width=460,Height=45});
-            form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and a Start menu shortcut. Keep the console open for the first administrator setup code.\n\n"+
-                (Owned(Link,Previous) ? "Existing ShareS sign-in launch will move to 1.1.0." : "Setup will not enable launch at sign-in.")+
+            form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and a Start menu shortcut. Find ShareS in the Windows tray. First setup shows a private one-time code.\n\n"+
+                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.2.0." : "Setup will not enable launch at sign-in.")+
                 "\nClose previous ShareS consoles first.\n\n"+folder,Left=26,Top=72,Width=460,Height=176});
             var cancel=new Button {Text="Cancel",Left=168,Top=255,Width=100,Height=40,DialogResult=DialogResult.Cancel};
             var install=new Button {Text="Install and open",Left=280,Top=255,Width=200,Height=40,DialogResult=DialogResult.OK,
@@ -178,7 +187,133 @@ class ShareS {
             }
         }
     }
-    static void Launch(string[] cfg) {
+    // Own the child and its stdin for the lifetime of the notification icon.
+    // Only accept a numeric loopback dashboard URL from the bundled runtime.
+    [DllImport("user32.dll")]
+    static extern bool DestroyIcon(IntPtr icon);
+    static Icon TrayIcon() {
+        using (var bitmap=new Bitmap(32,32))
+        using (var canvas=Graphics.FromImage(bitmap))
+        using (var pen=new Pen(Color.White,3)) {
+            canvas.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            canvas.Clear(Color.FromArgb(0,123,109));
+            canvas.DrawLines(pen,new [] {new Point(24,9),new Point(10,9),new Point(7,12),new Point(10,16),
+                new Point(22,16),new Point(25,20),new Point(22,23),new Point(8,23)});
+            canvas.DrawLines(pen,new [] {new Point(19,5),new Point(24,9),new Point(19,13)});
+            canvas.DrawLines(pen,new [] {new Point(13,19),new Point(8,23),new Point(13,27)});
+            IntPtr handle=bitmap.GetHicon();
+            try {using (var icon=Icon.FromHandle(handle)) return (Icon)icon.Clone();}
+            finally {DestroyIcon(handle);}
+        }
+    }
+    static int RunTray(ProcessStartInfo start,bool test) {
+        start.CreateNoWindow=true;
+        start.RedirectStandardInput=true;
+        start.RedirectStandardOutput=true;
+        start.RedirectStandardError=true;
+        start.EnvironmentVariables["SHARES_TRAY"]="1";
+        start.EnvironmentVariables.Remove("SHARES_OPEN_BROWSER");
+        using (var child=new Process {StartInfo=start})
+        using (var brand=TrayIcon())
+        using (var tray=new NotifyIcon())
+        using (var menu=new ContextMenuStrip())
+        using (var timer=new System.Windows.Forms.Timer { Interval=250 }) {
+            string address="",code="",status="Starting ShareS...";
+            bool opened=false,stopping=false,ready=false;
+            var lines=new System.Collections.Concurrent.ConcurrentQueue<string>();
+            DataReceivedEventHandler collect=delegate(object sender,DataReceivedEventArgs e) {
+                if (e.Data!=null && e.Data.Length<512) lines.Enqueue(e.Data);
+            };
+            child.OutputDataReceived+=collect;
+            child.ErrorDataReceived+=collect;
+            var info=menu.Items.Add(status);
+            info.Enabled=false;
+            Action open=delegate {
+                if (address!="" && !test) {
+                    try {Process.Start(new ProcessStartInfo(address) {UseShellExecute=true});}
+                    catch {MessageBox.Show(address,"Open ShareS");}
+                }
+            };
+            var dashboard=menu.Items.Add("Open dashboard",null,delegate {open();});
+            dashboard.Enabled=false;
+            Action setup=delegate {
+                if (code!="" && !test) MessageBox.Show("Use this one-time code for first administrator setup.\n\n"+code+"\n\nKeep this code private.","ShareS Setup");
+            };
+            var showCode=menu.Items.Add("First setup code",null,delegate {setup();});
+            showCode.Visible=false;
+            menu.Items.Add(new ToolStripSeparator());
+            Action stop=delegate {
+                if (stopping) return;
+                stopping=true;
+                info.Text="Stopping ShareS...";
+                try {child.StandardInput.WriteLine("shares-stop");child.StandardInput.Close();} catch {}
+            };
+            menu.Items.Add("Stop ShareS and exit",null,delegate {stop();});
+            tray.Icon=brand;
+            tray.Text="ShareS 1.2.0";
+            tray.ContextMenuStrip=menu;
+            tray.DoubleClick+=delegate {open();};
+            child.Start();
+            child.BeginOutputReadLine();
+            child.BeginErrorReadLine();
+            tray.Visible=true;
+            timer.Tick+=delegate {
+                string line;
+                while (lines.TryDequeue(out line)) {
+                    const string prefix="One-time administrator setup code:";
+                    if (line.StartsWith(prefix)) { code=line.Substring(prefix.Length).Trim();showCode.Visible=true; }
+                    if (line=="Kiosk listener ready.") {status="ShareS field agent running";ready=true;}
+                    int i=line.LastIndexOf("http://127.0.0.1:",StringComparison.Ordinal);
+                    if (i>=0 && System.Text.RegularExpressions.Regex.IsMatch(line.Substring(i),@"^http://127\.0\.0\.1:\d{1,5}$")) {
+                        address=line.Substring(i);
+                        status="ShareS dashboard running";
+                        dashboard.Enabled=true;
+                        ready=true;
+                    }
+                }
+                if (!stopping) {info.Text=status;tray.Text=status;}
+                if (child.HasExited) {timer.Stop();Application.ExitThread();return;}
+                if (ready && !opened) {
+                    opened=true;
+                    if (test && dashboard.Enabled) {stop();return;}
+                    open();
+                    setup();
+                }
+            };
+            try { timer.Start();Application.Run(); }
+            finally {
+                tray.Visible=false;
+                if (!child.HasExited) {stop();child.WaitForExit(10000);}
+            }
+            if (!child.HasExited || child.ExitCode!=0 || !ready) {
+                if (!test) MessageBox.Show("ShareS stopped. Check your configuration, account files, alert settings and whether another instance is already running.","ShareS");
+                return 6;
+            }
+            return 0;
+        }
+    }
+    static void EditPermission(string target) {
+        if (target.Contains("\"") || target!="center" && (!File.Exists(target) || !Path.GetFileName(target).Equals("field.env",StringComparison.OrdinalIgnoreCase))) {
+            MessageBox.Show("Choose the field.env first.","ShareS");return;
+        }
+        var choice=MessageBox.Show("Allow a monitored app to restart after it exits? This includes intentional exits. ShareS never force-closes a frozen app.\n\nYes = allow an executable\nNo = revoke by executable name","ShareS restart permissions",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button3);
+        if (choice==DialogResult.Cancel) return;
+        using (var dialog=new OpenFileDialog {Filter="Windows program|*.exe",CheckFileExists=choice==DialogResult.Yes}) {
+            if (dialog.ShowDialog()!=DialogResult.OK) return;
+            bool approve=choice==DialogResult.Yes;
+            if (approve && MessageBox.Show("Allow this exact file to restart automatically, without arguments?\n\n"+dialog.FileName,
+                "ShareS",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK) return;
+            var command="field/restart.mjs "+(approve?"approve":"revoke")+" \""+target+"\" \""+dialog.FileName+"\"";
+            using (var run=Process.Start(new ProcessStartInfo(Path.Combine(root,"node.exe"),command) {
+                WorkingDirectory=root, UseShellExecute=false,CreateNoWindow=true
+            })) {
+                run.WaitForExit();
+                MessageBox.Show(run.ExitCode==0?"Local restart permission updated.":"Check the local path and add this program to monitoring first.","ShareS");
+            }
+        }
+    }
+
+    static ProcessStartInfo Launch(string[] cfg) {
         if (cfg.Length!=3 || cfg[1].Contains("\"")) throw new InvalidDataException();
         bool field = cfg[0]=="2" || cfg[0]=="4";
         string args;
@@ -194,21 +329,25 @@ class ShareS {
         var start = new ProcessStartInfo(Path.Combine(root,"node.exe"),args) {
             WorkingDirectory=field ? Path.GetDirectoryName(cfg[1]) : root, UseShellExecute=false
         };
-        if (!field) start.EnvironmentVariables["SHARES_OPEN_BROWSER"]="1";
-        Process.Start(start);
+        return start;
     }
     static int Execute(string[] args) {
         if (args.Length==1 && args[0]=="--center") {
-            Launch(new [] {"3","","no"});
-            return 0;
+            return RunTray(Launch(new [] {"3","","no"}),false);
         }
+        if (args.Length==1 && args[0]=="--tray-test") {
+            return RunTray(new ProcessStartInfo(Path.Combine(root,"node.exe"),"windows/smoke.mjs --tray") {
+                WorkingDirectory=root,UseShellExecute=false
+            },true);
+        }
+        ProcessStartInfo chosen=null;
         var cfg = File.Exists(prefs) ? File.ReadAllLines(prefs) : new [] {"3","","no"};
         if (cfg.Length!=3) throw new InvalidDataException();
         if (args.Length==1 && args[0]=="--startup") {
-            if (Owned(Link,Application.ExecutablePath)) Launch(cfg);
+            if (Owned(Link,Application.ExecutablePath)) return RunTray(Launch(cfg),false);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   1.1.0", ClientSize=new Size(500,356), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   1.2.0", ClientSize=new Size(500,400), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
             ForeColor=Color.FromArgb(0,116,104),Left=22,Top=16,Width=456,Height=42 });
@@ -221,13 +360,20 @@ class ShareS {
         var autorun = new CheckBox {Left=24,Top=155,Width=445,Text="Launch this mode when I sign in to Windows",Checked=Owned(Link,Application.ExecutablePath)};
         var alerts = new CheckBox {Left=24,Top=187,Width=450,Text="Send alerts to configured channels (environment)",Checked=cfg[2]=="yes"};
         var info = new Label {Left=24,Top=225,Width=450,Height=55};
+        var permission=new Button {Left=24,Top=289,Width=450,Height=34,Text="Automatic restart permissions..."};
+        permission.Click+=delegate {
+            try {EditPermission(fieldMode()?path.Text:"center");}
+            catch {MessageBox.Show("Cannot change local permissions.","ShareS");}
+        };
+        form.Controls.Add(permission);
         Action update = delegate {
+            permission.Enabled=fieldMode() || mode.SelectedIndex==3;
             browse.Enabled=mode.SelectedIndex!=0;
             browse.Text=mode.SelectedIndex==3 ? "Invite…" : "Browse…";
             path.Text=mode.SelectedIndex==3 ? "Use Invite for an existing private pair" : path.Text;
             alerts.Enabled=!fieldMode();
             info.Text=fieldMode() ? "Select a trusted field.env. Saved builds are verified at startup. Connect your private VPN before starting in VPN mode."
-                : "Keep the console open. On first launch, use the setup code shown there. Press Ctrl+C in that console to stop.";
+                : "ShareS runs in the Windows tray. Double-click to open the dashboard. Right-click to stop ShareS.";
         };
         mode.SelectedIndexChanged += delegate {path.Clear();alerts.Checked=false;autorun.Checked=false;update();};
         browse.Click += delegate {
@@ -238,8 +384,8 @@ class ShareS {
             using (var file = new OpenFileDialog {Filter=fieldMode() ? "Field identity|field.env":"Fleet configuration|*.json"})
                 if (file.ShowDialog()==DialogResult.OK) path.Text=file.FileName;
         };
-        var save = new Button {Left=24,Top=294,Width=166,Height=38,Text="Save settings"};
-        var run = new Button {Left=230,Top=294,Width=244,Height=38,Text="Save and launch",BackColor=Color.FromArgb(0,116,104),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+        var save = new Button {Left=24,Top=344,Width=166,Height=38,Text="Save settings"};
+        var run = new Button {Left=230,Top=344,Width=244,Height=38,Text="Save and launch",BackColor=Color.FromArgb(0,116,104),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
         EventHandler apply = delegate(object sender,EventArgs e) {
             try {
                 if ((mode.SelectedIndex==1 || fieldMode()) && !File.Exists(path.Text)) throw new Exception("Choose a configuration file first.");
@@ -247,13 +393,13 @@ class ShareS {
                 if (autorun.Checked) Shortcut(Link,Application.ExecutablePath,"--startup");
                 else if (Owned(Link,Application.ExecutablePath)) File.Delete(Link);
                 File.WriteAllLines(prefs,next);
-                if (sender==run) Launch(next);
+                if (sender==run) chosen=Launch(next);
                 form.Close();
             } catch (Exception err) {MessageBox.Show(err.Message,"ShareS");}
         };
         save.Click += apply; run.Click += apply;
         form.Controls.AddRange(new Control[]{mode,path,browse,autorun,alerts,info,save,run});
-        update(); Application.Run(form); return 0;
+        update(); Application.Run(form);return chosen==null?0:RunTray(chosen,false);
     }
 #endif
     [STAThread]

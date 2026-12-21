@@ -1,9 +1,23 @@
+import { trayStop } from '../shared/tray.mjs'
 // Offline smoke test of the exact runtime and payload extracted by Setup.
 import { invitationQR } from '../developer/qr.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { sandbox, serve } from '../developer/dashboard.mjs'
 assert.ok(invitationQR({id:'abcd1234',code:'1234567890abcdef'}).createDataURL(6).startsWith('data:image/gif;base64,'))
+if (process.argv[2]==='--tray') {
+  const dir=await mkdtemp(join(tmpdir(),'shares-tray-'))
+  const instance=await startCenter(dir,{},[],0)
+  const timeout=setTimeout(()=>process.exit(1),10000)
+  trayStop(async()=>{
+    await instance.close()
+    await rmdir(dir)
+    clearTimeout(timeout)
+    process.exit(0)
+  })
+  console.log('ShareS management server',instance.url)
+  await new Promise(()=>{})
+}
 const app = await serve([await sandbox()])
 try {
   const headers = {'X-ShareS':'dashboard',origin:app.url,'Content-Type':'application/json'}

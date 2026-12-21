@@ -230,6 +230,9 @@ for (const automatic of [false,true]) test(
       await waitFor(async () => (await read()).programs?.[0]?.checkedAt>0)
       const [observed]=(await read()).programs
       assert.equal(observed.name,'node.exe')
+      assert.equal(observed.restart,'off')
+      assert.ok(observed.stats.up+observed.stats.down+observed.stats.unknown>0)
+      assert.equal(observed.path,undefined)
       if (process.platform==='win32') assert.ok(observed.count>0)
       else assert.equal(observed.count,null)
     }

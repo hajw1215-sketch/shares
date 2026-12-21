@@ -1,3 +1,5 @@
+import { trayStop } from '../shared/tray.mjs'
+import { programAlerts } from './program-alerts.mjs'
 import { watchPrograms,publicRows } from '../field/programs.mjs'
 import { planner } from './planner.mjs'
 import { history as versionHistory } from '../field/state.mjs'
@@ -250,7 +252,8 @@ export async function serve(sources, options = {}) {
     finally { busy.delete(item.id) }
   }
   const plans=options.planDir && await planner({dir:options.planDir,sources,devices,access,audit,busy,performer,closing:()=>closing})
-  const programs=center && options.planDir && await watchPrograms(join(options.planDir,'programs.json'))
+  const localAlerts=programAlerts('Management PC',options.notify)
+  const programs=center && options.planDir && await watchPrograms(join(options.planDir,'programs.json'),undefined,localAlerts.sample)
   const server = https ? httpsServer({key:https.key,cert:https.cert,minVersion:'TLSv1.3'}) : createServer()
   const authority = ()=>address+(https && server.address().port===443 ? '' : ':'+server.address().port)
   const origin = ()=>(https ? 'https://' : 'http://')+authority()
@@ -291,7 +294,7 @@ export async function serve(sources, options = {}) {
           return send(400)
         }
       } else if (req.method!=='GET') return send(405)
-      return send(200,JSON.stringify({editable,windows:process.platform==='win32',rows:programs.snapshot()}),'application/json')
+      return send(200,JSON.stringify({editable,windows:process.platform==='win32',rows:localAlerts.view(programs.snapshot())}),'application/json')
     }
     if (plans && path==='/plans') {
       if (session.role!=='admin') return send(403)
@@ -349,6 +352,7 @@ export async function serve(sources, options = {}) {
     }
     const snapshot = device => {
       const row = device.get()
+      if (row.programs) row.programs=books[devices.indexOf(device)].programRows(row.programs)
       if (session.role === 'viewer') delete row.recovery
       if (row.prior) {
         if (!center || session.role!=='admin' || !sources.find(s=>s.id===row.id)?.deploy) delete row.prior
@@ -414,6 +418,7 @@ export async function serve(sources, options = {}) {
       await Promise.all(sources.map(s => s.close?.()))
       await Promise.all(books.map(b=>b.drain()))
       if (programs) await programs.close()
+      await localAlerts.drain()
       await audit?.drain()
     }
   }
@@ -453,6 +458,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const stop = () => { process.off('SIGINT', stop); process.off('SIGTERM', stop); void app.close() }
       process.on('SIGINT', stop)
       process.on('SIGTERM', stop)
+      trayStop(stop)
     } catch {
       await Promise.all(sources.map(s => s.close?.()))
       console.error('Cannot start dashboard. Check the account store, fleet file, pair folders, pins and optional alert settings.\n' + usage)

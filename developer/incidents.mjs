@@ -1,3 +1,4 @@
+import { programAlerts } from './program-alerts.mjs'
 import { mkdir, readFile, rename, writeFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -68,10 +69,18 @@ export function destinations(env, transport = fetch) {
     try { await fn(e); return [name,'sent'] } catch { return [name,'failed'] }
   })))
   send.channels = Object.keys(channels)
+  const chatNames=send.channels.filter(key=>key==='telegram' || key==='discord')
+  if (env.SHARES_PROGRAM_ALERTS==='1' && chatNames.length) {
+    send.program=async event=>Object.fromEntries(await Promise.all(chatNames.map(async key=>{
+      try { await channels[key](event);return [key,'sent'] }
+      catch { return [key,'failed'] }
+    })))
+  }
   return send
 }
 
 export async function recorder(source, {directory, notify} = {}) {
+  const programs=programAlerts(source.id,notify)
   const key = source.pin ?? source.id
   if (!/^[a-z0-9_-]{1,64}$/i.test(key)) throw Error('Invalid history key')
   const path = directory && join(directory, key + '.json')
@@ -102,6 +111,7 @@ export async function recorder(source, {directory, notify} = {}) {
     })
   }
   function sample(d) {
+    programs.sample(d.programs)
     const before = JSON.stringify([book.phase,book.quote,book.idle])
     const added = track(book,d,Date.now(),notify ? 'queued' : 'off')
     if (!added.length && before === JSON.stringify([book.phase,book.quote,book.idle])) return
@@ -125,7 +135,8 @@ export async function recorder(source, {directory, notify} = {}) {
   }
   return {
     sample,
+    programRows:programs.view,
     view:() => ({events:book.events,storage:status,alerts:!!notify,channels:notify?.channels ?? []}),
-    async drain() { await alerts; await writes }
+    async drain() { await programs.drain(); await alerts; await writes }
   }
 }

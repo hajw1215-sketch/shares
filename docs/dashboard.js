@@ -1,4 +1,4 @@
-import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=110'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=120'
 'use strict'
 // The static site never contacts an agent. Only a ShareS server sets a different mode.
 function demoResources(i,ms) {
@@ -276,7 +276,28 @@ function startConsole() {
       $('filter').value = 'all'
       selected = id
     }})
+  let dark=matchMedia('(prefers-color-scheme: dark)').matches
+  try {
+    const saved=localStorage.getItem('shares-theme')
+    if (saved) dark=saved==='dark'
+  } catch {}
+  const theme=()=>{
+    document.documentElement.dataset.theme=dark?'dark':'light'
+    const action=dark?t('Light mode','라이트 모드'):t('Dark mode','다크 모드')
+    $('theme').setAttribute('aria-label',action)
+    $('theme').title=action
+    $('theme').querySelector('span').textContent=action
+    $('theme').querySelector('path').setAttribute('d',dark?
+      'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z':
+      'M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z')
+  }
+  $('theme').onclick=()=>{
+    dark=!dark
+    theme()
+    try { localStorage.setItem('shares-theme',dark?'dark':'light') } catch {}
+  }
   function words() {
+    theme()
     document.documentElement.lang = ko ? 'ko' : 'en'
     for (const node of document.querySelectorAll('[data-ko]')) {
       node.dataset.en ??= node.textContent

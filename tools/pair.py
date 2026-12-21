@@ -16,7 +16,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 
 CHECKOUT = Path(__file__).resolve().parents[1]
-FIELD_RUNTIME = ("field/main.mjs", "field/programs.mjs", "field/agent.mjs", "field/kiosk.mjs", "field/metrics.mjs", "field/state.mjs",
+FIELD_RUNTIME = ("shared/tray.mjs", "field/main.mjs", "field/programs.mjs", "field/restart.mjs", "field/uptime.mjs", "field/agent.mjs", "field/kiosk.mjs", "field/metrics.mjs", "field/state.mjs",
                  "shared/network.mjs", "shared/protocol.mjs", "shared/app.mjs")
 
 
