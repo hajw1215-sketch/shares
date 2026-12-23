@@ -16,6 +16,7 @@
   function stop(signal=true) {
     const id=active?.id??request?.id
     if (active) {
+      active.untune?.()
       active.pc?.close()
       active.stream.getTracks().forEach(track=>track.stop())
       $('surface').srcObject=null
@@ -71,7 +72,7 @@
     $('warning').textContent=''
     let stream
     try {
-      stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:10,max:15}},audio:false})
+      stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:15,max:15}},audio:false})
       if (request?.id!==row.id || request.state!=='pending' || Date.now()-last>10000) throw Error()
       const track=stream.getVideoTracks()[0]
       const item=active={id:row.id,stream}
@@ -91,6 +92,7 @@
         pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(timer);resolve()}}
       })
       if (active!==item || track.readyState!=='live') throw Error()
+      item.untune=tuneVideo(pc,trans.sender,()=>request?.detail===true)
       await api({action:'answer',id:item.id,answer:pc.localDescription.sdp})
       setTimeout(()=>{if(active===item && pc.connectionState!=='connected')stop()},22000)
       setTimeout(()=>{if(active===item)stop()},600000)

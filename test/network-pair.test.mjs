@@ -108,7 +108,9 @@ test('pairing output is separated, pinned and protected against overwrite', { sk
   assert.deepEqual(readdirSync(path).sort(), ['developer', 'field']);
   assert.deepEqual(readdirSync(join(path, 'field')).sort(),
     ['app', 'ca.pem', 'field.env', 'release-verify.pem', 'start-field.cmd', 'tls-cert.pem', 'tls-key.pem']);
-  assert.deepEqual(readdirSync(join(path, 'field', 'app')).sort(), ['field', 'shared']);
+  assert.deepEqual(readdirSync(join(path, 'field', 'app')).sort(), ['docs', 'field', 'shared']);
+  assert.deepEqual(readdirSync(join(path, 'field', 'app', 'docs')), ['quality.js']);
+  assert.match(readFileSync(join(path, 'field', 'app', 'docs', 'quality.js'), 'utf8'), /function tuneVideo/);
   assert.deepEqual(readdirSync(join(path, 'developer')).sort(),
     ['ca.pem', 'developer.env', 'release-sign.pem', 'tls-cert.pem', 'tls-key.pem']);
   const server = new X509Certificate(readFileSync(field.SHARES_CERT_FILE));

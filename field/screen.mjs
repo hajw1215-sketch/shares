@@ -12,7 +12,7 @@ export function room({self,peer,check=tailscale,now=Date.now}) {
   }
   const timer=setInterval(expire,1000)
   timer.unref()
-  async function remote({action,id,name,offer}) {
+  async function remote({action,id,name,offer,detail}) {
     expire()
     if (!/^[a-f0-9]{48}$/.test(id)) return {state:'closed'}
     if (action==='stop') {
@@ -28,6 +28,7 @@ export function room({self,peer,check=tailscale,now=Date.now}) {
       entry={id,name,offer:scopedSDP(offer,'recvonly',peer),pulse:now(),end:now()+90000,state:'pending'}
     }
     if (!entry || entry.id!==id || !['start','poll'].includes(action)) return {state:'closed'}
+    entry.detail=detail===true
     entry.pulse=now()
     const {state,answer,end}=entry
     if (state==='denied') entry=null
@@ -39,7 +40,7 @@ export function room({self,peer,check=tailscale,now=Date.now}) {
     if (action==='status') {
       if (!entry || entry.state==='denied') return {state:'idle'}
       const {id,name,state,end,offer}=entry
-      return {id,name,state,remaining:end-now(),offer:state==='pending'?offer:undefined}
+      return {id,name,state,detail:entry.detail,remaining:end-now(),offer:state==='pending'?offer:undefined}
     }
     if (!entry || entry.id!==id) throw Error('Expired')
     if (action==='answer' && entry.state==='pending') {
@@ -59,6 +60,7 @@ export async function openScreen(env) {
   if (!overlay(self) || !overlay(peer) || self===peer) throw Error('Pair the two Tailscale addresses first.')
   const html=await readFile(new URL('./share.html',import.meta.url))
   const script=await readFile(new URL('./share.js',import.meta.url))
+  const quality=await readFile(new URL('../docs/quality.js',import.meta.url))
   const session=room({self,peer})
   const token=key()
   const server=createServer(async(req,res)=>{
@@ -72,6 +74,7 @@ export async function openScreen(env) {
     const host='127.0.0.1:'+server.address().port
     if (req.headers.host!==host || req.headers['sec-fetch-site']==='cross-site') return send(403)
     if (req.method==='GET' && req.url==='/') return send(200,html,'text/html')
+    if (req.method==='GET' && req.url==='/quality.js') return send(200,quality,'text/javascript')
     if (req.method==='GET' && req.url==='/share.js') return send(200,script,'text/javascript')
     if (req.method!=='POST' || req.url!=='/consent' || req.headers.origin!=='http://'+host ||
         req.headers.authorization!=='Bearer '+token || req.headers['content-type']!=='application/json') return send(403)

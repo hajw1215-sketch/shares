@@ -629,3 +629,7 @@ button.badge:hover{box-shadow:0 0 0 2px currentColor}
 #screenZoomBody .screenMedia{margin-top:12px;max-height:77dvh;border-radius:10px}
 #screenZoomBody .screenBadge{font-size:14px}
 @media(max-width:580px){#screenGrid{grid-template-columns:1fr}.screenBody{padding:11px 13px}.screenActions button{min-height:43px}}
+
+.qualityStats{display:block;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums;line-height:1.55;overflow-wrap:anywhere;padding:6px 0}
+.qualityStats[hidden]{display:none}
+#screenZoom .qualityStats{font-size:14px;padding-bottom:0}

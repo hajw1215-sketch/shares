@@ -77,7 +77,7 @@ export function screenBroker({sources,devices,audit,check=tailscale,now=Date.now
         return {state:'network'}
       }
       item.last=now()
-      const response=await source.exchange({op:'screen',action,id:item.id,...(opening?{offer:item.offer,name:user.name}:{})})
+      const response=await source.exchange({op:'screen',action,id:item.id,detail:data.detail===true,...(opening?{offer:item.offer,name:user.name}:{})})
       if (!await current()) throw Error()
       const {state}=response
       if (!['pending','sharing'].includes(state)) {

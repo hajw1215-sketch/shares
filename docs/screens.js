@@ -22,6 +22,11 @@ function screenWall({$,t,demo,center,access,label,element}) {
     if (x) {
       clearInterval(x.draw)
       clearInterval(x.timer)
+      clearInterval(x.stats)
+      x.untune?.()
+      s.metrics.hidden=true
+      s.metrics.textContent=''
+      s.report.hidden=true
       x.host?.close()
       x.pc?.close()
       x.stream?.getTracks().forEach(track=>track.stop())
@@ -37,6 +42,7 @@ function screenWall({$,t,demo,center,access,label,element}) {
     s.big=on
     if (on) {
       $('screenZoomTitle').textContent=label(s.id)
+      $('zoomStats').textContent=s.metrics.textContent
       $('screenZoomBody').append(s.media)
       $('screenZoom').showModal()
     } else {
@@ -46,15 +52,51 @@ function screenWall({$,t,demo,center,access,label,element}) {
   }
   $('screenZoomClose').onclick=()=>$('screenZoom').close()
   $('screenZoom').onclose=()=>{for(const s of slots.values()) if(s.big) enlarge(s,false)}
+  function monitor(s,x) {
+    const points=[]
+    let prev,reading=false
+    const sample=async()=>{
+      if(reading || s.call!==x)return
+      reading=true
+      try {
+        const data=videoSample(await x.pc.getStats(),prev)
+        if(!data || s.call!==x)return
+        prev=data.base
+        if(!data.value)return
+        const row=data.value
+        points.push(row)
+        if(points.length>300)points.shift()
+        const {width,height,ms,fps,kbps,loss}=row
+        s.metrics.textContent=[width?width+'×'+height:'',fps+' fps',kbps+' kbps',
+          ms===null?'':'RTT '+ms+' ms',loss===null?'':t('Loss ','손실 ')+loss+'%'].filter(Boolean).join('  ·  ')
+        s.metrics.hidden=false
+        s.report.hidden=false
+        if(s.big)$('zoomStats').textContent=s.metrics.textContent
+      } catch { /* Statistics are optional in older browsers. */ }
+      finally {reading=false}
+    }
+    s.report.onclick=()=>{
+      if(s.call!==x)return
+      const body={version:'1.6.0',mode:demo?'synthetic':'paired',samples:points}
+      const link=document.createElement('a')
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(body,null,2)],{type:'application/json'}))
+      link.download='ShareS-'+body.mode+'-quality.json'
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+    }
+    x.stats=setInterval(sample,2000)
+    void sample()
+  }
   function receiver(s,x) {
     const pc=x.pc=connection()
     pc.addTransceiver('video',{direction:'recvonly'})
     pc.ontrack=e=>{
       if (s.call!==x || e.track.kind!=='video') return
+      if('jitterBufferTarget' in e.receiver)try{e.receiver.jitterBufferTarget=30}catch{}
       s.video.srcObject=new MediaStream([e.track])
       s.media.append(s.video)
       e.track.onended=()=>{if(s.call===x) release(s,'closed')}
-      s.video.onplaying=()=>{if(s.call===x){x.state='live';update(s)}}
+      s.video.onplaying=()=>{if(s.call===x){x.state='live';if(!x.stats)monitor(s,x);update(s)}}
       void s.video.play().catch(()=>{if(s.call===x)release(s,'failed')})
     }
     pc.onconnectionstatechange=()=>{
@@ -74,7 +116,7 @@ function screenWall({$,t,demo,center,access,label,element}) {
     x.busy=true
     try {
       const response=await api(start?{action:'start',id:s.id,offer:x.pc.localDescription.sdp}:
-        {action:'poll',id:s.id,session:x.session})
+        {action:'poll',id:s.id,session:x.session,detail:!!s.big})
       const {state,session,answer,remaining}=response
       if (s.call!==x) {
         if (session && start) void api({action:'stop',id:s.id,session}).catch(()=>{})
@@ -148,8 +190,10 @@ function screenWall({$,t,demo,center,access,label,element}) {
       await gather(pc)
       if(s.call!==x)return
       await host.setRemoteDescription(pc.localDescription)
-      host.addTrack(x.stream.getVideoTracks()[0],x.stream)
+      const sender=host.addTrack(x.stream.getVideoTracks()[0],x.stream)
       await host.setLocalDescription(await host.createAnswer())
+      if(s.call!==x)return
+      x.untune=tuneVideo(host,sender,()=>s.big)
       await gather(host)
       if(s.call===x)await pc.setRemoteDescription(host.localDescription)
     } catch {if(s.call===x)release(s,'failed')}
@@ -188,7 +232,10 @@ function screenWall({$,t,demo,center,access,label,element}) {
     buttons.append(s.start,s.approve,s.decline,s.zoom,s.stop,s.revoke)
     const icon=create('span','monitorGlyph')
     s.media.append(icon,s.badge)
-    s.body.append(s.title,s.desc,buttons,s.grant)
+    s.metrics=create('small','qualityStats')
+    s.report=wireButton(()=>{})
+    s.metrics.hidden=s.report.hidden=true
+    s.body.append(s.title,s.desc,s.metrics,buttons,s.report,s.grant)
     s.frame.append(s.media,s.body)
     grid.append(s.frame)
     slots.set(id,s)
@@ -222,6 +269,7 @@ function screenWall({$,t,demo,center,access,label,element}) {
     s.media.classList.toggle('streaming',live)
     s.desc.textContent=x?(t('View only','보기 전용')+'  ·  '+Math.floor(seconds(x)/60)+':'+String(seconds(x)%60).padStart(2,'0')):
       demo?t('Simulated PC','모의 PC'):i?.paired?'Tailscale  /  '+msg[reason]:msg[reason]
+    s.report.textContent=t('Save quality report','품질 보고서 저장')
     s.start.textContent=t('Request view','화면 요청')
     s.stop.textContent=live?t('Stop','종료'):t('Cancel','취소')
     s.zoom.textContent=t('Enlarge','확대')

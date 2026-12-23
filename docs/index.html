@@ -7,10 +7,10 @@
 <meta name="description" content="Monitor Windows apps and services, compare uptime and review recovery events. Try the interactive simulation in your browser.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="dashboard.css?v=150">
+<link rel="stylesheet" href="dashboard.css?v=160">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.5.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.6.0</small></div>
 <nav class="rail"><a href="#workspace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-ko="개요">Overview</span></a><a href="#programs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM3 9h18M7 14l2 2-2 2m5 0h4"/></svg><span data-ko="프로그램">Programs</span></a><a href="#fleet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg><span data-ko="기기">Devices</span></a><a href="#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m7 11V3m7 17v-7"/></svg><span data-ko="통계">Reports</span></a><a href="#incidents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20L12 3m0 7v4m0 3v.1"/></svg><span data-ko="장애 이력">Incidents</span></a><a href="#activity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span data-ko="최근 활동">Activity</span></a></nav>
 <nav class="extras"><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button type="button" id="theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><span></span></button><button id="lang">한국어</button></nav></div></header>
 <section class="wrap" id="gate" hidden>
@@ -105,7 +105,7 @@
 <div id="screenGrid"></div>
 <p id="noScreens" data-ko="Tailscale로 페어링한 PC를 등록하고 현장에서 승인 탭을 여세요.">Enroll a Tailscale pair and open the approval tab on site.</p>
 <dialog id="screenZoom" aria-labelledby="screenZoomTitle"><div class="row"><b id="screenZoomTitle"></b>
-<button id="screenZoomClose" data-ko="닫기">Close</button></div><div id="screenZoomBody"></div></dialog>
+<button id="screenZoomClose" data-ko="닫기">Close</button></div><div id="screenZoomBody"></div><small class="qualityStats" id="zoomStats"></small></dialog>
 </section>
 <section id="programs" class="panel">
 <div class="row"><h2 data-ko="프로그램 및 서비스">Apps &amp; services</h2>
@@ -237,13 +237,14 @@
 <a href="#workspace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-ko="개요">Overview</span></a><a href="#programs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM3 9h18M7 14l2 2-2 2m5 0h4"/></svg><span data-ko="프로그램">Programs</span></a><a href="#fleet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg><span data-ko="기기">Devices</span></a><a href="#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m7 11V3m7 17v-7"/></svg><span data-ko="통계">Reports</span></a><a href="#incidents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20L12 3m0 7v4m0 3v.1"/></svg><span data-ko="장애 이력">Incidents</span></a></nav>
 </main>
 <script src="modules.js"></script>
-<script src="qr-reader.js?v=150"></script>
-<script src="screens.js?v=150"></script>
-<script src="programs.js?v=150"></script>
-<script src="plans.js?v=150"></script>
-<script src="operations.js?v=150"></script>
-<script src="center.js?v=150"></script>
-<script src="access.js?v=150"></script>
-<script src="diagnosis.js?v=150"></script>
-<script type="module" src="dashboard.js?v=150"></script>
+<script src="qr-reader.js?v=160"></script>
+<script src="quality.js?v=160"></script>
+<script src="screens.js?v=160"></script>
+<script src="programs.js?v=160"></script>
+<script src="plans.js?v=160"></script>
+<script src="operations.js?v=160"></script>
+<script src="center.js?v=160"></script>
+<script src="access.js?v=160"></script>
+<script src="diagnosis.js?v=160"></script>
+<script type="module" src="dashboard.js?v=160"></script>
 </body></html>

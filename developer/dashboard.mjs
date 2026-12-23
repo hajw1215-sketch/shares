@@ -215,6 +215,7 @@ export async function serve(sources, options = {}) {
   const files = new Map([
     ['/', ['text/html', page]],
     ['/qr-reader.js', ['text/javascript', await read('docs/qr-reader.js')]],
+    ['/quality.js', ['text/javascript', await read('docs/quality.js')]],
     ['/screens.js', ['text/javascript', await read('docs/screens.js')]],
     ['/programs.js', ['text/javascript', await read('docs/programs.js')]],
     ['/plans.js', ['text/javascript', await read('docs/plans.js')]],
