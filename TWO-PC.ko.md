@@ -1,10 +1,27 @@
-# ShareS v1.4.0 · Windows 프로그램 감시와 현장 기기 관리
+# ShareS v1.5.0 · Windows 프로그램 감시와 현장 기기 관리
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=140) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v1.4.0/ShareS-1.4.0.zip) · [English guide](README.md#two-pc-recovery)
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=150) · [소스 ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v1.5.0/ShareS-1.5.0.zip) · [English guide](README.md#two-pc-recovery)
+
+## Tailscale로 원격 화면 보기
+
+[원격 화면 데모](https://hajw1215-sketch.github.io/shares/?v=150#screens)에서 키오스크 01과 02에 각각 **화면 요청 → 승인 재현**을 누르세요. 하나를 확대하거나 종료해도 다른 영상은 유지됩니다. 브라우저 탭 안에서 만든 예시 영상만 WebRTC로 전송합니다. 실제 화면 접근을 요청하지 않습니다.
+
+현장에서는 양쪽에 v1.5.0과 화면 공유를 지원하는 데스크톱 브라우저가 필요합니다. 기본 설정에서는 화면 공유가 꺼져 있습니다.
+
+1. 두 PC를 기존 [Tailscale](https://tailscale.com/download) 네트워크에 연결하세요. 양쪽에서 `tailscale status`와 `tailscale ip -4`를 실행해 서로 다른 주소를 확인합니다. [외부 지점 연결](#외부-지점-연결)의 예시 주소를 이 두 주소로 바꿔 페어링하고 [중앙 관리 서버](#중앙-관리-서버-시작)에 등록하세요. 현장에는 **field 폴더만** 비공개로 전달합니다.
+2. 현장 PC에서 **Field agent • Tailscale + screen approval**을 선택하고 해당 `field.env`를 지정하세요. 새로 만든 field 폴더에서 `node --env-file=field.env app/field/main.mjs --external --screen`으로도 실행할 수 있습니다. 현장 승인 탭을 열어 두세요. 닫았으면 트레이 메뉴나 터미널의 전용 링크로 다시 열 수 있습니다. 이 링크를 다른 사람에게 보내지 마세요.
+3. 관리 PC에서 **Management server**가 표시한 127.0.0.1 주소에 관리자로 로그인하고 **화면 요청**을 누르세요. 관리자는 기기별로 운영자 역할에 요청 권한을 줄 수 있습니다. 권한을 회수하거나 서버를 재시작하면 해제됩니다. 조회 계정과 외부 HTTPS 콘솔에서는 화면을 요청할 수 없습니다.
+4. 현장에서 90초 안에 요청 계정과 관리 PC 주소를 확인합니다. 거절하거나 **승인하고 창 선택**을 누른 후 브라우저에서 민감한 내용이 없는 창을 고르세요. 기기당 한 명, 승인 대기를 포함해 최대 4대까지 볼 수 있습니다. 양쪽에서 종료할 수 있고 관리자는 세션을 중지할 수 있습니다. 최대 10분 후 종료되며 다시 보려면 새 승인이 필요합니다.
+
+영상만 전송합니다. 소리, 원격 입력, 세션 녹화 기능은 없습니다. 상대방은 화면을 별도로 복사할 수 있습니다. 요청과 승인, 종료 등은 관리 서버 감사 로그에 남습니다.
+
+양쪽에서 Tailscale CLI로 페어링 주소의 접속 상태를 확인합니다. 연결 정보는 기존 상호 인증 TLS 통신으로 교환합니다. 영상에는 두 Tailscale 주소 사이의 UDP 통신이 필요합니다. 브라우저가 해당 인터페이스를 사용할 수 없거나 사설망 정책이 차단하면 연결되지 않을 수 있습니다. 공용 STUN·TURN 서버를 사용하지 않습니다. 인터넷에 포트를 개방하지 마세요.
+
+이번 검증은 한 PC의 예시 영상으로 수행했습니다. 실제 지점에 적용하기 전에 물리 PC 두 대에서 빈 테스트 창을 사용해 승인, 영상 수신, 종료를 확인하세요.
 
 ## 장애 진단과 화면 이력
 
-[영어 설치 영상 · 90초](https://hajw1215-sketch.github.io/shares/install-windows.mp4)에서 다운로드부터 프로그램 등록과 복구 정책 설정까지 확인할 수 있습니다. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=140#programs)에서 **Checkout.exe → 부하 재현 → 장애 이력**으로 예시 화면을 열어 보세요. **복구 실패 재현**을 누르면 재시도 후 보류로 바뀝니다. 데모에서는 대기 시간을 분에서 초로 줄였습니다.
+[영어 설치 영상 · 90초](https://hajw1215-sketch.github.io/shares/install-windows.mp4)에서 다운로드부터 프로그램 등록과 복구 정책 설정까지 확인할 수 있습니다. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=150#programs)에서 **Checkout.exe → 부하 재현 → 장애 이력**으로 예시 화면을 열어 보세요. **복구 실패 재현**을 누르면 재시도 후 보류로 바뀝니다. 데모에서는 대기 시간을 분에서 초로 줄였습니다.
 
 1. 감시하는 PC에서 시작 메뉴의 **ShareS**를 열고 **Management server** 또는 **Field agent**와 해당 `field.env`를 선택합니다. **Diagnostics**에서 감시 중인 실행 파일을 선택하세요. 이 설정만으로 재시작 권한이 생기지 않습니다.
 2. 같은 이름의 프로그램이 사용하는 전체 CPU 비율이나 합산 작업 집합이 **3회 연속** 기준 이상이면 경고합니다. 기본값은 CPU 85%, 메모리 1,024 MiB입니다. 첫 조회와 프로세스 구성 변경 시 CPU가 표시되지 않을 수 있습니다. 자원 경고만으로 가동률을 낮추거나 앱을 재시작하지 않습니다.
@@ -15,7 +32,7 @@
 ## Windows 프로그램 감시
 
 1. **관리 PC**에서 아래의 Windows 설치 파일을 확인한 뒤 **Install and open**을 선택합니다. 트레이 앱 또는 소스 실행 콘솔에 표시된 일회용 코드로 최초 관리자 계정을 설정하세요. 로컬 관리자 화면에서 **감시 추가**를 누르고 실행 중인 프로그램이나 Windows 서비스 이름을 선택합니다. 직접 입력도 가능합니다. 메모장을 열거나 닫고 다음 확인 결과를 보세요.
-2. **현장 PC**는 v1.4.0 에이전트가 필요합니다. 현장의 검증 키 옆(기본값은 `field.env`와 같은 폴더)에 UTF-8 파일 `shares-programs.json`을 만들고 아래 내용을 넣어 에이전트를 다시 시작하세요. 파일을 제거하고 재시작하면 감시가 해제됩니다.
+2. **현장 PC**는 v1.5.0 에이전트가 필요합니다. 현장의 검증 키 옆(기본값은 `field.env`와 같은 폴더)에 UTF-8 파일 `shares-programs.json`을 만들고 아래 내용을 넣어 에이전트를 다시 시작하세요. 파일을 제거하고 재시작하면 감시가 해제됩니다.
 
 ```json
 {"programs":["notepad.exe","PrintBridge.exe","svc:EventLog"]}
@@ -51,14 +68,14 @@ Windows 서비스는 짧은 이름 앞에 `svc:`를 붙입니다. 상태를 읽�
 
 설치판은 Windows 알림 영역에서 실행됩니다. 아이콘을 두 번 누르면 대시보드가 열리고, 우클릭하면 최초 설정 코드 확인과 종료 메뉴가 표시됩니다. 현장 모드에는 대시보드가 없습니다.
 
-[웹 데모](https://hajw1215-sketch.github.io/shares/?v=140)에서 **Checkout.exe → 응답 없음 재현 → 종료 재현** 순서로 클릭하세요. 재시작과 알림은 가상으로만 동작합니다.
+[웹 데모](https://hajw1215-sketch.github.io/shares/?v=150)에서 **Checkout.exe → 응답 없음 재현 → 종료 재현** 순서로 클릭하세요. 재시작과 알림은 가상으로만 동작합니다.
 
 
 [20초 예약부터 복원까지 따라 하기](https://hajw1215-sketch.github.io/shares/?pilot=1) · [현장 PC 읽기 전용 점검](PILOT.ko.md)
 
 ## 모바일에서 먼저 체험하기
 
-1. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=140)에서 **＋ 기기 등록 → 예제 QR 읽기 → 등록하고 상태 확인**을 선택하세요.
+1. [웹 데모](https://hajw1215-sketch.github.io/shares/?v=150)에서 **＋ 기기 등록 → 예제 QR 읽기 → 등록하고 상태 확인**을 선택하세요.
 2. **일괄 작업 → 가능한 기기 전체 선택 → 선택 검토**에서 01·04번의 버전과 해시를 확인하고 **업데이트 · 2**를 누릅니다.
 3. 다시 **일괄 작업**을 열고 **이전 버전 복원**을 선택합니다. 대상을 검토해 복원을 승인한 뒤 **감사 로그**에서 기기별 결과를 확인하세요.
 
@@ -74,7 +91,7 @@ Windows 서비스는 짧은 이름 앞에 `svc:`를 붙입니다. 상태를 읽�
 
 ## 외부 지점 연결
 
-출발지 주소를 그대로 유지하는 사설 IPv4 VPN을 먼저 준비하세요. ShareS가 VPN을 만들거나 연결 여부를 판별하지는 않습니다. 공용 인터넷에 포트를 열지 말고 현장 PC의 VPN 인터페이스에서 관리 PC만 TCP 8443에 연결할 수 있게 제한하세요. 관리자 웹 화면은 기존 로컬 또는 동일 사설망의 HTTPS 접속 범위를 유지합니다.
+출발지 주소를 그대로 유지하는 사설 IPv4 VPN을 먼저 준비하세요. 일반 VPN 모드는 기존 VPN 설정을 사용하며 화면 승인 모드에서는 Tailscale CLI 상태도 확인합니다. 공용 인터넷에 포트를 열지 말고 현장 PC의 VPN 인터페이스에서 관리 PC만 TCP 8443에 연결할 수 있게 제한하세요. 관리자 웹 화면은 기존 로컬 또는 동일 사설망의 HTTPS 접속 범위를 유지합니다.
 
 아래 예시의 현장 PC `100.70.1.42`와 관리 PC `100.70.2.8`을 실제 VPN 주소로 바꿉니다. 아래 중앙 서버 등록 절차의 Python 환경을 먼저 준비하세요.
 
@@ -88,7 +105,7 @@ npm run invite -- --new 100.70.1.42 --vpn-center 100.70.2.8 --updates
 
 v1.0 네트워크 에이전트는 검증 키 옆 `shares-state.json`에 현재와 직전 서명 모듈, 최근 배포·복원·재시작 이력 최대 100건을 저장합니다. 현장 계정만 접근 가능한 영구 저장 폴더를 사용하세요. 로컬 이력은 참고용이며 파일에 쓰기 권한이 있으면 과거 정상 파일로 교체할 수 있습니다. 재부팅 후 에이전트가 시작되면 두 서명과 현재 모듈 계산 결과를 검증합니다. 파일이 손상되면 시작을 멈춥니다. 원본을 보존하고 신뢰할 수 있는 백업을 확인하세요. Windows 자동 실행은 사용자 로그인 시 선택 사항이며 VPN 연결이 준비돼 있어야 합니다.
 
-페어링 준비 후 `npm run soak -- 3600`을 실행하면 임시 에이전트 두 개가 한 시간 동안 같은 PC에서 LAN 모드와 외부 연결 모드를 시험합니다. 약 2초마다 응답과 계산 결과를 확인하고 5분마다 한 에이전트를 재시작해 복원과 재배포를 검증합니다. [릴리스](https://github.com/hajw1215-sketch/shares/releases/tag/v1.4.0)에는 이번 버전에서 320초간 실행한 결과를 첨부했습니다. 실제 지점 간 VPN 품질과 Windows 재부팅은 현장 환경에서 별도로 검증해야 합니다.
+페어링 준비 후 `npm run soak -- 3600`을 실행하면 임시 에이전트 두 개가 한 시간 동안 같은 PC에서 LAN 모드와 외부 연결 모드를 시험합니다. 약 2초마다 응답과 계산 결과를 확인하고 5분마다 한 에이전트를 재시작해 복원과 재배포를 검증합니다. [릴리스](https://github.com/hajw1215-sketch/shares/releases/tag/v1.5.0)에는 이번 버전에서 320초간 실행한 결과를 첨부했습니다. 실제 지점 간 VPN 품질과 Windows 재부팅은 현장 환경에서 별도로 검증해야 합니다.
 
 ## 중앙 관리 서버 시작
 
@@ -113,7 +130,7 @@ $env:Path = (Resolve-Path .\.venv\Scripts).Path + ";" + $env:Path
 npm.cmd run invite -- --new 192.168.1.42 --updates
 ```
 
-설치판만 있는 경우 `%LOCALAPPDATA%\ShareS\1.4.0` 폴더에서 같은 Python 준비 과정을 거친 뒤 마지막 명령 대신 `.\node.exe developer/invite.mjs --new 192.168.1.42 --updates`를 실행하세요. 생성된 경로에서 **field 폴더만** 안전하게 현장 PC로 전달합니다. 현장 PC에서 런처의 **Field agent**로 `field.env`를 선택하거나 Node.js가 있다면 `start-field.cmd`를 실행하세요. 기본 포트는 TCP 8443입니다.
+설치판만 있는 경우 `%LOCALAPPDATA%\ShareS\1.5.0` 폴더에서 같은 Python 준비 과정을 거친 뒤 마지막 명령 대신 `.\node.exe developer/invite.mjs --new 192.168.1.42 --updates`를 실행하세요. 생성된 경로에서 **field 폴더만** 안전하게 현장 PC로 전달합니다. 현장 PC에서 런처의 **Field agent**로 `field.env`를 선택하거나 Node.js가 있다면 `start-field.cmd`를 실행하세요. 기본 포트는 TCP 8443입니다.
 
 현장 에이전트를 실행한 뒤 중앙 서버에서 관리자 계정으로 **＋ 기기 등록**을 누르고 15분 동안 유효한 일회용 코드, 고유한 기기 이름과 지점을 입력하세요. 등록할 때 서버가 상호 TLS와 고정된 인증서 지문으로 기기를 확인합니다. 표시된 기기 ID와 발급 화면의 ID를 대조하세요. 시간이 지나면 기존 페어링으로 코드를 다시 발급하세요.
 
@@ -153,14 +170,14 @@ npm.cmd run center -- --https 192.168.1.10
 
 ## Windows 설치와 자동 실행
 
-v1.0.0·v1.1.0·v1.2.0·v1.3.0 사용자는 기존 콘솔을 닫고 새 설치 파일을 실행하세요. 기존 버전 폴더는 남고, 이전 버전의 시작 메뉴와 이미 설정된 로그인 자동 실행 바로가기는 새 버전으로 연결됩니다.
+v1.0.0·v1.1.0·v1.2.0·v1.3.0·v1.4.0 사용자는 기존 콘솔을 닫고 새 설치 파일을 실행하세요. 기존 버전 폴더는 남고, 이전 버전의 시작 메뉴와 이미 설정된 로그인 자동 실행 바로가기는 새 버전으로 연결됩니다.
 
-v0.7.0·v0.8.0·v0.9.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시 실행해 바로가기를 제거한 뒤 v1.4.0을 설치하세요. 기존 로컬 계정과 이력은 유지됩니다.
+v0.7.0·v0.8.0·v0.9.0 사용자는 기존 프로그램을 닫고 이전 설치 파일을 다시 실행해 바로가기를 제거한 뒤 v1.5.0을 설치하세요. 기존 로컬 계정과 이력은 유지됩니다.
 
-사용률과 이전 버전 복원을 쓰려면 현장 에이전트도 v1.4.0으로 올려야 합니다. Windows 런처 **Field agent**에서 기존 `field.env`를 선택하세요. 별도 패키지를 쓴다면 정지 후 현장 폴더의 `app/field`와 `app/shared`에 이번 소스의 해당 런타임 파일을 반영하고 인증서와 환경 파일은 유지하세요. 구버전의 메모리 상태는 이전할 수 없습니다. 업그레이드 후 승인된 초기 모듈을 배포하고, 이후 다른 버전을 배포하면 직전 버전으로 복원할 수 있습니다.
+사용률과 이전 버전 복원을 쓰려면 현장 에이전트도 v1.5.0으로 올려야 합니다. Windows 런처 **Field agent**에서 기존 `field.env`를 선택하세요. 별도 패키지를 쓴다면 정지 후 현장 폴더의 `app/field`와 `app/shared`에 이번 소스의 해당 런타임 파일을 반영하고 인증서와 환경 파일은 유지하세요. 구버전의 메모리 상태는 이전할 수 없습니다. 업그레이드 후 승인된 초기 모듈을 배포하고, 이후 다른 버전을 배포하면 직전 버전으로 복원할 수 있습니다.
 
-1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v1.4.0/ShareS-Setup-1.4.0-win-x64.exe)을 받습니다. **설치 파일과 런처 모두 자체 서명**했습니다. Windows에서 신뢰할 수 없는 게시자 경고가 나타날 수 있습니다. 신뢰 루트에 인증서를 등록하거나 보안 경고를 우회하지 마세요. [공개 인증서 지문 확인 방법](README.md#verify-the-windows-build)을 참고하세요. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-1.4.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v1.4.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
-2. **Install and open**을 한 번 누르면 트레이 앱과 브라우저가 열립니다. 프로그램은 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\1.4.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 트레이 앱을 실행해 두세요.
+1. [Windows x64 설치 파일](https://github.com/hajw1215-sketch/shares/releases/download/v1.5.0/ShareS-Setup-1.5.0-win-x64.exe)을 받습니다. **설치 파일과 런처 모두 자체 서명**했습니다. Windows에서 신뢰할 수 없는 게시자 경고가 나타날 수 있습니다. 신뢰 루트에 인증서를 등록하거나 보안 경고를 우회하지 마세요. [공개 인증서 지문 확인 방법](README.md#verify-the-windows-build)을 참고하세요. 조직의 설치 정책을 확인하고 PowerShell에서 `Get-FileHash .\ShareS-Setup-1.5.0-win-x64.exe` 결과를 [릴리스에 첨부한 SHA-256 목록](https://github.com/hajw1215-sketch/shares/releases/tag/v1.5.0)과 대조하세요. .NET Framework 4.8이 필요하며 Node.js 런타임이 포함됩니다.
+2. **Install and open**을 한 번 누르면 트레이 앱과 브라우저가 열립니다. 프로그램은 현재 사용자 폴더 `%LOCALAPPDATA%\ShareS\1.5.0`에 설치됩니다. 시작 메뉴의 **ShareS**에서 **Practice dashboard → Save and launch**를 누르면 실습용 워커 3개를 실행합니다. 트레이 앱을 실행해 두세요.
 3. 실제 현장에서는 아래 절차로 먼저 페어링하세요. **Fleet dashboard**는 개발자 PC의 비공개 `fleet.json`을 사용합니다. **Field agent**는 신뢰하는 `field.env`로 LAN 에이전트를 시작하며 초기 배포와 수동·자동 복구는 꺼져 있습니다. 서명 배포와 복구 허용은 아래 명령으로 진행하세요.
 4. 로그인할 때 자동으로 실행하려면 **Launch this mode when I sign in to Windows**에 체크하고 **Save settings**를 누르세요. 기본값은 꺼짐이며 현재 사용자가 Windows에 로그인한 뒤 시작됩니다. 체크를 해제하고 저장하면 자동 실행이 해제됩니다.
 5. 트레이 메뉴에서 **Stop ShareS and exit**를 선택하세요. 소스 실행 시에는 콘솔에서 Ctrl+C를 누릅니다. 삭제는 프로그램을 종료한 후 같은 설치 파일을 다시 실행하세요. 실행 설정, 계정, 장애 이력, 페어링 파일은 유지됩니다.

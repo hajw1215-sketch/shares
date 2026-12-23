@@ -1,3 +1,4 @@
+import { openScreen } from './screen.mjs'
 import { trayStop } from '../shared/tray.mjs'
 import { watchPrograms } from './programs.mjs';
 // Start the field agent on private pipes or on an explicitly selected network interface.
@@ -13,12 +14,14 @@ import { listenForDevice } from '../shared/network.mjs';
 async function main() {
   const mode = process.argv[2] ?? '--stdio';
   const flags = process.argv.slice(3);
+  const sharing=flags.includes('--screen');
+  if (sharing && mode!=='--external') throw Error('Choose a routed pair for screen requests.');
   const drill = flags.includes('--drill');
   const autoRecover = flags.includes('--auto-recover');
   const allowRecovery = drill || flags.includes('--allow-recovery');
   if (!['--stdio', '--lan', '--external'].includes(mode) || (flags.length && mode === '--stdio') || (drill && mode !== '--lan')
       || new Set(flags).size !== flags.length || (drill && flags.includes('--allow-recovery'))
-      || flags.some(flag => !['--auto-recover','--allow-recovery','--drill'].includes(flag))) {
+      || flags.some(flag => !['--auto-recover','--allow-recovery','--drill','--screen'].includes(flag))) {
     throw new Error('Choose --stdio, --lan or --external.');
   }
   const verifyInput = mode === '--stdio'
@@ -41,10 +44,12 @@ async function main() {
     return;
   }
   const programs=await watchPrograms(join(dirname(stateFile),'shares-programs.json'));
-  let ready=false;
+  let ready=false,screen;
   const server = listenForDevice(mode, {async handle(request) {
     if (!ready) throw Error('Starting');
+    if (request.op==='screen') return screen?screen.remote(request):{state:'absent'};
     const result=await device.handle(request);
+    if (request.op==='status' && request.dashboard===true && screen?.ready()) result.screenReady=true;
     const rows=programs.snapshot();
     return request.op==='status' && request.dashboard===true && rows.length ? {...result,programs:rows} : result;
   }});
@@ -56,6 +61,10 @@ async function main() {
   try {
     await once(server, 'listening');
     await device.boot();
+    if (sharing) {
+      screen=await openScreen(process.env);
+      console.error('Local approval: '+screen.url);
+    }
     ready=true;
     console.error('Kiosk listener ready.');
     if (autoRecover) console.error('Automatic recovery enabled. One attempt after 3 s. Repeated stops within 60 s require review.');
@@ -75,6 +84,7 @@ async function main() {
     await once(server, 'close');
   } finally {
     if (server.listening) server.close();
+    screen?.close();
     terminal?.close();
     await programs.close();
     process.off('SIGINT', stop);

@@ -40,11 +40,20 @@ const center = await startCenter(directory,{},[],0)
 try {
   assert.ok(center.setup)
   assert.match(await (await fetch(center.url)).text(),/data-mode="center"/)
-  for (const name of ['center','qr-reader','programs','plans','operations']) assert.equal((await fetch(center.url+'/'+name+'.js')).status,200)
+  for (const name of ['center','qr-reader','programs','plans','operations','screens']) assert.equal((await fetch(center.url+'/'+name+'.js')).status,200)
 } finally {
   await center.close()
   await rmdir(directory)
 }
+
+// Test only the packaged loopback approval page. No peer, capture or permission prompt.
+import { openScreen } from '../field/screen.mjs'
+const approval=await openScreen({SHARES_BIND_ADDRESS:'100.70.1.42',SHARES_CENTER_ADDRESS:'100.70.2.8'})
+try {
+  assert.match(await (await fetch(approval.url)).text(),/id="permit"/)
+  assert.match(await (await fetch(new URL('/share.js',approval.url))).text(),/getDisplayMedia/)
+  assert.equal(approval.ready(),false)
+} finally { approval.close() }
 
 import { sample } from '../field/programs.mjs'
 if (process.platform==='win32') {

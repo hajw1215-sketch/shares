@@ -8,7 +8,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 [assembly: AssemblyProduct("ShareS")]
 partial class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -41,12 +41,14 @@ partial class ShareS {
     }
 
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.4.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.5.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
-    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.3.0","ShareS.exe"); } }
+    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.4.0","ShareS.exe"); } }
     static string Prior(string file) {
         if (Owned(file,Previous)) return Previous;
+        string last=Path.Combine(Directory.GetParent(folder).FullName,"1.3.0","ShareS.exe");
+        if (Owned(file,last)) return last;
         string recent=Path.Combine(Directory.GetParent(folder).FullName,"1.2.0","ShareS.exe");
         if (Owned(file,recent)) return recent;
         string old=Path.Combine(Directory.GetParent(folder).FullName,"1.1.0","ShareS.exe");
@@ -135,7 +137,7 @@ partial class ShareS {
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
         if (remove) {
-            if (MessageBox.Show("Remove ShareS 1.4.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
+            if (MessageBox.Show("Remove ShareS 1.5.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
                 "ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
             Remove();
             MessageBox.Show("ShareS removed.","ShareS Setup");
@@ -143,10 +145,10 @@ partial class ShareS {
         }
         using (var form=new Form {Text="ShareS Setup",ClientSize=new Size(510,315),StartPosition=FormStartPosition.CenterScreen,
                FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White}) {
-            form.Controls.Add(new Label {Text="ShareS   /   1.4.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
+            form.Controls.Add(new Label {Text="ShareS   /   1.5.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
                 ForeColor=Color.FromArgb(0,116,104),Left=24,Top=18,Width=460,Height=45});
             form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and a Start menu shortcut. Find ShareS in the Windows tray. First setup shows a private one-time code.\n\n"+
-                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.4.0." : "Setup will not enable launch at sign-in.")+
+                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.5.0." : "Setup will not enable launch at sign-in.")+
                 "\nClose previous ShareS consoles first.\n\n"+folder,Left=26,Top=72,Width=460,Height=176});
             var cancel=new Button {Text="Cancel",Left=168,Top=255,Width=100,Height=40,DialogResult=DialogResult.Cancel};
             var install=new Button {Text="Install and open",Left=280,Top=255,Width=200,Height=40,DialogResult=DialogResult.OK,
@@ -256,7 +258,7 @@ partial class ShareS {
             };
             menu.Items.Add("Stop ShareS and exit",null,delegate {stop();});
             tray.Icon=brand;
-            tray.Text="ShareS 1.4.0";
+            tray.Text="ShareS 1.5.0";
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=delegate {open();};
             child.Start();
@@ -268,6 +270,14 @@ partial class ShareS {
                 while (lines.TryDequeue(out line)) {
                     const string prefix="One-time administrator setup code:";
                     if (line.StartsWith(prefix)) { code=line.Substring(prefix.Length).Trim();showCode.Visible=true; }
+                    if (line.StartsWith("Local approval: ")) {
+                        var local=line.Substring("Local approval: ".Length);
+                        if (Regex.IsMatch(local,@"\Ahttp://127\.0\.0\.1:\d{1,5}/#[a-f0-9]{48}\z")) {
+                            address=local;
+                            dashboard.Text="Open screen approval";
+                            dashboard.Enabled=true;
+                        }
+                    }
                     if (line=="Kiosk listener ready.") {status="ShareS field agent running";ready=true;}
                     int i=line.LastIndexOf("http://127.0.0.1:",StringComparison.Ordinal);
                     if (i>=0 && System.Text.RegularExpressions.Regex.IsMatch(line.Substring(i),@"^http://127\.0\.0\.1:\d{1,5}$")) {
@@ -423,12 +433,12 @@ partial class ShareS {
 
     static ProcessStartInfo Launch(string[] cfg) {
         if (cfg.Length!=3 || cfg[1].Contains("\"")) throw new InvalidDataException();
-        bool field = cfg[0]=="2" || cfg[0]=="4";
+        bool field = cfg[0]=="2" || cfg[0]=="4" || cfg[0]=="5";
         string args;
         if (field) {
             if (!File.Exists(cfg[1]) || !Path.GetFileName(cfg[1]).Equals("field.env",StringComparison.OrdinalIgnoreCase))
                 throw new Exception("Select the field.env file from a trusted pair.");
-            args = "--env-file=field.env \""+Path.Combine(root,"field","main.mjs")+"\"" + (cfg[0]=="4" ? " --external" : " --lan");
+            args = "--env-file=field.env \""+Path.Combine(root,"field","main.mjs")+"\"" + (cfg[0]=="5" ? " --external --screen" : cfg[0]=="4" ? " --external" : " --lan");
         } else {
             if (cfg[0]=="1" && !File.Exists(cfg[1])) throw new Exception("Select your private fleet.json.");
             args = cfg[0]=="3" ? "developer/center.mjs" : "developer/dashboard.mjs " + (cfg[0]=="1" ? "--fleet \""+cfg[1]+"\"" : "--sandbox-fleet");
@@ -465,13 +475,13 @@ partial class ShareS {
             if (Owned(Link,Application.ExecutablePath)) return RunTray(Launch(cfg),false);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   1.4.0", ClientSize=new Size(500,446), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   1.5.0", ClientSize=new Size(500,446), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
             ForeColor=Color.FromArgb(0,116,104),Left=22,Top=16,Width=456,Height=42 });
         var mode = new ComboBox { Left=24,Top=68,Width=450,DropDownStyle=ComboBoxStyle.DropDownList };
-        mode.Items.AddRange(new [] {"Practice dashboard  •  Three signed workers","Fleet dashboard  •  Private fleet.json","Field agent  •  Private field.env (LAN)","Management server  •  Local console","Field agent  •  Private field.env (VPN)"});
-        Func<bool> fieldMode = () => mode.SelectedIndex==2 || mode.SelectedIndex==4;
+        mode.Items.AddRange(new [] {"Practice dashboard  •  Three signed workers","Fleet dashboard  •  Private fleet.json","Field agent  •  Private field.env (LAN)","Management server  •  Local console","Field agent  •  Private field.env (VPN)","Field agent  •  Tailscale + screen approval"});
+        Func<bool> fieldMode = () => mode.SelectedIndex==2 || mode.SelectedIndex==4 || mode.SelectedIndex==5;
         mode.SelectedIndex=Int32.Parse(cfg[0]);
         var path = new TextBox {Left=24,Top=112,Width=350,Text=cfg[1],ReadOnly=true};
         var browse = new Button {Left=385,Top=110,Width=90,Height=32,Text="Browse…"};
@@ -506,7 +516,7 @@ partial class ShareS {
             browse.Text=mode.SelectedIndex==3 ? "Invite…" : "Browse…";
             path.Text=mode.SelectedIndex==3 ? "Use Invite for an existing private pair" : path.Text;
             alerts.Enabled=!fieldMode();
-            info.Text=fieldMode() ? "Select a trusted field.env. Saved builds are verified at startup. Connect your private VPN before starting in VPN mode."
+            info.Text=mode.SelectedIndex==5 ? "Use a Tailscale pair. Keep the approval tab open. Each request needs your approval and a browser window selection." : fieldMode() ? "Select a trusted field.env. Saved builds are verified at startup. Connect your private VPN before starting in VPN mode."
                 : "ShareS runs in the Windows tray. Double-click to open the dashboard. Right-click to stop ShareS.";
         };
         mode.SelectedIndexChanged += delegate {path.Clear();alerts.Checked=false;autorun.Checked=false;update();};

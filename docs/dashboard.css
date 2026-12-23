@@ -602,3 +602,30 @@ button.badge:hover{box-shadow:0 0 0 2px currentColor}
 .sampleWindow{background:#114a47;color:#fff;border-radius:10px;padding:14px 20px;margin-top:10px;font:13px/1.5 var(--mono)}
 .sampleWindow strong{font:600 18px/1.5 'Segoe UI',sans-serif;display:block;margin:20px 0}
 @media(max-width:540px){.diagGrid{grid-template-columns:1fr;gap:8px}.vital{padding:8px 12px}}
+
+/* Consent and live view */
+#screens{margin:18px 0}
+#screenHint,#noScreens{color:var(--dim);font-size:14px;margin:5px 0 16px}
+#screenCount{background:color-mix(in srgb,var(--purple) 9%,transparent);color:var(--purple);border-radius:16px;padding:5px 12px;font-size:13px}
+#screenGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:14px}
+.screenTile{overflow:hidden;border:1px solid var(--rule);border-radius:14px;min-width:0;display:flex;flex-direction:column}
+.screenMedia{display:grid;place-items:center;isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#245160,transparent 80%),#102236;aspect-ratio:16/9;width:100%;color:#dbf8fa}
+.screenMedia:not(.streaming):before{content:"";position:absolute;inset:0;background:radial-gradient(#b7e6ea2b 1px,transparent 1px);background-size:15px 15px;mask-image:linear-gradient(0deg,#0002,#000)}
+.monitorGlyph{width:58px;height:39px;border:3px solid #92d5d1;border-radius:7px;position:relative}
+.monitorGlyph:before,.monitorGlyph:after{content:"";position:absolute;bottom:-11px;left:50%;height:3px;width:26px;transform:translateX(-50%);background:#92d5d1;border-radius:2px}
+.monitorGlyph:after{width:4px;height:8px}
+.screenBadge{position:absolute;top:10px;left:10px;max-width:92%;border-radius:7px;padding:4px 9px;font:600 12px/1.35 "Segoe UI",sans-serif;background:#071625cc;color:#dff7f9}
+.screenBadge:before{content:"";display:inline-block;width:7px;height:7px;background:#9eafbc;border-radius:100%;margin-right:6px}
+.streaming .screenBadge{top:auto;bottom:6px;left:7px;font-size:10px}
+.streaming .screenBadge:before{background:#5ceac0}
+.streaming .monitorGlyph{display:none}
+.screenMedia video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1;background:#06131e}
+.screenBody{display:flex;flex-direction:column;gap:6px;padding:13px 15px;flex:1}
+.screenBody small{font:13px/1.4 "Segoe UI",sans-serif}
+.screenActions{margin-top:auto;display:flex;gap:7px;flex-wrap:wrap;padding-top:6px}
+.screenActions button{flex:1;min-height:38px;text-wrap:nowrap;padding:7px 10px}
+.screenBody>button{border:none;background:transparent;color:var(--purple);font-size:13px;padding:6px 1px;text-align:center}
+#screenZoom{width:min(94vw,1240px);max-height:94dvh;padding:16px}
+#screenZoomBody .screenMedia{margin-top:12px;max-height:77dvh;border-radius:10px}
+#screenZoomBody .screenBadge{font-size:14px}
+@media(max-width:580px){#screenGrid{grid-template-columns:1fr}.screenBody{padding:11px 13px}.screenActions button{min-height:43px}}

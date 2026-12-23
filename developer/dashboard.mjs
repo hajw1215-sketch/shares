@@ -1,3 +1,4 @@
+import { screenBroker } from './screens.mjs'
 import { trayStop } from '../shared/tray.mjs'
 import { programAlerts } from './program-alerts.mjs'
 import { watchPrograms,publicRows,catalog } from '../field/programs.mjs'
@@ -62,6 +63,7 @@ function priceFeatures(message) {
 export async function observe(exchange) {
   const status = await exchange({ op: 'status', dashboard:true })
   const details = {}
+  if (status?.screenReady===true) details.screenReady=true
   if (status?.programs) details.programs=publicRows(status.programs)
   if (status?.versions) details.versions=versionHistory(status.versions)
   if (status?.resources) {
@@ -213,6 +215,7 @@ export async function serve(sources, options = {}) {
   const files = new Map([
     ['/', ['text/html', page]],
     ['/qr-reader.js', ['text/javascript', await read('docs/qr-reader.js')]],
+    ['/screens.js', ['text/javascript', await read('docs/screens.js')]],
     ['/programs.js', ['text/javascript', await read('docs/programs.js')]],
     ['/plans.js', ['text/javascript', await read('docs/plans.js')]],
     ['/operations.js', ['text/javascript', await read('docs/operations.js')]],
@@ -252,6 +255,7 @@ export async function serve(sources, options = {}) {
     finally { busy.delete(item.id) }
   }
   const plans=options.planDir && await planner({dir:options.planDir,sources,devices,access,audit,busy,performer,closing:()=>closing})
+  const screens=center && !https && audit && screenBroker({sources,devices,audit})
   const localAlerts=programAlerts('Management PC',options.notify)
   const programs=center && options.planDir && await watchPrograms(join(options.planDir,'programs.json'),undefined,localAlerts.sample)
   const server = https ? httpsServer({key:https.key,cert:https.cert,minVersion:'TLSv1.3'}) : createServer()
@@ -279,6 +283,16 @@ export async function serve(sources, options = {}) {
     if (['/login','/logout','/users'].includes(path)) return access.handle(req,path,send)
     const session = access.session(req)
     if (!session) return send(401)
+    if (path==='/screens') {
+      if (!screens || req.method!=='POST' || session.role==='viewer') return send(403)
+      const valid=async()=>!closing && await access.current() && access.session(req)?.token===session.token
+      try {
+        const data=await requestBody(req,25000)
+        const result=await screens.use(data,session,valid)
+        if (!await valid()) return send(403)
+        return send(200,JSON.stringify(result),'application/json')
+      } catch { return send(409) }
+    }
     if (programs && path==='/catalog' && req.method==='GET') {
       if (https || session.role!=='admin' || process.platform!=='win32') return send(403)
       try {
@@ -421,6 +435,7 @@ export async function serve(sources, options = {}) {
       closing = true
       clearInterval(timer)
       clearInterval(planTimer)
+      if (screens) await screens.close()
       await plans?.drain()
       await new Promise(done => { server.close(done); server.closeAllConnections() })
       await Promise.all(sources.map(s => s.close?.()))

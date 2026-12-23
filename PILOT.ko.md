@@ -2,7 +2,7 @@
 
 [웹에서 먼저 실습](https://hajw1215-sketch.github.io/shares/?pilot=1) · [English](PILOT.md) · [결과 남기기](https://github.com/hajw1215-sketch/shares/issues/1)
 
-고객 주문이 없는 승인된 테스트 PC만 사용합니다. 실습 명령은 [최신 소스](https://github.com/hajw1215-sketch/shares/archive/refs/heads/main.zip)에 들어 있습니다. v1.4.0 설치 파일에는 포함되지 않습니다.
+고객 주문이 없는 승인된 테스트 PC만 사용합니다. 실습 명령은 [최신 소스](https://github.com/hajw1215-sketch/shares/archive/refs/heads/main.zip)에 들어 있습니다. v1.5.0 설치 파일에는 포함되지 않습니다.
 
 ## 1. 관리 PC에서 준비
 

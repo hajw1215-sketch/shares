@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareS · Local screen approval</title>
+<style>
+*{box-sizing:border-box}body{background:#eef5f5;color:#17283e;font:16px/1.52 "Segoe UI",sans-serif;margin:0;padding:5vw}
+main{max-width:620px;margin:auto;padding:clamp(18px,5vw,40px);background:white;border:1px solid #d5e6e3;border-radius:24px}
+header,.buttons{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;color:#067263;font-weight:700}
+p{color:#4b6074}h1{font-size:25px;line-height:1.35;margin:35px 0 12px}button{font:inherit;font-weight:600;cursor:pointer;padding:11px 16px;border-radius:9px;border:1px solid #c4d5d4;background:white}
+#permit{background:#006f60;color:white}#end{color:#a52735}video{display:block;width:100%;max-height:280px;background:#101f31;border-radius:12px;margin:20px 0} [hidden]{display:none!important}small{color:#607282}strong{overflow-wrap:anywhere}
+</style>
+<main>
+<header>ShareS　/　Tailscale <small id="local"></small></header>
+<h1 id="title" role="status"></h1>
+<strong id="actor"></strong>
+<p id="copy"></p>
+<video hidden autoplay playsinline muted id="surface"></video>
+<div class="buttons"><button hidden id="permit"></button><button hidden id="end"></button></div>
+<p id="warning" role="alert"></p>
+<small id="tip"></small>
+</main>
+<script src="/share.js"></script>
+</html>
