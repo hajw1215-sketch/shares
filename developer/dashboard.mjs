@@ -1,3 +1,4 @@
+import {desk,portal} from './desk.mjs'
 import { screenBroker } from './screens.mjs'
 import { trayStop } from '../shared/tray.mjs'
 import { programAlerts } from './program-alerts.mjs'
@@ -215,6 +216,9 @@ export async function serve(sources, options = {}) {
   const files = new Map([
     ['/', ['text/html', page]],
     ['/qr-reader.js', ['text/javascript', await read('docs/qr-reader.js')]],
+    ['/poster.js', ['text/javascript', await read('docs/poster.js')]],
+    ['/desk.js', ['text/javascript', await read('docs/desk.js')]],
+    ['/desk.css', ['text/css', await read('docs/desk.css')]],
     ['/quality.js', ['text/javascript', await read('docs/quality.js')]],
     ['/screens.js', ['text/javascript', await read('docs/screens.js')]],
     ['/programs.js', ['text/javascript', await read('docs/programs.js')]],
@@ -259,6 +263,8 @@ export async function serve(sources, options = {}) {
   const screens=center && !https && audit && screenBroker({sources,devices,audit})
   const localAlerts=programAlerts('Management PC',options.notify)
   const programs=center && options.planDir && await watchPrograms(join(options.planDir,'programs.json'),undefined,localAlerts.sample)
+  const hub=center&&!https&&options.planDir&&audit&&await desk({dir:options.planDir,audit,identity:access.identity,active:access.current,env:options.deskEnv})
+  let guest
   const server = https ? httpsServer({key:https.key,cert:https.cert,minVersion:'TLSv1.3'}) : createServer()
   const authority = ()=>address+(https && server.address().port===443 ? '' : ':'+server.address().port)
   const origin = ()=>(https ? 'https://' : 'http://')+authority()
@@ -266,7 +272,7 @@ export async function serve(sources, options = {}) {
     const send = (code, body = '', type = 'text/plain') => {
       res.writeHead(code, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" })
+        'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" })
       res.end(body)
     }
     if (closing || (accept && !accept(req.socket.remoteAddress))) return send(403)
@@ -281,9 +287,20 @@ export async function serve(sources, options = {}) {
     if (req.headers['x-shares'] !== 'dashboard') return send(403)
     if (req.method === 'POST' && req.headers.origin !== origin()) return send(403)
     if (!await access.current()) return send(401)
+    if (hub&&path==='/factor')return access.handle(req,path,send)
     if (['/login','/logout','/users'].includes(path)) return access.handle(req,path,send)
     const session = access.session(req)
     if (!session) return send(401)
+    if (path==='/desk') {
+      if(!guest||req.method!=='POST'||!session.mfa||session.role==='viewer')return send(403)
+      const valid=async()=>!closing&&await access.current()&&access.session(req)?.token===session.token
+      try{
+        const input=await requestBody(req,25000)
+        const reply=await hub.controller(input,session,valid)
+        if(!await valid())return send(403)
+        return send(200,JSON.stringify({...reply,portal:guest.url}),'application/json')
+      }catch{return send(409)}
+    }
     if (path==='/screens') {
       if (!screens || req.method!=='POST' || session.role==='viewer') return send(403)
       const valid=async()=>!closing && await access.current() && access.session(req)?.token===session.token
@@ -421,6 +438,8 @@ export async function serve(sources, options = {}) {
   })
   server.listen(options.port ?? 0, address)
   await once(server, 'listening')
+  if(hub)try {guest=await portal(hub,options.deskEnv,options.deskPort)}
+  catch(err){hub.close();server.close();await programs?.close();throw err}
   const refresh = () => devices.forEach((d,i) => {
     const current = d.get()
     if (current.state === 'offline') books[i].sample(current)
@@ -436,6 +455,8 @@ export async function serve(sources, options = {}) {
       closing = true
       clearInterval(timer)
       clearInterval(planTimer)
+      guest?.close()
+      if(hub)hub.close()
       if (screens) await screens.close()
       await plans?.drain()
       await new Promise(done => { server.close(done); server.closeAllConnections() })

@@ -27,7 +27,7 @@ export async function startCenter(dir=home,env=process.env,args=[],port=8740) {
     https = {address,key,cert}
   }
   const center = await registry(dir,await stage(env))
-  return serve(center.sources,{center,planDir:dir,audit:await journal(dir),accountFile:join(dir,'accounts.json'),
+  return serve(center.sources,{center,deskEnv:env,deskPort:port===0?0:Number(env.SHARES_JOIN_PORT||8741),planDir:dir,audit:await journal(dir),accountFile:join(dir,'accounts.json'),
     directory:join(dir,'history'),notify,port,https})
 }
 

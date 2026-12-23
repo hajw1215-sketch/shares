@@ -20,6 +20,7 @@ function consoleAccess($,t,demo,ready,repaint) {
     $('manage').hidden = demo || user?.role !== 'admin'
     $('logout').hidden = demo
     $('account').textContent = demo ? t('Preview role','역할 미리보기') : user ? user.name+' · '+roles()[user.role] : ''
+    $('otpLabel').hidden=setup||!center
     $('codeLabel').hidden = !setup
     $('code').required = setup
     $('loginHeading').textContent = $('enter').textContent = setup ? t('Create administrator','관리자 만들기') : t('Sign in','로그인')
@@ -78,12 +79,12 @@ function consoleAccess($,t,demo,ready,repaint) {
     event.preventDefault()
     $('enter').disabled = true
     try {
-      user = await api('/login',{name:$('username').value,password:$('password').value,code:$('code').value})
+      user = await api('/login',{name:$('username').value,password:$('password').value,otp:$('otp').value.trim(),code:$('code').value})
       $('login').reset()
       words()
       ready()
     } catch (err) {
-      $('password').value = ''
+      $('otp').value=$('password').value = ''
       $('loginError').textContent = err.message==='429' ? t('Wait a minute and retry.','1분 후 다시 시도하세요.')
         : t('Sign-in failed. Check credentials and setup code.','로그인 정보를 확인하세요. 최초 설정 시 콘솔 코드가 필요합니다.')
     } finally { $('enter').disabled = false }
@@ -102,5 +103,5 @@ function consoleAccess($,t,demo,ready,repaint) {
     await change(data)
     if (!$('userError').textContent) $('newName').value = ''
   }
-  return {words,headers,api,admin:()=>user?.role==='admin',readOnly:()=>user?.role==='viewer'}
+  return {words,headers,api,who:()=>user,admin:()=>user?.role==='admin',readOnly:()=>user?.role==='viewer'}
 }

@@ -1,4 +1,4 @@
-import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=160'
+import { incidentBook, track, recommend, report, reportCsv, formatAlert } from './fleet.js?v=170'
 'use strict'
 // The static site never contacts an agent. Only a ShareS server sets a different mode.
 function demoResources(i,ms) {
@@ -260,6 +260,7 @@ function startConsole() {
     return item
   }
   const access = consoleAccess($,t,demo,begin,paint)
+  const deskPanel=browserDesk({$,t,demo,center,access})
   const screens=screenWall({$,t,demo,center,access,label,element})
   const programs=programPanel({$,t,demo,center,access,label,element,clock})
   const highlight=()=>{
@@ -502,6 +503,7 @@ function startConsole() {
 
   function paint() {
     paintGuide()
+    deskPanel.render()
     screens.render(devices,error==='connection')
     programs.render(devices,error==='connection')
     const online = devices.filter(d => d.state === 'online').length

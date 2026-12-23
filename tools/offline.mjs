@@ -9,15 +9,17 @@ export async function standalone(view = 'dashboard') {
   if (!['dashboard','lab'].includes(view)) throw Error('Choose dashboard or lab')
   const lab = view === 'lab'
   const scriptName = lab ? 'demo' : 'dashboard'
+  const deskCSS=lab?'':await asset('desk.css')
   const logo = Buffer.from(await asset('mark.svg')).toString('base64')
   const css = await asset(scriptName + '.css')
   let page = (await asset(lab ? 'lab.html' : 'index.html'))
     .replaceAll('"mark.svg"', '"data:image/svg+xml;base64,' + logo + '"')
     .replaceAll('href="./"', 'href="https://hajw1215-sketch.github.io/shares/"')
     .replace('href="lab.html"', 'href="https://hajw1215-sketch.github.io/shares/lab.html"')
+    .replace(/<link rel="stylesheet" href="desk\.css[^"]*">/,()=>'<style>'+deskCSS+'</style>')
     .replace(/<link rel="stylesheet" href="(?:dashboard|demo)\.css[^"]*">/, () => '<style>' + css + '</style>')
   if (!lab) page = page.replace('<script type="module" src="dashboard.js','<script src="dashboard.js')
-  for (const name of (lab ? ['modules', scriptName] : ['modules', 'qr-reader', 'quality', 'screens', 'programs', 'plans', 'operations', 'center', 'access', 'diagnosis', scriptName])) {
+  for (const name of (lab ? ['modules', scriptName] : ['modules', 'qr-reader', 'quality', 'screens', 'programs', 'plans', 'operations', 'center', 'poster', 'desk', 'access', 'diagnosis', scriptName])) {
     let js = await asset(name + '.js')
     if (name === 'dashboard') {
       const shared = (await asset('fleet.js')).replace(/^export function /gm,'function ')

@@ -1,0 +1,53 @@
+.guestPage{margin:0;background:#edf3f1;color:#153c39;font:16px/1.55 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.guestPage [hidden],#connect [hidden]{display:none!important}
+.guestMain{max-width:680px;margin:4vh auto;padding:0 18px 50px}
+.guestPage header{letter-spacing:.03em;font-size:20px;color:#096d60}
+.guestPage h1{letter-spacing:-.04em;font-size:clamp(25px,4vw,36px)}
+.guestPage h2{margin:5px 0}
+.guestPage section{background:white;border:1px solid #d6e4e0;margin:18px 0;border-radius:20px;padding:22px}
+.guestPage button,.guestPage input{font:inherit;color:inherit;border-radius:10px;border:1px solid #bbcfca;padding:10px 14px;background:white;max-width:100%;box-sizing:border-box}
+.guestPage input{width:100%;display:block;margin:5px 0 12px}
+.guestPage p{color:#47615f}
+.guestPage button{margin:5px 3px 0 0;font-weight:600;cursor:pointer}
+.guestPage button:disabled{opacity:.6}
+.guestPage .primary{background:#006b5c;color:white}
+.guestPage .stopNow{background:#a62634;color:white}
+.guestPage video,#deskVideo{width:100%;max-height:64vh;object-fit:contain;border-radius:10px;margin-top:12px}
+.guestPage #pin{font:bold 44px monospace;letter-spacing:.07em}
+.guestPage #viewStatus{color:#983f1e;font-weight:bold}
+.guestPage #adResult:not(:empty){background:#ecf5f1;border-radius:10px;margin-top:18px;padding:17px;white-space:pre-wrap}
+.deskCap{color:var(--purple,#087367);font:700 11px/1.6 system-ui;letter-spacing:.1em}
+#connect{margin:15px 0 20px;scroll-margin-top:84px}
+#connect h2{margin:5px 0}
+.studioGrid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:stretch;margin-top:16px}
+.briefPane{align-self:center;min-width:0}
+.briefPane p,#portalTip,#deskMessage,#adMeta{color:var(--dim);font-size:14px;margin:9px 0 14px}
+#adMeta{display:block;margin-bottom:0}
+#deskMessage:empty{display:none}
+.adPoster{border-radius:18px;position:relative;display:flex;align-items:center;overflow:hidden;color:#fff2d6;background:radial-gradient(ellipse at 90% 130%,#48856c,transparent 59%),#123f39;min-height:242px}
+.adPoster:before{content:"";position:absolute;right:-2%;top:12%;width:43%;aspect-ratio:1;background:#fab45f;border-radius:50%}
+.adPoster>div{width:54%;padding:23px 0 23px 6%;position:relative;z-index:1}
+.adPoster svg{position:absolute;width:35%;height:89%;bottom:2%;right:3%}
+.adPoster span,.adPoster small{letter-spacing:.13em;font-size:10px;font-weight:700}
+.adPoster strong{display:block;margin:15px 0;font:600 clamp(22px,2.1vw,31px)/1.18 Georgia,serif;letter-spacing:-.03em;word-break:keep-all}
+.deskBtns,.deskLine{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#connect input:not([type=checkbox]){font:inherit;max-width:100%;border:1px solid var(--rule);padding:10px;border-radius:9px;background:transparent;color:inherit}
+#connect input[type=checkbox]{width:17px;height:17px;vertical-align:middle;margin-right:6px}
+#connect code{word-break:break-all;display:block;padding:12px}
+#deskPin{width:102px;letter-spacing:.2em}
+#deskName{width:175px}
+#deskAdmin,.deskLine{border-top:1px solid var(--rule);padding:16px 0 0;margin-top:16px}
+#portalURL{display:inline-block;color:var(--purple);margin-bottom:14px;overflow-wrap:anywhere}
+.deskLine>strong{flex:1;min-width:145px}
+.deskLine small{display:block;color:var(--dim);font-weight:400}
+#deskWindow{width:min(90vw,1000px)}
+@media(max-width:800px){.studioGrid{grid-template-columns:1fr;gap:16px}.adPoster{min-height:211px}.deskBtns label{min-width:110px}#connect .row{flex-wrap:wrap}}
+
+#connect{clear:both}
+#connect .adPoster small{color:#fcebd0}
+.posterDialog{padding:18px;width:min(90vw,555px);max-height:91vh;box-sizing:border-box;background:white;color:#153b37;border:0;border-radius:18px}
+.posterDialog::backdrop{background:#051d23ad}
+.posterDialog img{display:block;width:100%;max-height:65vh;object-fit:contain}
+.posterDialog p{font:14px/1.45 system-ui;color:#354a49}
+.posterDialog a{display:inline-block;background:#006b5c;color:white;border-radius:9px;padding:10px 16px;font:600 15px system-ui;text-decoration:none}
+.posterDialog button{float:right}

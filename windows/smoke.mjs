@@ -40,7 +40,7 @@ const center = await startCenter(directory,{},[],0)
 try {
   assert.ok(center.setup)
   assert.match(await (await fetch(center.url)).text(),/data-mode="center"/)
-  for (const name of ['center','qr-reader','programs','plans','operations','quality','screens']) assert.equal((await fetch(center.url+'/'+name+'.js')).status,200)
+  for (const name of ['center','qr-reader','programs','plans','operations','quality','screens','poster','desk']) assert.equal((await fetch(center.url+'/'+name+'.js')).status,200)
 } finally {
   await center.close()
   await rmdir(directory)

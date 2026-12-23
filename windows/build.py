@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory(prefix='shares-build-') as work:
             out.writestr('NODE-LICENSE.txt',runtime.read(NODE+'/LICENSE'))
         out.write(launcher,'ShareS.exe')
         for name in ['LICENSE','package.json','windows/smoke.mjs','field/share.js','field/share.html','tools/pair.py','tools/requirements.txt','node_modules/wabt/index.js',
+                     'node_modules/otpauth/package.json','node_modules/otpauth/LICENSE.md','node_modules/otpauth/dist/otpauth.node.mjs',
                      'node_modules/qrcode-generator/package.json','node_modules/qrcode-generator/dist/qrcode.mjs',
                      'node_modules/wabt/package.json','node_modules/wabt/LICENSE']:
             out.write(ROOT/name,name)

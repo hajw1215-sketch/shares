@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareS · Connect to a host</title><link rel="stylesheet" href="/desk.css"></head>
+<body class="guestPage">
+<main class="guestMain">
+<header><b>ShareS</b> <span> / FIELD</span></header>
+<h1 data-ko="메인 PC에 연결">Connect to a host</h1>
+<p id="note" aria-live="polite"></p>
+<section id="start">
+<p data-ko="신뢰하는 관리 PC와만 연결하세요. 앱 설치나 계정 로그인이 필요 없습니다.">Connect only to a host you trust. No account or app is required here.</p>
+<button class="primary" id="resume" hidden data-ko="등록 기기로 연결">Reconnect this device</button>
+<button id="fresh" data-ko="일회용 코드 만들기">Create a single-use code</button>
+<button id="erase" hidden data-ko="저장된 키 지우기">Clear local key</button>
+</section>
+<section id="waiting" hidden>
+<p data-ko="관리자에게만 이 코드를 전달하세요. 5분 동안 한 번만 사용할 수 있습니다.">Give this code only to your administrator. Single use, expires in 5 minutes.</p>
+<strong id="pin"></strong></section>
+<section id="confirm" hidden><h2 data-ko="이 요청을 승인할까요?">Allow this request?</h2>
+<p id="invitation"></p><p data-ko="화면은 별도로 허용해야 합니다. 공용 PC에서는 등록하지 마세요.">Screen access needs separate permission. Never register a shared browser.</p>
+<button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
+<button id="reject" data-ko="거절">Decline</button></section>
+<div id="linked" hidden>
+<section id="ads" hidden>
+<span class="deskCap" data-ko="메인 PC의 로컬 모델">HOST PC · LOCAL MODEL</span>
+<h2 data-ko="광고 문구 만들기">Write an ad</h2>
+<p id="model"></p>
+<label><span data-ko="제품">Product</span><input id="product" maxlength="100" autocomplete="off"></label>
+<label><span data-ko="혜택">Offer</span><input id="offer" maxlength="100" autocomplete="off"></label>
+<p data-ko="두 입력값이 관리 PC로 전송됩니다. 개인정보는 입력하지 마세요. 결과를 검토한 뒤 사용하세요.">Both fields go to the host. Omit personal data and review the copy before use.</p>
+<button id="create" class="primary" data-ko="메인 PC에서 생성">Generate on host</button>
+<div id="adResult" role="status"></div><button hidden id="saveAd" data-ko="광고 PNG 저장">Save ad PNG</button>
+</section>
+<section>
+<h2 data-ko="보기 전용 화면 공유">View-only screen sharing</h2>
+<p data-ko="선택한 화면을 상대방이 복사할 수 있습니다. 소리와 원격 입력은 제외됩니다.">A viewer could copy the selected window. No audio or remote input.</p>
+<p id="viewStatus"></p>
+<p id="warning"></p>
+<button class="primary" hidden id="share" data-ko="승인하고 창 선택">Approve and choose window</button>
+<button hidden id="decline" data-ko="거절">Decline</button>
+<p id="explain"></p>
+<button id="arm" hidden data-ko="창 선택 후 1시간 사전 허용">Choose window and pre-authorize for 1 hour</button>
+<button id="stop" class="stopNow" hidden data-ko="공유 및 사전 허용 중지">Stop sharing and pre-authorization</button>
+<video id="preview" autoplay playsinline muted hidden></video></section>
+<button id="forget" hidden data-ko="기기 등록 해제">Unregister</button>
+</div>
+<button id="leave" hidden data-ko="연결 종료">Disconnect</button>
+</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/join.js"></script></body></html>

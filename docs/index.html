@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShareS · Windows monitoring & fleet operations</title>
-<meta name="description" content="Monitor Windows apps and services, compare uptime and review recovery events. Try the interactive simulation in your browser.">
+<title>ShareS · Share your local AI with field devices</title>
+<meta name="description" content="Let other browsers request ad copy from your host PC's local AI and share approved windows. Try the interactive simulation in your browser.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="dashboard.css?v=160">
+<link rel="stylesheet" href="desk.css?v=170">
+<link rel="stylesheet" href="dashboard.css?v=170">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.6.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.7.0</small></div>
 <nav class="rail"><a href="#workspace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-ko="개요">Overview</span></a><a href="#programs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM3 9h18M7 14l2 2-2 2m5 0h4"/></svg><span data-ko="프로그램">Programs</span></a><a href="#fleet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg><span data-ko="기기">Devices</span></a><a href="#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m7 11V3m7 17v-7"/></svg><span data-ko="통계">Reports</span></a><a href="#incidents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20L12 3m0 7v4m0 3v.1"/></svg><span data-ko="장애 이력">Incidents</span></a><a href="#activity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span data-ko="최근 활동">Activity</span></a></nav>
 <nav class="extras"><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button type="button" id="theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><span></span></button><button id="lang">한국어</button></nav></div></header>
 <section class="wrap" id="gate" hidden>
@@ -19,6 +20,7 @@
 <h1 id="loginHeading"></h1><p id="loginTip"></p>
 <label><span data-ko="사용자 이름">Username</span><input id="username" autocomplete="username" required pattern="[a-z][a-z0-9_.\-]{2,31}" maxlength="32"></label>
 <label><span data-ko="비밀번호">Password</span><input id="password" autocomplete="current-password" type="password" required minlength="12" maxlength="128"></label>
+<label id="otpLabel" hidden><span data-ko="인증 앱 코드 또는 복구 코드 · 설정한 경우">Authenticator or backup code · if enabled</span><input id="otp" type="password" maxlength="32" autocomplete="one-time-code"></label>
 <label id="codeLabel" hidden><span data-ko="콘솔의 일회용 설정 코드">One-time setup code from the console</span><input id="code" autocomplete="off" maxlength="24"></label>
 <button class="primary" id="enter"></button><p role="alert" id="loginError"></p>
 </form></section>
@@ -28,6 +30,53 @@
 <select id="previewRole" aria-label="Preview role" hidden><option value="admin" data-ko="관리자">Administrator</option><option value="operator" data-ko="운영자">Operator</option><option value="viewer" data-ko="조회자">Viewer</option></select></div>
 <div class="identityLine">
 <button id="manage" hidden data-ko="계정 관리">Accounts</button><button id="logout" hidden data-ko="로그아웃">Sign out</button></div></div>
+<section class="panel" id="connect" hidden aria-labelledby="deskTitle">
+<div class="row"><div><span class="deskCap">SHARES  /  HOST AI</span>
+<h2 id="deskTitle" data-ko="메인 PC의 AI를 다른 기기에서">Use your host’s AI from another device</h2></div><b id="deskState" class="deskCap"></b></div>
+<div id="showcase" class="studioGrid" hidden>
+<div class="briefPane"><strong data-ko="현장 브라우저 → 메인 PC → 광고 완성">Field browser → Host PC → Finished ad</strong>
+<p data-ko="모델과 API 키는 현장에 필요 없습니다. 이 예시는 메인 PC에서 미리 생성했습니다.">No model or API key on the field device. These examples were generated on the host in advance.</p>
+<span class="deskCap" data-ko="제품 및 혜택">BRIEF</span>
+<p data-ko="달빛 카페 아이스 라테 · 오후 2~5시 20% 할인">Moonlight Café iced latte · 20% off from 2 to 5 pm</p>
+<div class="deskBtns"><button class="primary" id="playAd" data-ko="생성 결과 보기">Reveal host output</button>
+<button id="saveExample" hidden data-ko="광고 PNG 저장">Save ad PNG</button><button id="tryDesk" data-ko="접속 체험">Try access</button></div>
+<small id="adMeta" role="status"></small></div>
+<div class="adPoster">
+<div><span>MOONLIGHT　 /　 CAFÉ</span><strong id="adCopy"></strong><small>02 PM　—　05 PM</small></div>
+<svg viewBox="0 0 180 250" aria-hidden="true"><defs><linearGradient id="latte" x2="0" y2="1"><stop stop-color="#693117"/><stop offset=".38" stop-color="#c06a31"/><stop offset=".87" stop-color="#f5d397"/></linearGradient></defs>
+<ellipse cx="89" cy="227" rx="72" ry="11" fill="#351d0e" opacity=".32"/>
+<path d="M112 68 146 6" stroke="#eedec2" stroke-width="9"/>
+<path d="M28 59 Q87 44 152 59 L134 216 Q85 232 45 216Z" fill="url(#latte)" stroke="#fff0d0" stroke-width="4"/>
+<path d="M40 135Q73 175 112 126T141 150L132 212Q80 224 48 212Z" fill="#ffe5b0" opacity=".54"/>
+<ellipse cx="90" cy="60" rx="62" ry="14" fill="#934626" stroke="#ffddad" stroke-width="5"/>
+<g fill="#ffeec9" opacity=".8"><rect x="48" y="40" width="30" height="23" rx="6" transform="rotate(13 63 55)"/><rect x="88" y="46" width="34" height="21" rx="6" transform="rotate(-20 105 55)"/></g>
+<path d="m42 77 12 117" stroke="white" stroke-width="6" opacity=".5"/>
+<circle cx="91" cy="138" r="32" fill="#133e39"/><path d="M96 120a19 19 0 1 0 11 31 20 20 0 0 1-11-31" fill="#fff2ce"/></svg>
+</div></div>
+<div id="factorBox" hidden>
+<p data-ko="관리 PC에서 인증 앱을 등록한 후 브라우저 연결을 사용할 수 있습니다.">Set up an authenticator on this host to use browser connections.</p>
+<input id="factorPassword" type="password" autocomplete="current-password" aria-label="Account password" placeholder="Password">
+<button id="factorStart" data-ko="2단계 인증 설정">Set up two-factor sign-in</button>
+<div id="verifyFactor" hidden><p data-ko="인증 앱에 시간 기반 키로 직접 추가하세요. 이 키는 공유하지 마세요.">Enter this private setup key in a time-based authenticator. Keep it private.</p>
+<code id="factorSeed"></code>
+<input id="factorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Authenticator code" placeholder="000000">
+<button class="primary" id="factorConfirm" data-ko="인증 확인">Verify code</button></div></div>
+<div id="recoveryBox" hidden><p data-ko="일회용 복구 코드를 별도 보관하세요. 다시 표시되지 않습니다.">Save this single-use recovery code privately. It will only appear once.</p>
+<code id="backupValue"></code> <button id="hideRecovery" data-ko="보관 완료">Saved</button></div>
+<div id="deskOps" hidden>
+<div id="deskAdmin">
+<p id="portalTip"></p><a id="portalURL" target="_blank" rel="noreferrer"></a>
+<div class="deskBtns"><input id="deskPin" aria-label="Connection code" inputmode="numeric" maxlength="6" placeholder="000000">
+<input id="deskName" aria-label="Device label" value="Studio 01" maxlength="40">
+<label><input type="checkbox" id="registerDesk"><span data-ko="기기 등록">Remember device</span></label>
+<label><input type="checkbox" id="allowWriter"><span data-ko="광고 AI 허용">Allow ad writer</span></label>
+<button id="deskLink" class="primary" data-ko="연결 요청">Request link</button></div>
+</div>
+<div id="browserList"></div>
+</div>
+<p role="status" id="deskMessage"></p>
+<dialog id="deskWindow"><div class="row"><strong id="deskViewer"></strong><button id="endDesk" data-ko="시청 종료">End view</button></div><p id="deskWait"></p><video id="deskVideo" autoplay muted playsinline></video></dialog>
+</section>
 <section id="members" class="panel" hidden>
 <h2 data-ko="계정 및 권한 관리">Accounts &amp; roles</h2>
 <p data-ko="조회자는 이력과 통계만 볼 수 있고, 운영자는 허용된 기기를 복구할 수 있습니다. 관리자만 계정을 관리합니다.">Viewers can read and export reports. Operators can restore approved devices. Only administrators can manage users.</p>
@@ -237,14 +286,16 @@
 <a href="#workspace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-ko="개요">Overview</span></a><a href="#programs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM3 9h18M7 14l2 2-2 2m5 0h4"/></svg><span data-ko="프로그램">Programs</span></a><a href="#fleet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg><span data-ko="기기">Devices</span></a><a href="#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m7 11V3m7 17v-7"/></svg><span data-ko="통계">Reports</span></a><a href="#incidents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20L12 3m0 7v4m0 3v.1"/></svg><span data-ko="장애 이력">Incidents</span></a></nav>
 </main>
 <script src="modules.js"></script>
-<script src="qr-reader.js?v=160"></script>
-<script src="quality.js?v=160"></script>
-<script src="screens.js?v=160"></script>
-<script src="programs.js?v=160"></script>
-<script src="plans.js?v=160"></script>
-<script src="operations.js?v=160"></script>
-<script src="center.js?v=160"></script>
-<script src="access.js?v=160"></script>
-<script src="diagnosis.js?v=160"></script>
-<script type="module" src="dashboard.js?v=160"></script>
+<script src="qr-reader.js?v=170"></script>
+<script src="quality.js?v=170"></script>
+<script src="screens.js?v=170"></script>
+<script src="programs.js?v=170"></script>
+<script src="plans.js?v=170"></script>
+<script src="operations.js?v=170"></script>
+<script src="center.js?v=170"></script>
+<script src="poster.js?v=170"></script>
+<script src="desk.js?v=170"></script>
+<script src="access.js?v=170"></script>
+<script src="diagnosis.js?v=170"></script>
+<script type="module" src="dashboard.js?v=170"></script>
 </body></html>
