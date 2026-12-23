@@ -1,6 +1,6 @@
 # ShareS pilot on two test PCs
 
-Can the management PC still identify the right build after the field agent restarts? Use a **spare kiosk with no customer traffic** and synthetic orders. This guide uses the [current main branch](https://github.com/hajw1215-sketch/shares/archive/refs/heads/main.zip). The new pilot command is not in the v1.7.0 installer.
+Can the management PC still identify the right build after the field agent restarts? Use a **spare kiosk with no customer traffic** and synthetic orders. This guide uses the [current main branch](https://github.com/hajw1215-sketch/shares/archive/refs/heads/main.zip). The new pilot command is not in the v1.8.0 installer.
 
 [Try the browser simulation first](https://hajw1215-sketch.github.io/shares/?pilot=1) · [한국어 실습](PILOT.ko.md) · [Report a result](https://github.com/hajw1215-sketch/shares/issues/1)
 

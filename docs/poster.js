@@ -40,6 +40,13 @@ function saveAdPoster(product,copy) {
     if(rows.length*size*1.32>630)continue
     const top=682-(rows.length-1)*size*.66
     rows.forEach((row,i)=>ctx.fillText(row,86,top+i*size*1.32,910))
+    showPicture(canvas,product,'ShareS-ad.png')
+    return true
+  }
+  return false
+}
+
+function showPicture(canvas,product,name){
     const ko=document.documentElement.lang==='ko'
     const dialog=document.createElement('dialog')
     dialog.className='posterDialog'
@@ -47,10 +54,10 @@ function saveAdPoster(product,copy) {
     const close=document.createElement('button')
     const note=document.createElement('p')
     const image=document.createElement('img')
-    link.download='ShareS-ad.png'
+    link.download=name
     link.textContent=ko?'PNG 다운로드':'Download PNG'
     close.textContent=ko?'닫기':'Close'
-    note.textContent=ko?'1080 × 1080 · 다운로드가 안 되면 이미지를 길게 누르거나 우클릭해 저장하세요.':'1080 × 1080 · Long-press or right-click the image to save if downloads are unavailable.'
+    note.textContent=ko?canvas.width+' × '+canvas.height+' · 다운로드가 안 되면 이미지를 길게 누르거나 우클릭해 저장하세요.':canvas.width+' × '+canvas.height+' · Long-press or right-click the image to save if downloads are unavailable.'
     close.onclick=()=>dialog.close()
     dialog.onclose=()=>{if(image.src)URL.revokeObjectURL(image.src);dialog.remove()}
     image.alt=product
@@ -60,7 +67,4 @@ function saveAdPoster(product,copy) {
     canvas.toBlob(blob=>{
       if(blob&&dialog.open)link.href=image.src=URL.createObjectURL(blob)
     },'image/png')
-    return true
-  }
-  return false
 }

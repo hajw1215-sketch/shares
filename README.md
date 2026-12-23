@@ -1,26 +1,32 @@
-# ShareS · Run AI on one PC and use it from another
+# ShareS · One host AI, multiple browsers
 
-**[Try the café ad demo](https://hajw1215-sketch.github.io/shares/?v=170#connect)** · [Connect a browser](BROWSER.md) · [한국어 설정](TWO-PC.ko.md#메인-pc의-ai-공유)
+**[Replay three AI tasks](https://hajw1215-sketch.github.io/shares/?v=180#connect)** · [Host setup](BROWSER.md) · [한국어 설정](TWO-PC.ko.md#메인-pc의-ai-공유) · [Download v1.8.0](https://github.com/hajw1215-sketch/shares/releases/tag/v1.8.0)
 
-A tablet can write a promotion without a model or API key. Enter the product and offer on the tablet, let the main PC generate the copy, then save a 1080×1080 poster in the browser. The host runs the model. The field browser can use the ad writer without sharing its screen.
+Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest devices need no model, API key, VPN client or screen sharing permission.
 
-In the [public demo](https://hajw1215-sketch.github.io/shares/?v=170#connect), choose **Reveal host output → Save ad PNG**. The example uses saved output from a real local Qwen run. **Try access** demonstrates registration and revocation with a simulated device.
+Try **Replay 3 tasks**. Name a café in chat, summarize a team memo, then save a landscape illustration. The public page simulates three devices with saved outputs from a local Qwen run. It never connects to your host.
 
-For live use, the management server offers single-use codes, remembered browsers, authenticator sign-in and separate AI and viewing permissions. Tailscale is optional for this browser path. External devices need a self-hosted HTTPS guest site. Only a window selected in advance can be revisited unattended, for up to an hour while the sharing tab remains open.
+| On the guest | On the host |
+| --- | --- |
+| Ask follow-up questions, draft, rewrite, summarize or translate short TXT and Markdown files | Choose llama.cpp, Ollama or explicitly enabled OpenAI text generation |
+| Generate a shape illustration, a landscape or a 512 × 512 PNG | Use a local text model for drawing instructions or configure a compatible image server |
+| Track queue position, cancel, download or send one result to a consenting peer | Manage tasks per browser without seeing the contents in the queue |
+
+For a cross-network trial, [start a temporary HTTPS link](BROWSER.md#temporary-link-without-a-vpn) with the optional Cloudflare connector on the host. The public guest page expires in 20 minutes. A six-digit code, an administrator with two-factor sign-in and field approval are required. For recurring use, configure a dedicated HTTPS guest site. Model files and the connector are separate downloads.
 
 ## Monitor and recover field PCs
 
-**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=170)** · [Replay a signed repair](#replay-a-signed-repair) · [v1.7.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v1.7.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
+**[Open the device dashboard](https://hajw1215-sketch.github.io/shares/?v=180)** · [Replay a signed repair](#replay-a-signed-repair) · [v1.8.0 downloads](https://github.com/hajw1215-sketch/shares/releases/tag/v1.8.0) · [Read the experiment](https://dev.to/_3c507e8a3e1e03e5f5ce5/the-kiosk-showed-1250-did-the-patch-actually-run-o6l) · [Give feedback](https://github.com/hajw1215-sketch/shares/issues/1)
 
 **Monitor Windows apps and services, compare uptime and restart approved apps after exit.** ShareS is a self-hosted dashboard for up to 12 paired field PCs. Monitor outages, recover a stopped worker and deploy a signed WebAssembly pricing module. The agent checks its signature and test orders before switching workers.
 
-[Download Windows x64 Setup (self-signed)](https://github.com/hajw1215-sketch/shares/releases/download/v1.7.0/ShareS-Setup-1.7.0-win-x64.exe) · [Start a management server](#management-server) · [Windows setup](#windows-setup-and-access) · [한국어 가이드](TWO-PC.ko.md)
+[Download Windows x64 Setup (self-signed)](https://github.com/hajw1215-sketch/shares/releases/download/v1.8.0/ShareS-Setup-1.8.0-win-x64.exe) · [Start a management server](#management-server) · [Windows setup](#windows-setup-and-access) · [한국어 가이드](TWO-PC.ko.md)
 
 ## View a field screen over Tailscale
 
-**[Try two live sample screens](https://hajw1215-sketch.github.io/shares/?v=170#screens)** — Choose **Request view → Simulate approval** on the first two kiosks. Enlarge one, stop it and check that the other keeps playing. The demo sends generated video between two WebRTC peers in your own tab. It never asks for your screen.
+**[Try two live sample screens](https://hajw1215-sketch.github.io/shares/?v=180#screens)** — Choose **Request view → Simulate approval** on the first two kiosks. Enlarge one, stop it and check that the other keeps playing. The demo sends generated video between two WebRTC peers in your own tab. It never asks for your screen.
 
-For a real session, use **v1.7.0 on both PCs** and a desktop browser with WebRTC and window sharing. Screen viewing is opt-in and starts disabled.
+For a real session, use **v1.8.0 on both PCs** and a desktop browser with WebRTC and window sharing. Screen viewing is opt-in and starts disabled.
 
 1. Connect both machines to your existing [Tailscale network](https://tailscale.com/download). Run `tailscale status` and `tailscale ip -4` on each. Follow [private VPN pairing](#connect-a-branch-over-a-private-vpn) with the two distinct Tailscale IPv4 addresses. Enroll the field PC in the [management server](#management-server). Transfer only its `field/` directory privately.
 2. On site, select **Field agent • Tailscale + screen approval** and the paired `field.env`. From a fresh field bundle you can instead run `node --env-file=field.env app/field/main.mjs --external --screen`. Keep the local approval tab open. Reopen it from the tray or the private link in the agent terminal. Never share this link.
@@ -43,7 +49,7 @@ Before rollout, repeat the test at the intended sites. Confirm authorization, pl
 
 [Watch the 90-second Windows setup guide (v1.4.0)](https://hajw1215-sketch.github.io/shares/install-windows.mp4) · [English subtitles](https://github.com/hajw1215-sketch/shares/releases/download/v1.4.0/ShareS-1.4.0-Setup.en.srt)
 
-The narrated guide combines rendered Windows dialogs and illustrated steps. It covers checking the self-signed installer, creating the first admin and monitoring an app. In the [simulation](https://hajw1215-sketch.github.io/shares/?v=170#programs), select **Checkout.exe → Simulate load → Incident history**. Then select **Simulate failed restart** to see a retry and the final hold. Simulated minutes take seconds. No local files are read.
+The narrated guide combines rendered Windows dialogs and illustrated steps. It covers checking the self-signed installer, creating the first admin and monitoring an app. In the [simulation](https://hajw1215-sketch.github.io/shares/?v=180#programs), select **Checkout.exe → Simulate load → Incident history**. Then select **Simulate failed restart** to see a retry and the final hold. Simulated minutes take seconds. No local files are read.
 
 On the monitored PC, open **ShareS** from Start. Select **Management server**, or **Field agent** with the correct `field.env`. Open **Diagnostics**, choose the monitored executable, then save. This never grants restart permission.
 
@@ -62,10 +68,10 @@ Recorded from the v1.3 monitor panel on a Windows test PC at about 4× speed. A 
 
 ### Monitor Windows programs
 
-In the [interactive simulation](https://hajw1215-sketch.github.io/shares/?v=170) select **Checkout.exe → Settings preview**. Try **Simulate freeze** followed by **Simulate exit**. Two red checks precede a simulated restart. The demo never reads your PC or accepts credentials.
+In the [interactive simulation](https://hajw1215-sketch.github.io/shares/?v=180) select **Checkout.exe → Settings preview**. Try **Simulate freeze** followed by **Simulate exit**. Two red checks precede a simulated restart. The demo never reads your PC or accepts credentials.
 
 - **Management PC** — run Setup, select **Install and open** and use the one-time code from the tray app. As local administrator choose **＋ Add monitor**, search **Running apps** or **Windows services**, and click a name to register it. You can also type a name such as `notepad.exe` or `svc:EventLog`. Use × to remove a check. The watch list lives in `~/.shares/center/programs.json`.
-- **Paired Windows PCs** — use the 1.7.0 agent. Save the following as UTF-8 `shares-programs.json` beside the release verification key (normally beside `field.env`) and restart the agent. Remove that file and restart to opt out.
+- **Paired Windows PCs** — use the 1.8.0 agent. Save the following as UTF-8 `shares-programs.json` beside the release verification key (normally beside `field.env`) and restart the agent. Remove that file and restart to opt out.
 
 ```json
 {"programs":["notepad.exe","PrintBridge.exe","svc:EventLog"]}
@@ -116,7 +122,7 @@ The browser simulates the fleet. For a real worker process, use `npm run pilot -
 
 ### Explore the full dashboard
 
-1. In the [interactive demo](https://hajw1215-sketch.github.io/shares/?v=170), choose **＋ Add device → Read sample QR → Register and check status**.
+1. In the [interactive demo](https://hajw1215-sketch.github.io/shares/?v=180), choose **＋ Add device → Read sample QR → Register and check status**.
 2. Open **Batch actions → Select eligible → Review selection**. Confirm the update for Kiosk 01 and Lobby 04. Each runs a new WebAssembly build and checks the $12.50 receipt.
 3. Open **Batch actions** again, choose **Roll back** and repeat the selection. Check **Audit log** for each result and select a kiosk to see CPU, memory and disk use.
 
@@ -175,18 +181,18 @@ A v1.0 network agent writes `shares-state.json` beside the release verification 
 
 After a Windows reboot start the agent again, or opt into launch at sign-in and ensure networking is ready. Check **Build & rollback history** for the restart and compare the digest. The launcher is a per-user application. A v0.9 agent cannot transfer its volatile versions. Deploy an approved initial module after upgrading and a second distinct version to enable rollback.
 
-Run `npm run soak -- 3600` with the pairing prerequisites for one hour of two-agent loopback checks. The test creates temporary LAN and routed pairs, polls real child processes about every two seconds, restarts an agent every five minutes and verifies rollback, redeployment and the $12.50 quote. The [release](https://github.com/hajw1215-sketch/shares/releases/tag/v1.7.0) includes a shorter 320-second loopback run. Repeat on dedicated hardware before field deployment. This test does not reboot Windows or traverse a physical VPN.
+Run `npm run soak -- 3600` with the pairing prerequisites for one hour of two-agent loopback checks. The test creates temporary LAN and routed pairs, polls real child processes about every two seconds, restarts an agent every five minutes and verifies rollback, redeployment and the $12.50 quote. The [release](https://github.com/hajw1215-sketch/shares/releases/tag/v1.8.0) includes a shorter 320-second loopback run. Repeat on dedicated hardware before field deployment. This test does not reboot Windows or traverse a physical VPN.
 
 For the separate center restart test, set the environment variable `SHARES_SCHEDULE_TEST_SECONDS` to `1800` and run `node --test --test-name-pattern="two pinned" test/network-pair.test.mjs`. The test registers two temporary loopback agents, schedules one update, starts the center again six times and checks both live versions throughout the wait. Without this variable the test uses a short delay and one restart.
 
 ### Verify the Windows build
 
-**The installer and launcher are self-signed.** Windows may show an untrusted publisher. The release includes the public DER certificate `ShareS-1.7.0.cer` for comparison. Its SHA-256 is `00E889749FDB1A8BFD802F359EA1E53E800EBA783A923B4628EA43D4D1E348B5`. This local signature does not establish a publicly trusted publisher identity. Do not install the certificate as a trusted root or bypass security warnings. Follow your organization's software policy.
+**The installer and launcher are self-signed.** Windows may show an untrusted publisher. The release includes the public DER certificate `ShareS-1.8.0.cer` for comparison. Its SHA-256 is `00E889749FDB1A8BFD802F359EA1E53E800EBA783A923B4628EA43D4D1E348B5`. This local signature does not establish a publicly trusted publisher identity. Do not install the certificate as a trusted root or bypass security warnings. Follow your organization's software policy.
 
 ```powershell
-Get-FileHash .\ShareS-Setup-1.7.0-win-x64.exe -Algorithm SHA256
-Get-FileHash .\ShareS-1.7.0.cer -Algorithm SHA256
-(Get-AuthenticodeSignature .\ShareS-Setup-1.7.0-win-x64.exe).SignerCertificate.Thumbprint
+Get-FileHash .\ShareS-Setup-1.8.0-win-x64.exe -Algorithm SHA256
+Get-FileHash .\ShareS-1.8.0.cer -Algorithm SHA256
+(Get-AuthenticodeSignature .\ShareS-Setup-1.8.0-win-x64.exe).SignerCertificate.Thumbprint
 ```
 
 Compare the file hashes with the release checksum list. The signer thumbprint should be `31CAD401443CFD09362C935BC77E6B63D7097A7C`. To sign your own build, set `SHARES_SIGNTOOL` to the absolute path of the Windows SDK SignTool and `SHARES_SIGN_THUMBPRINT` to your own CurrentUser/My code signing certificate thumbprint before running `windows/build.py`. With both variables unset the build is unsigned.
@@ -194,7 +200,7 @@ Compare the file hashes with the release checksum list. The signer thumbprint sh
 ### Fleet operations
 
 - **Batch update** — open **Batch actions**, choose up to 12 eligible devices and review IDs, revisions and complete SHA-256 digests. Each request runs at most three operations concurrently. A busy, offline or changed target cannot hold back successful changes to other devices. Inspect each result before retrying. An unconfirmed result requires a fresh read.
-- **Rollback** — choose **Roll back** in Batch actions or on an individual device. A v1.7.0 field agent retains the immediately preceding signed pricing module on disk. The agent validates a signed approval for this exact transition, checks the cached signature again and tests the candidate before activation. A successful rollback consumes that previous version. A fresh installation or first deployment has no rollback target. Worker recovery restarts the current version.
+- **Rollback** — choose **Roll back** in Batch actions or on an individual device. A v1.8.0 field agent retains the immediately preceding signed pricing module on disk. The agent validates a signed approval for this exact transition, checks the cached signature again and tests the candidate before activation. A successful rollback consumes that previous version. A fresh installation or first deployment has no rollback target. Worker recovery restarts the current version.
 - **Resource use** — the field agent reports host CPU utilization between samples, used physical memory and used blocks on the volume containing the field application. Polling normally runs every two seconds and disk figures refresh about every ten seconds. A dash indicates a missing sample, unsupported agent or disconnected device. Values exclude process lists and file paths.
 - **Audit log** — only central server administrators can view and export the latest 1,000 entries from `~/.shares/center/audit.json`. Entries include administrator setup, sign-ins and sign-outs, account changes, registration, manual recovery, deployments, rollbacks and selected denied attempts. Batch IDs group device results. The host owner can modify the local file. Protect exports and restrict access to this directory.
 
@@ -226,12 +232,12 @@ Replace the example IP with the server's own LAN address. On the same subnet, op
 
 ## Windows setup and access
 
-**Upgrading from 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0, 1.5.0 or 1.6.0** — stop active consoles first. Setup retains the old folder and moves matching ShareS Start menu and any existing sign-in shortcut to 1.7.0. Reopen the desired mode from Start after closing the center.
+**Upgrading from 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0 or 1.7.0** — stop active consoles first. Setup retains the old folder and moves matching ShareS Start menu and any existing sign-in shortcut to 1.8.0. Reopen the desired mode from Start after closing the center.
 
-**Upgrading from 0.7.0, 0.8.0 or 0.9.0** — close ShareS and rerun the old installer to remove its shortcuts before installing 1.7.0. Existing dashboard accounts and monitoring data are retained. Keep existing center accounts. For telemetry and rollback, upgrade the field agent as well. On Windows, launch the new **Field agent** with the existing private `field.env`. If using a packaged folder, replace its `app/field` and `app/shared` runtime files from this release while stopped, leaving the paired identities in place. Start the agent again and deploy the approved module to the empty worker.
+**Upgrading from 0.7.0, 0.8.0 or 0.9.0** — close ShareS and rerun the old installer to remove its shortcuts before installing 1.8.0. Existing dashboard accounts and monitoring data are retained. Keep existing center accounts. For telemetry and rollback, upgrade the field agent as well. On Windows, launch the new **Field agent** with the existing private `field.env`. If using a packaged folder, replace its `app/field` and `app/shared` runtime files from this release while stopped, leaving the paired identities in place. Start the agent again and deploy the approved module to the empty worker.
 
-1. Download the [Windows x64 installer and SHA-256 checksums](https://github.com/hajw1215-sketch/shares/releases/tag/v1.7.0). The installer is [**self-signed**](#verify-the-windows-build). Windows may show an untrusted publisher. Check its hash with `Get-FileHash` and follow your organization's software policy. It uses .NET Framework 4.8 and includes Node.js 24.24.0 and wabt.
-2. Choose **Install and open**. The tray application and browser open after installation under `%LOCALAPPDATA%\ShareS\1.7.0`. Open **ShareS** from Start, select **Practice dashboard** and choose **Save and launch**. For a paired fleet, choose **Fleet dashboard** and select your private `fleet.json`. **Field agent** accepts a trusted `field.env` for LAN mode. Use the VPN option for routed pairs. Recovery flags are off by default. Saved builds are verified on startup. Use the [source workflow](#two-pc-recovery) for initial pairing, signed deployments and on-site recovery flags.
+1. Download the [Windows x64 installer and SHA-256 checksums](https://github.com/hajw1215-sketch/shares/releases/tag/v1.8.0). The installer is [**self-signed**](#verify-the-windows-build). Windows may show an untrusted publisher. Check its hash with `Get-FileHash` and follow your organization's software policy. It uses .NET Framework 4.8 and includes Node.js 24.24.0 and wabt.
+2. Choose **Install and open**. The tray application and browser open after installation under `%LOCALAPPDATA%\ShareS\1.8.0`. Open **ShareS** from Start, select **Practice dashboard** and choose **Save and launch**. For a paired fleet, choose **Fleet dashboard** and select your private `fleet.json`. **Field agent** accepts a trusted `field.env` for LAN mode. Use the VPN option for routed pairs. Recovery flags are off by default. Saved builds are verified on startup. Use the [source workflow](#two-pc-recovery) for initial pairing, signed deployments and on-site recovery flags.
 3. To run the selected mode at Windows sign-in, check **Launch this mode when I sign in to Windows** and save. It uses the current user's [Startup folder](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows). It is off by default and requires an interactive sign-in. Clear the checkbox and save to disable it. Stop the launcher from its tray menu or press Ctrl+C in CLI mode. To uninstall, close ShareS and rerun the same installer. It retains `launch.txt` in the parent folder, accounts, history and private pairing data.
 
 **First login for every local dashboard mode, including upgrades from v0.6.0.** Open the local dashboard, use the one-time setup code from the tray or CLI console and create an administrator. Choose a 3–32 character name starting with a lowercase letter, using lowercase letters, digits, dots, underscores and hyphens. Use a unique 12–128 character password. Keep `~/.shares/accounts.json` private. It contains salts and scrypt hashes. Use one dashboard process per Windows user. The console requires sign-in on refresh and expires sessions after eight hours. Protect the Windows account and private files too. Dashboard roles apply to the web console. Protect host access and CLI credentials separately.
@@ -315,7 +321,7 @@ The receiver gets worker and connection incidents opening and clearing, plus sep
 
 ## Two-PC recovery
 
-Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v1.7.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v1.7.0/ShareS-1.7.0.zip). Older field packages lack automatic recovery.
+Use two dedicated test PCs on the same private IPv4 subnet with Node.js 22+. The developer PC also needs Python 3.10+ in a virtual environment. Start with a fresh v1.8.0 checkout or the [release ZIP](https://github.com/hajw1215-sketch/shares/releases/download/v1.8.0/ShareS-1.8.0.zip). Older field packages lack automatic recovery.
 
 **1. Developer PC** — In PowerShell at the project root, supply the field PC's address and create a new pair outside the checkout.
 
@@ -357,7 +363,7 @@ Use `--lan --auto-recover` for automatic recovery alone. Add `--allow-recovery` 
 
 ## Monitor a device
 
-[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=170) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
+[Open the dashboard](https://hajw1215-sketch.github.io/shares/?v=180) and choose **Kiosk 01**. Click **Apply repair**. The total stays at $12.50 while the active payload changes from `ab860b22` to `1f6b2428`. Open the full SHA-256 to compare builds. Disconnect a simulated kiosk, filter by **Offline**, then reconnect it.
 
 | Mode | Data and controls |
 | --- | --- |
@@ -391,7 +397,7 @@ npm run dashboard -- --pair "/path/to/pair-a" --pair "/path/to/pair-b"
 - Each device is sampled every two seconds, with at most one read cycle in flight per device. The browser refreshes every two seconds. Network errors hide the current build and price. A reading older than ten seconds is marked offline. **Idle** means the agent has no release. **Worker down** means the agent responded but the worker could not report its state.
 - The connection strip shows the last 30 reads for the selected device. Empty slots have no observations. Green means the agent responded, even if its worker stopped. Stripes indicate a missing response.
 - Agents retain up to 50 journal entries. The dashboard shows the latest issue category. History may include rejected candidates even after a repair. The feed records the last 30 changes observed in this tab, using local observation times. Short transitions between samples can be missed. The dashboard never sends raw logs or device credentials to the browser.
-- For an offline walkthrough, download [ShareS-1.7.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v1.7.0/ShareS-1.7.0.html) or run `node tools/offline.mjs ShareS-1.7.0.html`. External links require connectivity.
+- For an offline walkthrough, download [ShareS-1.8.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v1.8.0/ShareS-1.8.0.html) or run `node tools/offline.mjs ShareS-1.8.0.html`. External links require connectivity.
 
 ## Try the order lab
 
@@ -403,7 +409,7 @@ Choose **No discount** in the [order lab](https://hajw1215-sketch.github.io/shar
 2. Click **Apply repair**. Four checks pass and the active build changes from `ab860b22` to `1f6b2428`. The receipt still says **$15.00**.
 3. Run the signed trial below to verify the same payloads with a separate field process. The browser alone runs bundled WebAssembly locally, without a device, signing keys or model access.
 
-For an offline demo, open [ShareS-lab-1.7.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v1.7.0/ShareS-lab-1.7.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-1.7.0.html lab` with a new output filename.
+For an offline demo, open [ShareS-lab-1.8.0.html](https://github.com/hajw1215-sketch/shares/releases/download/v1.8.0/ShareS-lab-1.8.0.html) in a browser. To build it from source, run `node tools/offline.mjs ShareS-lab-1.8.0.html lab` with a new output filename.
 
 ## How the Node.js prototype works
 

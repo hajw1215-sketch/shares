@@ -16,6 +16,7 @@
    if(!res.ok)throw Error()
    return res.json()
  }
+ const bench=workbench({$,api,t,show,ko})
  function resetPeer(){
    untune?.();untune=null;pc?.close();pc=null;sharing=null
  }
@@ -33,6 +34,7 @@
  }
  function reset(){
    release();ticket=info=null
+   bench.reset()
    for(const id of ['confirm','waiting','leave','linked'])show(id,false)
    show('saveAd',false);$('saveAd').onclick=null
    $('pin').textContent=$('adResult').textContent=$('warning').textContent=''
@@ -158,6 +160,8 @@
      if(!device)return
      notice(device.label+' · '+device.owner+' · '+Math.ceil(row.remaining/60000)+t(' min left','분 남음'))
      show('forget',device.registered)
+     show('screenSection',!row.quick)
+     bench.update(row.work)
      show('ads',!!device.model)
      $('model').textContent=device.model??''
      if(!device.model){$('adResult').textContent='';show('saveAd',false);$('saveAd').onclick=null}

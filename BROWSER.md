@@ -1,8 +1,8 @@
 # One host model, another browser
 
-[Public sample](https://hajw1215-sketch.github.io/shares/?v=170#connect) · [한국어 안내](TWO-PC.ko.md#메인-pc의-ai-공유)
+[Public sample](https://hajw1215-sketch.github.io/shares/?v=180#connect) · [한국어 안내](TWO-PC.ko.md#메인-pc의-ai-공유)
 
-In a café, a staff member opens a browser on a tablet. They enter a product and an offer. The host PC writes the copy. The tablet lays out a square PNG locally. Screen sharing is optional. The public page replays saved Qwen output and uses a simulated device. It cannot reach your PC.
+The public sample replays saved results with three simulated browsers. The live host runs a private management console and a separate, limited guest site. The legacy ad writer remains available with the llama.cpp integration.
 
 ## Try it on one PC
 
@@ -11,7 +11,7 @@ Use the management server with Node.js 22 or newer. The Windows installer includ
 1. Start [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) on the host. Example for [Qwen2.5 1.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF). Adjust the paths to your local files.
 
 ```powershell
-.\llama-server.exe -m .\qwen2.5-1.5b-instruct-q4_k_m.gguf --alias Qwen2.5-1.5B-Instruct --host 127.0.0.1 --port 18717 -c 2048 --no-webui
+.\llama-server.exe -m .\qwen2.5-1.5b-instruct-q4_k_m.gguf --alias Qwen2.5-1.5B-Instruct --host 127.0.0.1 --port 18717 -c 4096 --no-webui
 ```
 
 2. From a second PowerShell window in the source folder, run the following. If using the installed version, open its version folder under `%LOCALAPPDATA%\ShareS` and use `.\node.exe developer/center.mjs` in place of the two npm commands.
@@ -24,10 +24,40 @@ npm.cmd run center
 ```
 
 3. Open the local dashboard at `http://127.0.0.1:8740`. Create the first administrator with the private setup code from the console. Under **Host AI**, re-enter the password and choose **Set up two-factor sign-in**. Add the displayed secret to a time-based authenticator (six digits, 30 seconds). Enter its code, save the single-use backup code separately and hide it. Wait for the next code before signing in again.
-4. Open the field link shown in the panel in a second browser. By default this is `http://127.0.0.1:8741` on the **same machine**. Select **Create a single-use code**. The administrator enters the code, chooses the device label and selects **Allow ad writer**. Select **Remember device** only for a trusted browser. The field user checks the requesting account and permissions before accepting.
-5. On the field page enter a brief and choose **Generate on host**. Review the wording before saving the 1080×1080 PNG. The model writes text. The browser supplies the typography and background. No image generation model is required.
+4. Open the field link shown in the panel in a second browser. By default this is `http://127.0.0.1:8741` on the **same machine**. Select **Create a single-use code**. The administrator enters the code, chooses the device label and selects **Allow AI tasks**. Select **Remember device** only for a trusted browser. The field user checks the requesting account and permissions before accepting.
+5. In **Work on the host**, select a task, provider and output language. Send a sample. Check the job list, review the result, and download it before closing the tab. Keep the tab open while the host works.
 
-Omitting `SHARES_AI_MODEL` disables generation. The server accepts two short fields and a language, fixes the upstream destination to the configured port on 127.0.0.1, disallows redirects and limits concurrency to one generation. Allow ten seconds between requests per browser. The host receives the brief. Keep private data out of prompts and check any logging in the model server and proxy.
+## Temporary link without a VPN
+
+For a trial only, install the official [Cloudflare connector](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) on the host. Obtain network approval first. Read the [Quick Tunnel limits](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/). This intentionally makes the guest page public through Cloudflare, which handles HTTPS traffic. Use fictional data. Do not share the link publicly or send setup credentials. No port forwarding or software on the guest is needed.
+
+With the model running and the variables from step 2 set, stop the regular center. Leave `SHARES_JOIN_ORIGIN` unset. From the installed folder run the following, substituting the actual connector path. From source, use `npm.cmd run quick` for the last line.
+
+```powershell
+$env:SHARES_CLOUDFLARED = 'C:\Tools\cloudflared.exe'
+.\node.exe developer/quick.mjs
+```
+
+Open the local dashboard and sign in with two factors. Give just the temporary guest URL to the tester. Follow steps 4 and 5. The link expires after 20 minutes and a visit lasts up to 10 minutes. Registration, screen requests and the OpenAI adapter are disabled in this mode. Stop with Ctrl+C, then restart for a fresh URL. A connector failure closes the guest listener. If network controls or security software block it, stop and use the loopback demo.
+
+## Choose providers
+
+Configure only the services you intend to use on the management PC. Restart after changes. Providers are listed by configuration, so verify each service is running.
+
+| Host configuration | Capability |
+| --- | --- |
+| `SHARES_AI_MODEL` and `SHARES_AI_PORT` (default 8080) | Local Chat Completions, ad writer, Vector and Landscape |
+| `SHARES_OLLAMA_MODEL` and `SHARES_OLLAMA_PORT` (default 11434) | [Ollama chat](https://docs.ollama.com/api/chat), Vector and Landscape. Use a locally installed model |
+| `SHARES_IMAGE_MODEL` and `SHARES_IMAGE_PORT` (default 7860) | Compatible loopback POST `/v1/images/generations` with one 512×512 PNG in `data[0].b64_json`. No URL downloads |
+| `SHARES_OPENAI_MODEL` and `SHARES_OPENAI_KEY` | Optional [OpenAI Chat Completions](https://platform.openai.com/docs/api-reference/chat/create) for text. Supply a host-only secret through private environment configuration. A general OPENAI_API_KEY alone has no effect |
+
+Local ports must be on 127.0.0.1. Do not expose model ports. Check the upstream logs and data policies. OpenAI needs a registered browser, **Allow paid OpenAI** from its owner and explicit consent per submission. Inputs and recent turns then leave the host. Charges may apply. This process accepts up to 20 cloud jobs until restart. Set separate provider spending limits. Cancelling may not stop upstream billing.
+
+- Chat carries up to two recent pairs, limited to 1,200 characters each. Start a new chat to clear them. Documents use pasted text or UTF-8 TXT/MD up to 4,000 characters. The field browser sends text, omitting the filename. Choose English or Korean output. A small model can make mistakes or run out of context.
+- For images, Landscape uses the model's palette and sun coordinates in a fixed mountain scene. Vector extracts simple shapes from model output. The browser draws both to a 512×512 canvas. Results vary with model quality. For general prompt-to-image generation configure a compatible image server. Review all outputs.
+- One queue runs up to 12 active requests across browsers, two per browser with 1.5 seconds between submissions. The legacy ad writer runs separately. The host lists task type, provider, device, state, position or elapsed time. No estimated percentage. Administrators can cancel their own devices' jobs.
+- Enable receiving on a second authorized browser under the same administrator. This makes its label visible to peers. Choose the recipient and confirm **Send result only**. One copy per result. A copy can contain sensitive source details, so check it before sending. Already delivered copies and downloads cannot be recalled.
+- Keep both tabs open. Tasks, chat and results are temporary. Each browser keeps up to six finished tasks, 32 total across the process, for up to 15 minutes. Leaving, revocation, heartbeat loss or host restart clears associated jobs. Audit entries record device and action without the input and result. Model and proxy logs are separate.
 
 ## Connect from a different network
 
@@ -42,7 +72,7 @@ join.example.org {
 }
 ```
 
-- Ad requests use HTTPS. Video uses WebRTC. Without relay credentials, video needs a direct network path. For separated networks, configure a trusted [TURN server](https://github.com/coturn/coturn) that supports time-limited REST credentials. Set `SHARES_TURN_URL` to its URL, such as `turns:relay.example.org:5349?transport=tcp`, and supply `SHARES_TURN_SECRET` through the host's private environment. Use a random shared secret of at least 24 characters. The configured mode requests relay-only ICE and issues short-lived credentials after window approval. Apply relay quotas and restrict permitted destinations. Never paste the secret into the browser, a repository or a support ticket.
+- AI requests use HTTPS. Video uses WebRTC. Without relay credentials, video needs a direct network path. For separated networks, configure a trusted [TURN server](https://github.com/coturn/coturn) that supports time-limited REST credentials. Set `SHARES_TURN_URL` to its URL, such as `turns:relay.example.org:5349?transport=tcp`, and supply `SHARES_TURN_SECRET` through the host's private environment. Use a random shared secret of at least 24 characters. The configured mode requests relay-only ICE and issues short-lived credentials after window approval. Apply relay quotas and restrict permitted destinations. Never paste the secret into the browser, a repository or a support ticket.
 
 ## Permissions and limits
 

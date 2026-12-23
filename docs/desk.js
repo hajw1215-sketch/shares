@@ -3,7 +3,9 @@ function browserDesk({$,t,demo,center,access}){
  const enabled=demo||center&&location.hostname==='127.0.0.1'
  const show=(id,yes)=>{$(id).hidden=!yes}
  const say=text=>{$('deskMessage').textContent=text}
+ let quick=false,cloud=false
  let last=0,pending=false,cache='',items=[],demoOpen=false,revealed=false,view=null
+ const example=demo?studioDemo($,t):null
  const api=(action,data={})=>access.api('/desk',{...data,action})
  const failed=()=>say(t('Could not complete the request. Check permissions, connection and expiry.','요청에 실패했습니다. 권한, 연결과 유효 시간을 확인하세요.'))
  const act=(id,fn)=>$(id).onclick=async()=>{
@@ -133,14 +135,15 @@ function browserDesk({$,t,demo,center,access}){
        el.onclick=async()=>{el.disabled=true;try{await fn();if(demo)display(items);else await refresh()}catch{failed()}finally{el.disabled=false}}
        line.append(el)
      }
-     if(d.can&&d.online&&!d.busy)button(t('Request window','창 보기 요청'),()=>watch(d))
+     if(!quick&&d.can&&d.online&&!d.busy)button(t('Request window','창 보기 요청'),()=>watch(d))
      if(access.admin()){
        const amend=async key=>{
          if(demo)d[key]=!d[key]
-         else await api('permissions',{id:d.id,ai:d.ai,operators:d.operators,[key]:!d[key]})
+         else await api('permissions',{id:d.id,ai:d.ai,operators:d.operators,cloud:d.cloud,[key]:!d[key]})
        }
        if(d.registered&&(demo||d.owner===access.who().name)){
          button(d.ai?t('Disable AI','AI 끄기'):t('Allow AI','AI 허용'),()=>amend('ai'))
+         if(cloud&&d.ai)button(d.cloud?t('Disable OpenAI','OpenAI 끄기'):t('Allow paid OpenAI','유료 OpenAI 허용'),()=>amend('cloud'))
          button(d.operators?t('Revoke operators','운영자 회수'):t('Allow operators','운영자 허용'),()=>amend('operators'))
          if(demo)button(d.armed?t('Stop pre-approval','사전 허용 중지'):t('Simulate local pre-approval','현장 사전 허용 재현'),()=>{d.armed=!d.armed})
        }
@@ -154,15 +157,37 @@ function browserDesk({$,t,demo,center,access}){
      return line
    }))
  }
+ function queueView(rows){
+   $('adminQueue').hidden=!rows.length
+   $('hostTasks').replaceChildren(...rows.map(job=>{
+     const row=document.createElement('div'),title=document.createElement('span')
+     row.className='taskLine'
+     title.textContent=[job.label,job.mode,job.provider,job.state,job.position?'#'+job.position:(job.elapsed/1000).toFixed(1)+' s'].join(' · ')
+     row.append(title)
+     if(['queued','running'].includes(job.state)){
+       const b=document.createElement('button')
+       b.textContent=t('Cancel','취소')
+       b.onclick=async()=>{try{await api('cancelJob',{id:job.id});await refresh()}catch{failed()}}
+       row.append(b)
+     }
+     return row
+   }))
+ }
  async function refresh(){
    if(pending||demo||!access.who()?.mfa||access.readOnly())return
    pending=true
    try{
      const r=await api('list')
-     $('portalURL').href=r.portal
+     quick=r.quick;cloud=r.cloud
+     $('registerDesk').disabled=quick
+     if(quick)$('registerDesk').checked=false
+     if(r.portal)$('portalURL').href=r.portal
+     else $('portalURL').removeAttribute('href')
+     $('portalURL').hidden=!r.portal
+     if(access.admin())queueView(r.jobs)
      $('portalURL').textContent=r.portal
-     $('allowWriter').disabled=!r.model
-     $('portalTip').textContent=(r.portal.startsWith('http:')?t('Local test link only. Configure HTTPS to invite other devices.','이 PC 전용 테스트 링크입니다. 다른 기기 연결에는 HTTPS 설정이 필요합니다.'):t('Open on the field device. Enter its code here.','현장 기기에서 링크를 열고 생성된 코드를 여기에 입력하세요.'))+' · '+(r.model||t('Local model disabled','로컬 모델 미설정'))
+     $('allowWriter').disabled=!r.enabled
+     $('portalTip').textContent=!r.portal?t('Link expired. Restart the host.','링크 만료 · 메인 PC에서 다시 실행하세요.'):quick?t('Temporary link · 20 min · AI only · Cloudflare relay. Use samples only.','20분 임시 링크 · AI 전용 · Cloudflare 중계 · 예제만 사용하세요.'):(r.portal.startsWith('http:')?t('Local test link only. Configure HTTPS to invite other devices.','이 PC 전용 테스트 링크입니다. 다른 기기 연결에는 HTTPS 설정이 필요합니다.'):t('Open on the field device. Enter its code here.','현장 기기에서 링크를 열고 생성된 코드를 여기에 입력하세요.'))+' · '+(r.providers.map(p=>p.id).join(' / ')||t('No model enabled','모델 미설정'))
      if(r.devices.some(d=>d.online)&&$('deskMessage').textContent===t('Waiting for approval in the field browser.','현장 브라우저에서 연결을 승인하세요.'))say('')
      display(r.devices)
    }catch{failed()}finally{pending=false;last=Date.now()}
@@ -170,6 +195,13 @@ function browserDesk({$,t,demo,center,access}){
  function render(){
    const user=access.who()
    show('connect',enabled&&!!user)
+   if(!enabled||!user||!access.admin())queueView([])
+   if(!demo&&(!user||!user.mfa||access.readOnly())){
+     $('portalURL').removeAttribute('href')
+     $('portalURL').textContent=''
+     $('browserList').replaceChildren()
+     cache=''
+   }
    if(!enabled||!user)return
    const viewer=access.readOnly()
    show('showcase',demo)
@@ -181,6 +213,7 @@ function browserDesk({$,t,demo,center,access}){
      $('portalTip').textContent=t('Demo only · use 384216. No passwords or real device codes.','체험 전용 · 384216을 사용하세요. 실제 코드와 암호는 입력하지 마세요.')
      $('tryDesk').disabled=viewer
      $('tryDesk').textContent=demoOpen?t('Hide access','접속 접기'):t('Try access','접속 체험')
+     example()
      reveal()
      for(const d of items)d.can=access.admin()||!viewer&&d.operators
      display(items)

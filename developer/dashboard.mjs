@@ -217,6 +217,8 @@ export async function serve(sources, options = {}) {
     ['/', ['text/html', page]],
     ['/qr-reader.js', ['text/javascript', await read('docs/qr-reader.js')]],
     ['/poster.js', ['text/javascript', await read('docs/poster.js')]],
+    ['/paint.js', ['text/javascript', await read('docs/paint.js')]],
+    ['/examples.js', ['text/javascript', await read('docs/examples.js')]],
     ['/desk.js', ['text/javascript', await read('docs/desk.js')]],
     ['/desk.css', ['text/css', await read('docs/desk.css')]],
     ['/quality.js', ['text/javascript', await read('docs/quality.js')]],

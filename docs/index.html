@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ShareS · Share your local AI with field devices</title>
-<meta name="description" content="Let other browsers request ad copy from your host PC's local AI and share approved windows. Try the interactive simulation in your browser.">
+<meta name="description" content="Share one PC’s AI across trusted browsers. Chat, write documents, generate pictures and manage tasks from a single queue.">
 <meta property="og:image" content="https://hajw1215-sketch.github.io/shares/social.png">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="desk.css?v=170">
-<link rel="stylesheet" href="dashboard.css?v=170">
+<link rel="stylesheet" href="desk.css?v=180">
+<link rel="stylesheet" href="dashboard.css?v=180">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.7.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.8.0</small></div>
 <nav class="rail"><a href="#workspace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-ko="개요">Overview</span></a><a href="#programs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM3 9h18M7 14l2 2-2 2m5 0h4"/></svg><span data-ko="프로그램">Programs</span></a><a href="#fleet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg><span data-ko="기기">Devices</span></a><a href="#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m7 11V3m7 17v-7"/></svg><span data-ko="통계">Reports</span></a><a href="#incidents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20L12 3m0 7v4m0 3v.1"/></svg><span data-ko="장애 이력">Incidents</span></a><a href="#activity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span data-ko="최근 활동">Activity</span></a></nav>
 <nav class="extras"><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button type="button" id="theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><span></span></button><button id="lang">한국어</button></nav></div></header>
 <section class="wrap" id="gate" hidden>
@@ -33,13 +33,35 @@
 <section class="panel" id="connect" hidden aria-labelledby="deskTitle">
 <div class="row"><div><span class="deskCap">SHARES  /  HOST AI</span>
 <h2 id="deskTitle" data-ko="메인 PC의 AI를 다른 기기에서">Use your host’s AI from another device</h2></div><b id="deskState" class="deskCap"></b></div>
-<div id="showcase" class="studioGrid" hidden>
+<div id="showcase" hidden>
+<div class="demoBench">
+<div class="exampleLeft">
+<span class="deskCap" data-ko="가상 기기 3대　/　로컬 모델 1개">3 SAMPLE DEVICES　/　1 LOCAL MODEL</span>
+<h3 data-ko="카페 오픈 준비, 세 기기에서 함께">Open a café with one AI</h3>
+<p data-ko="작업을 골라 메인 PC가 만든 결과를 확인하세요. 저장된 Qwen 결과를 재생하며 외부로 전송하지 않습니다.">Choose a task to inspect its input and output. This simulation replays saved Qwen results. Nothing leaves your browser.</p>
+<div class="demoSteps">
+<button data-pick="0"><span>01</span><strong data-ko="채팅 · 노트북">Chat · Laptop</strong><small></small></button>
+<button data-pick="1"><span>02</span><strong data-ko="문서 · 태블릿">Document · Tablet</strong><small></small></button>
+<button data-pick="2"><span>03</span><strong data-ko="이미지 · 휴대폰">Image · Phone</strong><small></small></button>
+</div>
+<div class="deskBtns"><button class="primary" id="playQueue"></button><button id="tryDesk" data-ko="접속 체험">Try access</button></div>
+</div>
+<div class="sampleBoard">
+<div class="row"><span class="deskCap" id="demoDevice"></span><small id="demoStage" role="status"></small></div>
+<p id="demoInput"></p>
+<canvas width="512" height="512" id="demoArt" aria-label="Sample AI artwork"></canvas>
+<div id="demoResult"></div>
+<div class="row"><small>Qwen2.5 · 1.5B</small><a id="demoDownload" data-ko="결과 저장 ↓">Save result ↓</a></div>
+</div>
+</div>
+<details class="adDetails"><summary data-ko="카페 광고 포스터 만들기">Create a café promotion</summary>
+<div class="studioGrid">
 <div class="briefPane"><strong data-ko="현장 브라우저 → 메인 PC → 광고 완성">Field browser → Host PC → Finished ad</strong>
 <p data-ko="모델과 API 키는 현장에 필요 없습니다. 이 예시는 메인 PC에서 미리 생성했습니다.">No model or API key on the field device. These examples were generated on the host in advance.</p>
 <span class="deskCap" data-ko="제품 및 혜택">BRIEF</span>
 <p data-ko="달빛 카페 아이스 라테 · 오후 2~5시 20% 할인">Moonlight Café iced latte · 20% off from 2 to 5 pm</p>
 <div class="deskBtns"><button class="primary" id="playAd" data-ko="생성 결과 보기">Reveal host output</button>
-<button id="saveExample" hidden data-ko="광고 PNG 저장">Save ad PNG</button><button id="tryDesk" data-ko="접속 체험">Try access</button></div>
+<button id="saveExample" hidden data-ko="광고 PNG 저장">Save ad PNG</button></div>
 <small id="adMeta" role="status"></small></div>
 <div class="adPoster">
 <div><span>MOONLIGHT　 /　 CAFÉ</span><strong id="adCopy"></strong><small>02 PM　—　05 PM</small></div>
@@ -53,6 +75,7 @@
 <path d="m42 77 12 117" stroke="white" stroke-width="6" opacity=".5"/>
 <circle cx="91" cy="138" r="32" fill="#133e39"/><path d="M96 120a19 19 0 1 0 11 31 20 20 0 0 1-11-31" fill="#fff2ce"/></svg>
 </div></div>
+</details></div>
 <div id="factorBox" hidden>
 <p data-ko="관리 PC에서 인증 앱을 등록한 후 브라우저 연결을 사용할 수 있습니다.">Set up an authenticator on this host to use browser connections.</p>
 <input id="factorPassword" type="password" autocomplete="current-password" aria-label="Account password" placeholder="Password">
@@ -69,10 +92,11 @@
 <div class="deskBtns"><input id="deskPin" aria-label="Connection code" inputmode="numeric" maxlength="6" placeholder="000000">
 <input id="deskName" aria-label="Device label" value="Studio 01" maxlength="40">
 <label><input type="checkbox" id="registerDesk"><span data-ko="기기 등록">Remember device</span></label>
-<label><input type="checkbox" id="allowWriter"><span data-ko="광고 AI 허용">Allow ad writer</span></label>
+<label><input type="checkbox" id="allowWriter"><span data-ko="AI 작업 허용">Allow AI tasks</span></label>
 <button id="deskLink" class="primary" data-ko="연결 요청">Request link</button></div>
 </div>
 <div id="browserList"></div>
+<div id="adminQueue" hidden><h3 data-ko="기기별 AI 작업">Device tasks</h3><div id="hostTasks"></div></div>
 </div>
 <p role="status" id="deskMessage"></p>
 <dialog id="deskWindow"><div class="row"><strong id="deskViewer"></strong><button id="endDesk" data-ko="시청 종료">End view</button></div><p id="deskWait"></p><video id="deskVideo" autoplay muted playsinline></video></dialog>
@@ -286,16 +310,18 @@
 <a href="#workspace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-ko="개요">Overview</span></a><a href="#programs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM3 9h18M7 14l2 2-2 2m5 0h4"/></svg><span data-ko="프로그램">Programs</span></a><a href="#fleet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg><span data-ko="기기">Devices</span></a><a href="#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m7 11V3m7 17v-7"/></svg><span data-ko="통계">Reports</span></a><a href="#incidents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20L12 3m0 7v4m0 3v.1"/></svg><span data-ko="장애 이력">Incidents</span></a></nav>
 </main>
 <script src="modules.js"></script>
-<script src="qr-reader.js?v=170"></script>
-<script src="quality.js?v=170"></script>
-<script src="screens.js?v=170"></script>
-<script src="programs.js?v=170"></script>
-<script src="plans.js?v=170"></script>
-<script src="operations.js?v=170"></script>
-<script src="center.js?v=170"></script>
-<script src="poster.js?v=170"></script>
-<script src="desk.js?v=170"></script>
-<script src="access.js?v=170"></script>
-<script src="diagnosis.js?v=170"></script>
-<script type="module" src="dashboard.js?v=170"></script>
+<script src="qr-reader.js?v=180"></script>
+<script src="quality.js?v=180"></script>
+<script src="screens.js?v=180"></script>
+<script src="programs.js?v=180"></script>
+<script src="plans.js?v=180"></script>
+<script src="operations.js?v=180"></script>
+<script src="center.js?v=180"></script>
+<script src="poster.js?v=180"></script>
+<script src="paint.js?v=180"></script>
+<script src="examples.js?v=180"></script>
+<script src="desk.js?v=180"></script>
+<script src="access.js?v=180"></script>
+<script src="diagnosis.js?v=180"></script>
+<script type="module" src="dashboard.js?v=180"></script>
 </body></html>

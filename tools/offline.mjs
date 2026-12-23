@@ -19,7 +19,7 @@ export async function standalone(view = 'dashboard') {
     .replace(/<link rel="stylesheet" href="desk\.css[^"]*">/,()=>'<style>'+deskCSS+'</style>')
     .replace(/<link rel="stylesheet" href="(?:dashboard|demo)\.css[^"]*">/, () => '<style>' + css + '</style>')
   if (!lab) page = page.replace('<script type="module" src="dashboard.js','<script src="dashboard.js')
-  for (const name of (lab ? ['modules', scriptName] : ['modules', 'qr-reader', 'quality', 'screens', 'programs', 'plans', 'operations', 'center', 'poster', 'desk', 'access', 'diagnosis', scriptName])) {
+  for (const name of (lab ? ['modules', scriptName] : ['modules', 'qr-reader', 'quality', 'screens', 'programs', 'plans', 'operations', 'center', 'poster', 'paint', 'examples', 'desk', 'access', 'diagnosis', scriptName])) {
     let js = await asset(name + '.js')
     if (name === 'dashboard') {
       const shared = (await asset('fleet.js')).replace(/^export function /gm,'function ')

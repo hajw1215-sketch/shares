@@ -4,6 +4,8 @@ import {join} from 'node:path'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {body} from './accounts.mjs'
+import {providers} from './providers.mjs'
+import {jobs} from './jobs.mjs'
 import {studio} from './studio.mjs'
 
 const key=()=>randomBytes(32).toString('hex')
@@ -33,7 +35,7 @@ function transport(env) {
   }
 }
 
-export async function desk({dir,audit,identity,active=async()=>true,env={},now=Date.now,ai=studio(env)}) {
+export async function desk({dir,audit,identity,active=async()=>true,env={},now=Date.now,ai=studio(env),engine=providers(env)}) {
   const file=join(dir,'browsers.json'),ice=transport(env)
   let saved=[],prior,writing=false,closed=false
   try{prior=await readFile(file,'utf8');saved=JSON.parse(prior)}catch(e){if(e.code!=='ENOENT')throw e}
@@ -44,6 +46,13 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
   const attempts=[]
   let lastJob=-Infinity
   const log=(who,event,id,result)=>audit.record(who,'browser-'+event,id,result)
+  const quick=typeof env.quickConnector==='function'
+  const enabled=!!ai||!!engine.list.length
+  const cloud=engine.list.some(p=>p.cloud)
+  const work=jobs({engine,now,log,active,device:r=>{
+    const d=record(r.id)??r.device
+    return !closed&&rooms.get(r.id)===r&&r.end>now()&&r.last+22000>now()&&current(d)?d:null
+  }})
   async function persist(rows){
     check(!writing&&rows.length<=24)
     writing=true
@@ -68,12 +77,14 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     if(!r)return
     stop(r,'disconnected')
     r.job?.abort()
+    work.drop(r)
     rooms.delete(r.id)
   }
   function allowed(d,user) {
     return current(d)&&(user.role==='admin'&&user.name===d.owner || user.role==='operator'&&d.operators)
   }
   async function sweep(){
+    work.refresh()
     for(const r of [...rooms.values()]){
       const d=r.saved?record(r.id):r.device
       const c=r.call
@@ -99,15 +110,21 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     await sweep()
     const admin=user.role==='admin'
     const {action,id}=data
+    if(action==='cancelJob'){
+      check(admin&&typeof id==='string'&&id)
+      work.admin(user.name,id)
+      return {ok:true}
+    }
     if(action==='list'){
       const devices=[...saved,...[...rooms.values()].filter(r=>r.device).map(r=>r.device)]
-      return {model:ai?.model,devices:devices.filter(d=>admin||allowed(d,user)).map(d=>{
+      return {quick,model:ai?.model,enabled,cloud,providers:engine.list,jobs:admin?work.admin(user.name):[],devices:devices.filter(d=>admin||allowed(d,user)).map(d=>{
         const r=rooms.get(d.id)
-        return {id:d.id,label:d.label,owner:d.owner,operators:d.operators,ai:d.ai,online:!!r,
+        return {id:d.id,label:d.label,owner:d.owner,operators:d.operators,ai:d.ai,cloud:d.cloud===true,online:!!r,
           registered:!!record(d.id),can:!!allowed(d,user),busy:!!r?.call,armed:r?.armed>now()}
       })}
     }
     if(action==='link'){
+      check(!quick||!data.save)
       check(admin&&label(data.label)&&typeof data.pin==='string'&&/^\d{6}$/.test(data.pin))
       while(attempts.length&&attempts[0]+60000<=now())attempts.shift()
       check(attempts.length<6)
@@ -117,7 +134,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       delete entry.pin
       await log(user.name,'link',entry.id,'requested')
       check(await valid()&&rooms.get(entry.id)===entry&&entry.end>now())
-      entry.invite={owner:user.name,binding:identity(user.name),label:data.label.trim(),ai:!!ai&&data.ai===true,
+      entry.invite={owner:user.name,binding:identity(user.name),label:data.label.trim(),ai:enabled&&data.ai===true,
         save:data.save===true,valid,end:now()+90000}
       return {id:entry.id}
     }
@@ -132,16 +149,18 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
         await persist(saved.filter(x=>x!==d));drop(rooms.get(id))
       } else {
         check(user.name===d.owner&&current(d)&&typeof data.operators==='boolean'&&typeof data.ai==='boolean')
-        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:!!ai&&data.ai}:x))
+        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,cloud:cloud&&data.ai&&data.cloud===true}:x))
         r=rooms.get(id)
         if(r?.call?.role==='operator'&&!data.operators)stop(r,'revoked')
         if(!data.ai)r?.job?.abort()
+        work.refresh()
       }
       return {ok:true}
     }
     if(action==='revoke'&&admin&&r){drop(r);await log(user.name,'disconnect',id,'ok');return {ok:true}}
     check(r&&allowed(d,user))
     if(action==='request'){
+      check(!quick)
       check(!r.call&&[...rooms.values()].filter(x=>x.call).length<4)
       const c={id:key(),token:user.token,name:user.name,role:user.role,valid,last:now(),end:now()+90000}
       r.call=c
@@ -177,6 +196,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     check(validKey(ticket))
     const hash=digest(ticket)
     if(action==='resume'){
+      check(!quick)
       const d=saved.find(v=>v.fingerprint===hash)
       check(current(d))
       const fresh=make(d.id)
@@ -212,13 +232,15 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     const c=r.call
     if(action==='status'){
       const inv=r.invite
-      return {invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save}:undefined,
+      return {quick,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save}:undefined,
         device:d?{label:d.label,owner:d.owner,registered:!!r.saved,model:d.ai?ai?.model:undefined}:undefined,
+        work:d?.ai?work.status(r):undefined,
         remaining:r.end-now(),armed:Math.max(0,r.armed-now()),
         call:c?.ready?{id:c.id,name:c.name,auto:r.armed>now()&&c.role==='admin'&&c.name===d.owner,
           accepted:!!c.accepted,offer:c.offer,config:c.offer&&!c.answer?ice():undefined}:undefined}
     }
     check(d&&current(d))
+    if(['submit','result','receive','send','cancel','delete'].includes(action))return work.action(r,data)
     if(action==='ad'){
       check(d.ai&&ai&&!r.job&&r.used+10000<=now()&&lastJob+2000<=now())
       const job=r.job=new AbortController()
@@ -260,7 +282,7 @@ export async function portal(service,env={},port=0){
   const origin=env.SHARES_JOIN_ORIGIN
   if(origin)check(new URL(origin).origin===origin&&origin.startsWith('https://'))
   const files=new Map()
-  for(const name of ['join.html','join.js','poster.js','quality.js','desk.css']){
+  for(const name of ['join.html','join.js','workbench.js','paint.js','poster.js','quality.js','desk.css']){
     const path=name==='join.html'?'/':'/'+name
     files.set(path,await readFile(new URL('../docs/'+name,import.meta.url)))
   }
@@ -286,6 +308,13 @@ export async function portal(service,env={},port=0){
   })
   listener.listen(port,'127.0.0.1')
   await once(listener,'listening')
-  url=origin||'http://127.0.0.1:'+listener.address().port
-  return {url,close(){listener.close();listener.closeAllConnections()}}
+  let connector
+  const lock=()=>{url='';listener.close();listener.closeAllConnections()}
+  if(typeof env.quickConnector==='function'){
+    try{
+      connector=await env.quickConnector(listener.address().port,lock)
+      url=connector.url
+    }catch(e){lock();throw e}
+  }else url=origin||'http://127.0.0.1:'+listener.address().port
+  return {get url(){return url},close(){if(connector)connector.close();else lock()}}
 }

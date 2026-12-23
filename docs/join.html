@@ -20,6 +20,37 @@
 <button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
 <button id="reject" data-ko="거절">Decline</button></section>
 <div id="linked" hidden>
+<section id="bench" hidden>
+<span class="deskCap">SHARES　/　AI STUDIO</span>
+<h2 data-ko="메인 PC에서 작업하기">Work on the host</h2>
+<div class="taskTabs" id="tools">
+<button data-mode="chat" data-ko="채팅">Chat</button>
+<button data-mode="summary" data-ko="문서">Document</button>
+<button data-mode="image" data-ko="이미지">Image</button>
+</div>
+<div class="taskRow">
+<label><span data-ko="AI 제공자">Provider</span><select id="provider"></select></label>
+<label id="docOps"><span data-ko="작업">Task</span><select id="operation">
+<option value="summary" data-ko="요약">Summarize</option><option value="draft" data-ko="초안 작성">Draft</option>
+<option value="rewrite" data-ko="문장 다듬기">Rewrite</option><option value="translate" data-ko="번역">Translate</option></select></label>
+<label id="langBox"><span data-ko="결과 언어">Output</span><select id="outLang"><option value="en">English</option><option value="ko">한국어</option></select></label></div>
+<label id="loadDoc"><span data-ko="텍스트 열기 · UTF-8 TXT / MD · 최대 4,000자">Open text · UTF-8 TXT / MD · up to 4,000 characters</span><input type="file" id="sourceDoc" accept=".txt,.md"></label>
+<div id="thread"></div>
+<textarea id="prompt" maxlength="4000" rows="5" aria-label="Prompt" autocomplete="off"></textarea>
+<small id="scope"></small>
+<label id="cloudNote" hidden><input type="checkbox" id="consent"><span data-ko="입력과 최근 대화를 OpenAI에 보내고 메인 PC 계정에 요금이 발생할 수 있음에 동의합니다.">I agree to send this input and recent turns to OpenAI. The host may be billed.</span></label>
+<div><button id="runJob" class="primary" data-ko="작업 보내기">Send task</button>
+<button id="clearThread" data-ko="새 대화">New chat</button></div>
+<p id="jobNote" role="status"></p>
+<div id="outputCard" hidden><div id="outputText"></div>
+<img id="outputImage" hidden alt="AI generated result">
+<a id="exportJob" data-ko="결과 저장">Download result</a>
+<div id="sendTo" hidden><select id="recipient" aria-label="Recipient"></select><button id="sendResult" data-ko="결과만 보내기">Send result only</button></div>
+</div>
+<h3 data-ko="내 작업">My tasks</h3>
+<div id="tasks"></div>
+<label><input type="checkbox" id="receive"><span data-ko="같은 관리자의 기기에 내 이름을 표시하고 결과 받기">Show this device to others under this administrator and receive results</span></label>
+</section>
 <section id="ads" hidden>
 <span class="deskCap" data-ko="메인 PC의 로컬 모델">HOST PC · LOCAL MODEL</span>
 <h2 data-ko="광고 문구 만들기">Write an ad</h2>
@@ -30,7 +61,7 @@
 <button id="create" class="primary" data-ko="메인 PC에서 생성">Generate on host</button>
 <div id="adResult" role="status"></div><button hidden id="saveAd" data-ko="광고 PNG 저장">Save ad PNG</button>
 </section>
-<section>
+<section id="screenSection">
 <h2 data-ko="보기 전용 화면 공유">View-only screen sharing</h2>
 <p data-ko="선택한 화면을 상대방이 복사할 수 있습니다. 소리와 원격 입력은 제외됩니다.">A viewer could copy the selected window. No audio or remote input.</p>
 <p id="viewStatus"></p>
@@ -44,4 +75,4 @@
 <button id="forget" hidden data-ko="기기 등록 해제">Unregister</button>
 </div>
 <button id="leave" hidden data-ko="연결 종료">Disconnect</button>
-</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/join.js"></script></body></html>
+</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/paint.js"></script><script src="/workbench.js"></script><script src="/join.js"></script></body></html>
