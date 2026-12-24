@@ -1,0 +1,73 @@
+{
+  "project": "Dispatch",
+  "version": "2.3.1",
+  "approvalScope": "dispatch-only",
+  "environment": "registered laptop browser",
+  "runs": [
+    {
+      "run": 1,
+      "approval": "reused",
+      "method": "local-model",
+      "elapsedMs": 9277,
+      "phaseMs": {
+        "building": 0,
+        "first": 739,
+        "repairing": 1393,
+        "retry": 5676,
+        "stress": 6202,
+        "checking": 7908,
+        "verified": 9277
+      }
+    }
+  ],
+  "commonResults": [
+    {
+      "stage": "first",
+      "digest": "0365964dfdd7d85a8bd605f39752eb3e1afa6aa5cfd91ba0f2b0e9f4384d05d0",
+      "count": 96,
+      "passed": 1,
+      "subsets": 22869,
+      "trace": "82b4041fa91da678522ec8cccce7eb0b65a5829606ac9350aa44543b910a6c4d",
+      "failed": [
+        [
+          0,
+          95,
+          65
+        ],
+        [
+          1,
+          100,
+          160
+        ],
+        [
+          2,
+          175,
+          0
+        ],
+        [
+          3,
+          135,
+          150
+        ]
+      ]
+    },
+    {
+      "stage": "retry",
+      "digest": "e84d49ddc9d14285dd1ee745f897e0c37e4bd9594dcda84f2ca286faecfbb977",
+      "count": 96,
+      "passed": 96,
+      "subsets": 22869,
+      "trace": "c0345db0165e72bee19a9697b74786e840eddcf433ba214ddb7eca93c733619a",
+      "failed": []
+    },
+    {
+      "stage": "stress",
+      "digest": "e84d49ddc9d14285dd1ee745f897e0c37e4bd9594dcda84f2ca286faecfbb977",
+      "count": 4096,
+      "passed": 4096,
+      "subsets": 16777216,
+      "trace": "70a87246f59a89d029c6742647c455097ab2ad507a77f96c95b01cfccd06a4bf",
+      "failed": []
+    }
+  ]
+}

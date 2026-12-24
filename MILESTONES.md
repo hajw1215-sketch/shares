@@ -2,6 +2,26 @@
 
 The goal is to let one AI work on a second computer, see what happened there, and use that evidence to improve the next attempt. A laptop should be able to participate without its own AI model or API key.
 
+## v2.3.1 preview · One browser approval across projects
+
+A registered browser can opt into repeated builds, tests and retries across reviewed ShareS projects. The host still validates the permitted artifacts. The approval excludes shell commands, personal files, screen sharing and native installations.
+
+In a local Chromium integration run, one approval covered three successive tasks. We counted browser approval requests and checked the host receipts. The first job was queued before the click. The next two started with the saved grant.
+
+| Project | Before repair | Retest | Additional check |
+| --- | ---: | ---: | --- |
+| Moru pickup | 32/36 | 36/36 | Three viewports |
+| Dispatch | 1/96 | 96/96 | 4,096 new schedules |
+| Checkout | 2/8 | 8/8 | Host compared the returned values |
+
+The [three-project command](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/project-trial.mjs) also passed in a second local browser test. The shop used bounded search over the permitted edits. The local model supplied the successful choices for Dispatch and Checkout. [Run summary](assets/projects-231.json)
+
+![Local QA browser showing device approval active and all three projects checked](assets/projects-231.png)
+
+On a separately registered laptop, an existing Dispatch-only permission was reused after upgrading. The host model chose the two permitted edits. Retesting and the additional 4,096 schedules passed in 9.277 seconds from build to verification. We rebuilt the saved source and compared all result hashes. This check verifies compatibility with the earlier project grant.
+
+[Device approval guide](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects) · [Laptop Dispatch receipt](assets/dispatch-231.json)
+
 ## v2.3 preview · Moru coffee pickup
 
 Moru has a TypeScript storefront, an order service and a browser test. The recorded integration trial ran in a local Chromium browser on the host. It exercises the same browser worker and guest API used for a registered laptop. The video concludes with a separate checkout in the standalone shop.

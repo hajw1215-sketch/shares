@@ -4,6 +4,12 @@
 
 Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest devices need no model, API key, VPN client or screen sharing permission.
 
+### v2.3.1 preview · One approval across three projects
+
+Approve a registered browser once to run the bundled **Moru**, **Dispatch** and **Checkout** projects. The host can switch projects and retry fixes while the tab stays open. A single control stops the runs and revokes the grant. Older project approvals stay limited to their original project.
+
+[Set up device approval](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects) · [See the test results](MILESTONES.md)
+
 ### v2.3 preview · Can a browser catch a broken checkout?
 
 Two lattes, one toast and a coupon should cost **₩11,000**. The cart showed **₩6,500**, and the mobile layout overflowed by 100 pixels. In a recorded local Chromium run, the host model selected two constrained changes. The browser rebuilt the TypeScript shop and went from **32/36 to 36/36** checks passing.
