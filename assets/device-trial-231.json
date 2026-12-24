@@ -1,0 +1,59 @@
+{
+  "version": "2.3.1",
+  "environment": "registered laptop browser",
+  "runs": [
+    {
+      "project": "checkout",
+      "deviceApproval": true,
+      "priorApproval": true,
+      "stage": "verified",
+      "method": "local-model",
+      "scores": [
+        2,
+        8
+      ],
+      "measurements": [
+        {
+          "passed": 2,
+          "digest": "b93cb513811b4c0d402d41bc34d5bbdcfbc624ed16e8c787c3e34b55db04eda5"
+        },
+        {
+          "passed": 8,
+          "digest": "45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071"
+        }
+      ]
+    },
+    {
+      "project": "dispatch",
+      "deviceApproval": true,
+      "priorApproval": true,
+      "stage": "verified",
+      "method": "local-model",
+      "scores": [
+        1,
+        96,
+        4096
+      ],
+      "measurements": [
+        {
+          "passed": 1,
+          "count": 96,
+          "subsets": 22869,
+          "digest": "0365964dfdd7d85a8bd605f39752eb3e1afa6aa5cfd91ba0f2b0e9f4384d05d0"
+        },
+        {
+          "passed": 96,
+          "count": 96,
+          "subsets": 22869,
+          "digest": "e84d49ddc9d14285dd1ee745f897e0c37e4bd9594dcda84f2ca286faecfbb977"
+        },
+        {
+          "passed": 4096,
+          "count": 4096,
+          "subsets": 16777216,
+          "digest": "e84d49ddc9d14285dd1ee745f897e0c37e4bd9594dcda84f2ca286faecfbb977"
+        }
+      ]
+    }
+  ]
+}
