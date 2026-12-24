@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {TOTP} from 'otpauth'
-import {desk} from '../developer/desk.mjs'
+import {desk,portal} from '../developer/desk.mjs'
 import {studio} from '../developer/studio.mjs'
 import {startCenter} from '../developer/center.mjs'
 
@@ -52,10 +52,10 @@ test('two-factor setup, replay defense, recovery, and guest isolation',async t=>
 })
 const admin={role:'admin',name:'host',mfa:true,token:'first'}
 const operator={role:'operator',name:'ops',mfa:true,token:'second'}
-async function setup(t,save=true) {
+async function setup(t,save=true,automatic=false,env={}) {
  const dir=await temp(t),logs=[]
  let clock=100000,active=true
- const make=()=>desk({dir,audit:{record:async(...e)=>logs.push(e)},identity:()=> '1'.repeat(64),
+ const make=()=>desk({dir,env,audit:{record:async(...e)=>logs.push(e)},identity:()=> '1'.repeat(64),
    now:()=>clock,ai:{model:'test',write:async()=>({text:'ad'})}})
  let hub=await make()
  t.after(()=>hub.close())
@@ -67,9 +67,9 @@ async function setup(t,save=true) {
  await assert.rejects(manage('link',data,{...admin,mfa:false}))
  const {id}=await manage('link',data)
  await assert.rejects(manage('link',data))
- const {credential}=await field('accept',{ai:true,save})
+ const {credential}=await field('accept',{ai:true,save,automatic})
  assert.ok(!JSON.stringify(logs).includes(ticket))
- return {id,credential,field,manage,dir,guest:(...a)=>hub.guest(...a),
+ return {id,credential,field,manage,dir,ticket,hub,guest:(...a)=>hub.guest(...a),
    advance:n=>clock+=n,logout:()=>active=false,restart:async()=>{hub.close();hub=await make()}}
 }
 test('single-use links cannot arm, do not survive logout and expire in ten minutes',async t=>{
@@ -157,4 +157,116 @@ test('a pending field invitation cannot be accepted after its confirmation windo
  for(let i=0;i<8;i++){clock+=10000;await s.guest({action:'status'},ticket)}
  clock+=10000
  await assert.rejects(s.guest({action:'accept',ai:false,save:false},ticket))
+})
+
+test('remembered auto-connect renews only the browser, never screen or display grants',async t=>{
+ const f=await setup(t,true,true)
+ const resume=()=>f.guest({action:'resume',automatic:true},f.credential)
+ const device=async()=> (await f.manage('list')).devices[0]
+ assert.equal((await device()).auto,true)
+ await f.field('arm')
+ await f.field('display',{enable:true})
+ assert.ok((await device()).grant)
+ assert.equal((await resume()).state,'busy')
+ f.advance(23000)
+ const first=await resume()
+ assert.ok(first.ticket)
+ assert.equal((await device()).grant,undefined)
+ assert.equal((await device()).armed,false)
+ await assert.rejects(f.field('status'))
+ await f.restart()
+ const second=await resume()
+ assert.notEqual(second.ticket,first.ticket)
+ await assert.rejects(f.guest({action:'status'},first.ticket))
+ assert.equal((await f.guest({action:'status'},second.ticket)).device.auto,true)
+ await f.manage('remove',{id:f.id})
+ await assert.rejects(resume())
+})
+test('owner pause persists across restarts, operators and other owners cannot resume',async t=>{
+ const f=await setup(t,true,true)
+ const args={id:f.id}
+ const resume=()=>f.guest({action:'resume',automatic:true},f.credential)
+ await assert.rejects(f.manage('revoke',args,operator))
+ await f.manage('revoke',args)
+ await assert.rejects(f.field('status'))
+ await f.restart()
+ assert.equal((await resume()).state,'paused')
+ assert.equal((await f.guest({action:'resume'},f.credential)).state,'paused')
+ assert.equal((await f.manage('list')).devices[0].paused,true)
+ for(const who of [operator,{...admin,name:'else'},{...admin,mfa:false}]){
+   await assert.rejects(f.manage('reconnect',args,who))
+ }
+ await f.manage('reconnect',args)
+ assert.ok((await resume()).ticket)
+})
+test('auto-connect is optional, can be withdrawn, and never upgrades a temporary link',async t=>{
+ const once=await setup(t,false,true)
+ await assert.rejects(once.field('automatic',{enable:true}))
+ assert.equal((await once.manage('list')).devices[0].auto,false)
+ const f=await setup(t)
+ const resume=()=>f.guest({action:'resume',automatic:true},f.credential)
+ await f.restart()
+ assert.equal((await resume()).state,'manual')
+ const {ticket}=await f.guest({action:'resume'},f.credential)
+ await f.guest({action:'automatic',enable:true},ticket)
+ await f.restart()
+ const next=await resume()
+ assert.ok(next.ticket)
+ await f.guest({action:'automatic',enable:false},next.ticket)
+ await f.restart()
+ assert.equal((await resume()).state,'manual')
+ assert.equal((await f.manage('list')).devices[0].auto,false)
+})
+
+test('a registered status stream delivers changes, closes on pause and signals resume without sharing a screen',async t=>{
+ const f=await setup(t,true,true)
+ const listener=await portal(f.hub)
+ t.after(()=>listener.close())
+ const watch=(ticket,waiting=false)=>fetch(listener.url+'/join',{method:'POST',headers:{
+   origin:listener.url,Authorization:'Bearer '+ticket,'Content-Type':'application/json'
+ },body:JSON.stringify({action:'watch',waiting}),signal:AbortSignal.timeout(15000)})
+ const read=async reader=>JSON.parse(new TextDecoder().decode((await reader.read()).value))
+ const res=await watch(f.ticket)
+ assert.equal(res.status,200)
+ assert.match(res.headers.get('content-type'),/ndjson/)
+ const reader=res.body.getReader()
+ assert.equal((await read(reader)).device.auto,true)
+ assert.equal((await watch(f.ticket)).status,409)
+ await f.field('display',{enable:true})
+ assert.equal((await read(reader)).work.display,true)
+ await f.manage('revoke',{id:f.id})
+ assert.equal((await reader.read()).done,true)
+ const wait=(await watch(f.credential,true)).body.getReader()
+ assert.deepEqual(await read(wait),{state:'paused'})
+ await f.manage('reconnect',{id:f.id})
+ assert.deepEqual(await read(wait),{state:'ready'})
+ assert.equal((await wait.read()).done,true)
+ assert.equal((await f.manage('list')).devices[0].online,false)
+ const fresh=await f.guest({action:'resume',automatic:true},f.credential)
+ const status=await f.guest({action:'status'},fresh.ticket)
+ assert.equal(status.armed,0)
+ assert.equal(status.work.display,false)
+})
+test('a one-time visitor cannot hold open a registered status stream',async t=>{
+ const f=await setup(t,false)
+ const listener=await portal(f.hub)
+ t.after(()=>listener.close())
+ const res=await fetch(listener.url+'/join',{method:'POST',headers:{
+   origin:listener.url,Authorization:'Bearer '+f.ticket,'Content-Type':'application/json'
+ },body:JSON.stringify({action:'watch'})})
+ assert.equal(res.status,409)
+})
+
+test('AI-only guest mode allows saved connections and denies both viewing and preapproval',async t=>{
+ const f=await setup(t,true,true,{SHARES_GUEST_AI_ONLY:'1'})
+ assert.equal((await f.manage('list')).aiOnly,true)
+ assert.equal((await f.field('status')).aiOnly,true)
+ await assert.rejects(f.manage('request',{id:f.id}))
+ await assert.rejects(f.field('arm'))
+ await f.restart()
+ const {ticket}=await f.guest({action:'resume',automatic:true},f.credential)
+ assert.ok(ticket)
+ await f.guest({action:'display',enable:true},ticket)
+ assert.ok((await f.manage('list')).devices[0].grant)
+ await assert.rejects(f.manage('request',{id:f.id}))
 })

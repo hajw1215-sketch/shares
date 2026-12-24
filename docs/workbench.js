@@ -1,5 +1,81 @@
 'use strict'
-function workbench({$,api,t,show,ko}){
+function workbench({$,api,t,show,ko,stopInbox}){
+ let shownId,receivingHost=false,hostBusy=false,hostBlob,revision=0
+ function wipeHost(){
+   revision++
+   if(hostBlob)URL.revokeObjectURL(hostBlob)
+   hostBlob=null;shownId=null
+   $('hostSave').removeAttribute('href')
+   $('hostArt').removeAttribute('src')
+   $('hostText').textContent=''
+   show('hostResult',false)
+ }
+ function reflectHost(enabled){
+   receivingHost=enabled
+   $('listenHost').setAttribute('aria-pressed',String(enabled))
+   $('listenHost').textContent=enabled?t('Stop receiving','작업 수신 중지'):t('Allow incoming tasks','이 탭에서 작업 받기')
+   if(!enabled){wipeHost();show('hostPreview',false);$('hostPreview').width=1080;$('hostPhase').textContent=''}
+ }
+ async function listen(enable){
+   if(!enable)stopInbox?.()
+   hostBusy=true;$('listenHost').disabled=true
+   if(!enable)reflectHost(false)
+   const reply=await run('display',{enable})
+   if(reply)reflectHost(enable)
+   else if(!enable)$('hostPhase').textContent=t('Unable to stop. Disconnect now.','중지 요청 실패 · 연결을 종료하세요.')
+   hostBusy=false;$('listenHost').disabled=false
+   return !!reply
+ }
+ $('listenHost').onclick=()=>listen(!receivingHost)
+ async function hostOutput(data){
+   if(hostBusy)return
+   if(!data.display&&receivingHost)reflectHost(false)
+   if(!receivingHost)return
+   const jobs=data.jobs.filter(j=>j.host)
+   const phase=text=>{$('hostPhase').textContent=text}
+   if(shownId&&!jobs.some(j=>j.id===shownId))wipeHost()
+   const j=jobs.filter(j=>j.state==='done'&&!j.shown).at(-1)??jobs.find(j=>j.state==='done')
+   const active=jobs.find(j=>j.state==='running'||j.state==='queued')
+   const preview=jobs.find(job=>job.preview)?.preview
+   show('hostPreview',!!preview)
+   if(preview){
+     drawHostPoster($('hostPreview'),preview)
+     phase(t('Drawing poster · ','포스터 제작 중 · ')+preview.step+' / 4')
+   }else if(active)phase(t('Host working · ','메인 PC 작업 중 · ')+active.mode)
+   else if(!jobs.length)phase(t('Ready to receive','메인 PC 작업 대기 중'))
+   else phase(states[jobs[0].state])
+   if(!j||shownId===j.id&&j.shown)return
+   hostBusy=true
+   try{
+     const n=revision
+     const result=await run('result',{id:j.id})
+     if(!result||n!==revision||!receivingHost)return
+     wipeHost()
+     const next=revision
+     let blob
+     if(result.poster||result.shapes||result.landscape){
+       const c=document.createElement('canvas')
+       if(result.poster)drawHostPoster(c,result.poster)
+       else if(result.shapes)paintArt(c,result.shapes)
+       else paintLandscape(c,result.landscape)
+       blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'))
+     }else if(result.text)blob=new Blob([result.text],{type:'text/plain;charset=utf-8'})
+     else throw Error()
+     if(next!==revision||!receivingHost)return
+     hostBlob=URL.createObjectURL(blob)
+     $('hostSave').href=hostBlob
+     $('hostSave').download='ShareS-'+j.mode+(result.text?'.txt':'.png')
+     $('hostText').textContent=result.text||''
+     if(!result.text){$('hostArt').src=hostBlob;await $('hostArt').decode()}
+     if(next!==revision||!receivingHost)return
+     show('hostArt',!result.text);show('hostResult',true)
+     await new Promise(requestAnimationFrame)
+     if(next!==revision||!receivingHost)return
+     shownId=j.id
+     if(!j.shown)await run('shown',{id:j.id})
+   }catch{phase(t('Could not display result','결과 표시 실패'))}
+   finally{hostBusy=false}
+ }
  let state,mode='chat',history=[],selected,blob,session=0,latest=0,providerKey='',peerKey='',waiting
  const prompt=$('prompt'),choose=$('provider'),tasks=$('tasks')
  const msg=text=>{$('jobNote').textContent=text}
@@ -132,6 +208,7 @@ function workbench({$,api,t,show,ko}){
  function update(data){
    if(!data?.providers?.length){if(state)reset();return}
    state=data;show('bench',true)
+   show('hostBoard',true);void hostOutput(data)
    const key=JSON.stringify(data.providers)
    if(key!==providerKey){providerKey=key;setMode(data.providers.some(p=>!p.image)?'chat':'image')}
    $('receive').checked=data.receiving
@@ -142,7 +219,7 @@ function workbench({$,api,t,show,ko}){
    }
    shareOptions()
    if(selected&&!data.jobs.some(j=>j.id===selected)&&!$('outputCard').hidden)clearOutput()
-   tasks.replaceChildren(...data.jobs.map(j=>{
+   tasks.replaceChildren(...data.jobs.filter(j=>!j.host).map(j=>{
      const row=document.createElement('div')
      row.className='taskLine'
      const title=document.createElement('span')
@@ -166,9 +243,10 @@ function workbench({$,api,t,show,ko}){
  }
  let windowBusy=false
  function reset(){
+   reflectHost(false);show('hostBoard',false)
    session++;state=null;peerKey=providerKey='';clearChat();clearOutput();msg('')
    show('bench',false);prompt.value='';$('sourceDoc').value=''
    tasks.replaceChildren();$('recipient').replaceChildren();choose.replaceChildren()
  }
- return {update,reset}
+ return {update,reset,listen}
 }

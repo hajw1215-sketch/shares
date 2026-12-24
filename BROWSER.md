@@ -1,8 +1,29 @@
 # One host model, another browser
 
+## Sign in with the installed ShareS web app
+
+Use the same Chrome profile and fixed HTTPS origin as the registered guest. Check that automatic reconnection and incoming work are enabled. Install ShareS from the guest page or use Chrome’s **Install page as app** menu. If Chrome opens a second window, close only the old tab with ×. Disconnecting from the page intentionally disables automatic connection.
+
+In Chrome, open `chrome://apps`, right-click ShareS and select **Launch at startup** where permitted. [Chrome web app instructions](https://support.google.com/chrome/answer/9658361?hl=en). Leave the app window open to receive work. Verify launch at the next normal Windows sign-in. A standalone window reports its display mode to the host. That report cannot attest to the operating system’s startup settings. The service worker caches no tasks, credentials or responses.
+
+
 [Public sample](https://hajw1215-sketch.github.io/shares/?v=180#connect) · [한국어 안내](TWO-PC.ko.md#메인-pc의-ai-공유)
 
 The public sample replays saved results with three simulated browsers. The live host runs a private management console and a separate, limited guest site. The legacy ad writer remains available with the llama.cpp integration.
+
+## Reconnect a registered device (development build)
+
+Use the normal center and a stable guest origin. During pairing select **Remember device for reconnection**, then approve automatic reconnection on the guest. Receiving future text and artwork is a separate choice. On older registrations choose **Reconnect this device** once and enable auto-connect. These choices never authorize screen capture.
+
+Keep the field page open or reopen the same bookmark with the same browser profile. An open tab retries after network loss. The connection manager can pause a registered device across server restarts. The owner can resume it without a new code. A closed browser cannot be started remotely. **Disconnect** on the guest turns off automatic connection and task reception. **Unregister** invalidates the credential.
+
+The registered guest uses a streaming POST for status changes. Keep response buffering off for the guest listener. Proxies that interrupt or buffer responses may trigger frequent polling. Check request and transfer limits with your provider. Use test data when a third party terminates HTTPS.
+
+## Send a task from the host (development build)
+
+Start the updated center with a local text model and open a fresh guest page. A paired browser with AI enabled can choose **Allow incoming tasks** once per session. In the two-factor authenticated owner dashboard, use **Send AI task** on that device. Pick the sample café poster or send a draft, summary, translation, rewrite or landscape brief. The poster uses model-written copy and a browser illustration template. No prompt is needed at the receiving end.
+
+**Displayed** means the browser reported rendering the result. It does not confirm a person saw or saved it. The tab can save a PNG or text file. **Stop receiving** clears incoming jobs and invalidates the session grant. This feature has no access to the desktop or other applications.
 
 ## Try it on one PC
 
@@ -77,7 +98,7 @@ join.example.org {
 ## Permissions and limits
 
 - The host console keeps sign-in tokens in memory. The new browser features require two-factor authentication for the administrator and any operator. Once enrolled, that account needs a code at login. The password plus backup code resets enrollment. Enroll again and relink devices. Protect the management account directory, which stores the authenticator seed. Legacy tools can still be used by accounts without enrollment.
-- The six-digit code expires in five minutes, can be claimed once and requires field confirmation within 90 seconds. A single-use connection lasts up to ten minutes. A registered browser stores a private key value in local storage, and the server retains its digest. A browser registration persists across restarts. Choose **Reconnect this device** for a new session of up to eight hours. Unregister before clearing browser data or disposing of a device.
+- The six-digit code expires in five minutes, can be claimed once and requires field confirmation within 90 seconds. A single-use connection lasts up to ten minutes. A registered browser stores a private key value in local storage, and the server retains its digest. A browser registration persists across restarts. Each session lasts up to eight hours. Reconnection uses the registration and starts a new session. Unregister before clearing browser data or disposing of a device.
 - Only the registering administrator can request a view by default. An administrator can allow the operator role to request that device with on-site approval. Viewers cannot request it. Account changes invalidate existing sessions. AI permission can be revoked independently of viewing.
 - Approve a window or tab on each request, or locally select one in advance for the registering administrator for up to one hour. The sharing indicator stays visible. No automatic capture after closing the tab, losing the capture track or rebooting. An individual view ends within ten minutes. Click **Stop sharing and pre-authorization** to end the hold. No remote keyboard, microphone, mouse or recording. A recipient can still copy what they see.
 - Tested using isolated local services, browser tabs, a synthetic video source, and a local Qwen model. Validate your HTTPS and TURN configuration and actual window picker on two devices before field use. No production service or external relay is provided by GitHub Pages.

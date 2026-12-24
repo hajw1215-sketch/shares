@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShareS · Connect to a host</title><link rel="stylesheet" href="/desk.css"></head>
+<title>ShareS</title>
+<meta name="theme-color" content="#006b5c">
+<link rel="manifest" href="/shares.webmanifest">
+<link rel="icon" href="/shares-192.png"><link rel="stylesheet" href="/desk.css"></head>
 <body class="guestPage">
 <main class="guestMain">
 <header><b>ShareS</b> <span> / FIELD</span></header>
-<h1 data-ko="메인 PC에 연결">Connect to a host</h1>
+<h1 id="joinHeading" data-ko="메인 PC에 연결">Connect to a host</h1>
 <p id="note" aria-live="polite"></p>
 <section id="start">
 <p data-ko="신뢰하는 관리 PC와만 연결하세요. 앱 설치나 계정 로그인이 필요 없습니다.">Connect only to a host you trust. No account or app is required here.</p>
+<button id="pauseRetry" hidden data-ko="자동 재시도 중지">Stop retrying</button>
 <button class="primary" id="resume" hidden data-ko="등록 기기로 연결">Reconnect this device</button>
 <button id="fresh" data-ko="일회용 코드 만들기">Create a single-use code</button>
 <button id="erase" hidden data-ko="저장된 키 지우기">Clear local key</button>
@@ -17,9 +21,86 @@
 <strong id="pin"></strong></section>
 <section id="confirm" hidden><h2 data-ko="이 요청을 승인할까요?">Allow this request?</h2>
 <p id="invitation"></p><p data-ko="화면은 별도로 허용해야 합니다. 공용 PC에서는 등록하지 마세요.">Screen access needs separate permission. Never register a shared browser.</p>
+<div id="saveOptions" hidden>
+<label class="autoOption"><input id="allowAuto" type="checkbox" checked><span data-ko="이 브라우저에서 이 주소를 열거나 인터넷이 복구되면 자동 연결">Automatically reconnect when this page opens or the network returns</span></label>
+<label id="inboxOption" class="autoOption"><input id="allowInbox" type="checkbox"><span data-ko="연결할 때마다 메인 PC의 글과 그림을 이 탭에서 자동 수신">Also receive host text and artwork in this tab on every connection</span></label>
+</div>
 <button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
 <button id="reject" data-ko="거절">Decline</button></section>
 <div id="linked" hidden>
+<section id="agentNotice" hidden>
+<span class="deskCap">SHARES AGENT　/　2.0</span>
+<h2 id="agentHeading"></h2>
+<p id="agentHelp" role="status"></p>
+<button id="agentListen" class="primary" data-ko="이 탭에서 작업 받기">Allow incoming tasks in this tab</button>
+</section>
+<section id="reportPanel" hidden>
+<span class="deskCap">SHARES AGENT　/　2.0</span>
+<h2 id="reportTitle"></h2>
+<p id="reportAbout"></p>
+<p data-ko="이 기기에서 집계해 새 TXT 파일로 저장합니다. 원본과 파일 경로는 전송하지 않습니다. 메인 PC에는 작업 상태만 전달됩니다.">Create a new TXT report here. Only task status returns to the host. Raw data and paths stay on this device.</p>
+<input type="file" id="reportCSV" accept=".csv,text/csv" hidden>
+<pre id="reportPreview"></pre>
+<button class="primary" id="reportSave" data-ko="승인하고 보고서 저장">Approve and save report</button>
+<button id="reportNo" data-ko="거절">Decline</button>
+<p id="reportState" role="status"></p>
+</section>
+<section id="webInstall" hidden>
+<span class="deskCap">SHARES　/　WEB APP</span>
+<h2 data-ko="ShareS 웹 앱 설치">Install the ShareS web app</h2>
+<p data-ko="지금 연결된 기기를 그대로 사용합니다. 코드 입력이나 EXE 파일이 필요 없습니다.">Keep this registration. No code or EXE needed.</p>
+<button type="button" class="primary" id="installPwa" hidden data-ko="ShareS 웹 앱 설치">Install ShareS</button>
+<p id="pwaGuide" data-ko="Chrome 우측 상단 ⋮ → 전송, 저장 및 공유 → 페이지를 앱으로 설치" >Chrome ⋮ → Cast, save and share → Install page as app</p>
+<small data-ko="로그인 시 자동 실행은 Chrome 주소창에 chrome://apps 입력 → ShareS 우클릭 → 시작할 때 실행">For automatic launch, visit chrome://apps, right-click ShareS and select Launch at startup.</small>
+</section>
+<section id="webInbox" hidden>
+<span class="deskCap">SHARES　/　WEB APP</span>
+<h2 id="appReady"></h2>
+<p data-ko="수신하려면 이 창을 열어 두세요. 자동 실행은 chrome://apps에서 ShareS 우클릭 → 시작할 때 실행으로 설정합니다.">Keep this window open to receive tasks. To launch automatically, right-click ShareS at chrome://apps and select Launch at startup.</p>
+<div id="webTrial" hidden>
+<strong data-ko="메인 PC의 AI 수신 테스트">Host AI delivery test</strong>
+<p role="status" id="trialPhase"></p><div id="trialResult"></div>
+</div>
+</section>
+<section id="autoPanel" hidden>
+<h2 data-ko="연결 관리">Connection manager</h2>
+<label class="autoOption"><input type="checkbox" id="autoConnect"><span data-ko="이 기기 자동 연결">Reconnect this browser automatically</span></label>
+<label class="autoOption" id="inboxRow"><input type="checkbox" id="autoInbox"><span data-ko="연결할 때마다 글과 그림 자동 수신">Receive host text and artwork on every connection</span></label>
+<small data-ko="탭이나 웹 앱 창이 열려 있어야 연결됩니다. 연결 종료를 누르면 자동 연결도 중지됩니다.">Keep this tab or web app window open. Disconnect stops auto-connect.</small>
+</section>
+<section id="desktopInbox" hidden>
+<span class="deskCap">SHARES　/　WINDOWS x64</span>
+<h2 data-ko="브라우저 없이 AI 작업 받기">Receive AI tasks without a browser</h2>
+<p data-ko="2.0.0 · 자체 서명 앱입니다. 보안 경고가 뜨면 중단하세요.">2.0.0 · Self-signed app. Stop if you see a security warning.</p>
+<button type="button" class="primary" id="downloadInbox" data-ko="Windows 전용 앱 받기 (ZIP)">Download Windows Inbox (ZIP)</button>
+<p id="downloadNote" role="status"></p>
+<div id="setupBox" hidden>
+<small id="setupHint" data-ko="이 탭을 열어 두고 15분 안에 설치 파일을 실행하세요. 설치 창에서 설치를 누르고 여기서 한 번 승인하면 됩니다." >Keep this tab open. Run the installer within 15 minutes, choose Install and approve here once.</small>
+<div id="setupConfirm" hidden>
+<h3 id="setupTitle"></h3>
+<strong id="setupTag"></strong>
+<p id="setupRights"></p>
+<p data-ko="방금 이 PC에서 설치를 시작했고 설치 창의 표시가 일치할 때만 승인하세요. 화면이나 파일은 공유하지 않습니다.">Only approve if you started setup here and the mark matches your installer. Your screen and files are not shared.</p>
+<button id="allowSetup" class="primary" data-ko="이 PC 앱 연결 승인">Approve this PC</button>
+<button id="denySetup" data-ko="거절">Decline</button>
+</div>
+<p role="status" id="setupState"></p>
+</div>
+<small id="zipHelp" data-ko="압축을 모두 풀고 ShareS-Inbox.exe를 실행하세요. 앱에서 처음 한 번 등록하고 Windows 로그인 시 앱 실행을 선택하세요.">Extract all files and open ShareS-Inbox.exe. Pair the app once and choose Start this app when I sign in.</small>
+</section>
+<section id="hostBoard" hidden>
+<span class="deskCap">SHARES　/　LIVE</span>
+<h2 data-ko="메인 PC가 보내는 작업">Tasks from the host</h2>
+<p data-ko="승인하면 이번 연결 동안 관리자가 보낸 글과 그림을 이 탭에 자동으로 표시합니다. 다른 앱과 파일에는 접근할 수 없습니다.">Allow your host to display text and artwork in this tab for this visit. Other apps and files stay private.</p>
+<button id="listenHost" aria-pressed="false" class="primary" data-ko="이 탭에서 작업 받기">Allow incoming tasks</button>
+<p role="status" id="hostPhase"></p>
+<canvas id="hostPreview" width="1080" height="1350" aria-label="Work in progress" hidden></canvas>
+<div id="hostResult" hidden>
+<div id="hostText"></div>
+<img alt="Artwork from host" id="hostArt" hidden>
+<a id="hostSave" data-ko="결과 저장">Save result</a>
+</div>
+</section>
 <section id="bench" hidden>
 <span class="deskCap">SHARES　/　AI STUDIO</span>
 <h2 data-ko="메인 PC에서 작업하기">Work on the host</h2>
@@ -75,4 +156,4 @@
 <button id="forget" hidden data-ko="기기 등록 해제">Unregister</button>
 </div>
 <button id="leave" hidden data-ko="연결 종료">Disconnect</button>
-</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/paint.js"></script><script src="/workbench.js"></script><script src="/join.js"></script></body></html>
+</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/paint.js"></script><script src="/hostPoster.js"></script><script src="/workbench.js"></script><script src="/report.js"></script><script src="/join.js"></script></body></html>

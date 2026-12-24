@@ -8,7 +8,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyProduct("ShareS")]
 partial class ShareS {
     static string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -16,54 +16,39 @@ partial class ShareS {
     static string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
     static string Link { get { return Path.Combine(startup,"ShareS.lnk"); } }
 
-    static bool Owned(string file,string exe) {
-        if (!File.Exists(file)) return false;
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-        dynamic item = shell.CreateShortcut(file);
-        string target = item.TargetPath;
-        Marshal.FinalReleaseComObject(item);
-        Marshal.FinalReleaseComObject(shell);
-        return String.Equals(target,exe,StringComparison.OrdinalIgnoreCase);
-    }
-    static void CheckShortcut(string file,string exe) {
-        if (File.Exists(file) && !Owned(file,exe)) throw new IOException("A shortcut for another application already exists at " + file);
-    }
-    internal static void Shortcut(string file,string exe,string args,string previous=null) {
-        if (previous==null || !Owned(file,previous)) CheckShortcut(file,exe);
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-        dynamic item = shell.CreateShortcut(file);
-        item.TargetPath = exe;
-        item.Arguments = args;
-        item.WorkingDirectory = Path.GetDirectoryName(exe);
-        item.Save();
-        Marshal.FinalReleaseComObject(item);
-        Marshal.FinalReleaseComObject(shell);
-    }
-
 #if SETUP
-    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","1.8.0");
+    static string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","2.0.0");
     static string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string icon { get { return Path.Combine(menu,"ShareS.lnk"); } }
-    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.7.0","ShareS.exe"); } }
+    static string InboxIcon { get { return Path.Combine(menu,"ShareS Inbox.lnk"); } }
+    static string Previous { get { return Path.Combine(Directory.GetParent(folder).FullName,"1.9.0","ShareS.exe"); } }
     static string Prior(string file) {
-        if (Owned(file,Previous)) return Previous;
+        if (Shortcuts.Owned(file,Previous)) return Previous;
+        string previous18=Path.Combine(Directory.GetParent(folder).FullName,"1.8.0","ShareS.exe");
+        if (Shortcuts.Owned(file,previous18)) return previous18;
+        string previous17=Path.Combine(Directory.GetParent(folder).FullName,"1.7.0","ShareS.exe");
+        if (Shortcuts.Owned(file,previous17)) return previous17;
         string previous16=Path.Combine(Directory.GetParent(folder).FullName,"1.6.0","ShareS.exe");
-        if (Owned(file,previous16)) return previous16;
+        if (Shortcuts.Owned(file,previous16)) return previous16;
         string previous15=Path.Combine(Directory.GetParent(folder).FullName,"1.5.0","ShareS.exe");
-        if (Owned(file,previous15)) return previous15;
+        if (Shortcuts.Owned(file,previous15)) return previous15;
         string previous14=Path.Combine(Directory.GetParent(folder).FullName,"1.4.0","ShareS.exe");
-        if (Owned(file,previous14)) return previous14;
+        if (Shortcuts.Owned(file,previous14)) return previous14;
         string last=Path.Combine(Directory.GetParent(folder).FullName,"1.3.0","ShareS.exe");
-        if (Owned(file,last)) return last;
+        if (Shortcuts.Owned(file,last)) return last;
         string recent=Path.Combine(Directory.GetParent(folder).FullName,"1.2.0","ShareS.exe");
-        if (Owned(file,recent)) return recent;
+        if (Shortcuts.Owned(file,recent)) return recent;
         string old=Path.Combine(Directory.GetParent(folder).FullName,"1.1.0","ShareS.exe");
-        if (Owned(file,old)) return old;
+        if (Shortcuts.Owned(file,old)) return old;
         return Path.Combine(Directory.GetParent(folder).FullName,"1.0.0","ShareS.exe");
     }
     static void Install() {
         if (Directory.Exists(folder)) throw new IOException("Folder already exists. Remove this version first.");
-        if (!Owned(icon,Prior(icon))) CheckShortcut(icon,Path.Combine(folder,"ShareS.exe"));
+        if (!Shortcuts.Owned(icon,Prior(icon))) Shortcuts.CheckShortcut(icon,Path.Combine(folder,"ShareS.exe"));
+        string previousInbox=Path.Combine(Path.GetDirectoryName(Previous),"ShareS-Inbox.exe");
+        string inbox=Path.Combine(folder,"ShareS-Inbox.exe");
+        string inboxLogin=Path.Combine(startup,"ShareS Inbox.lnk");
+        if(!Shortcuts.Owned(InboxIcon,previousInbox))Shortcuts.CheckShortcut(InboxIcon,inbox);
         string temp = folder + "-" + Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(temp);
         using (var zip = new System.IO.Compression.ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("app"))) {
@@ -76,13 +61,17 @@ partial class ShareS {
             }
         }
         Directory.Move(temp,folder);
-        Shortcut(icon,Path.Combine(folder,"ShareS.exe"),"",Prior(icon));
-        if (Owned(Link,Prior(Link))) Shortcut(Link,Path.Combine(folder,"ShareS.exe"),"--startup",Prior(Link));
+        Shortcuts.Shortcut(icon,Path.Combine(folder,"ShareS.exe"),"",Prior(icon));
+        Shortcuts.Shortcut(InboxIcon,inbox,"",previousInbox);
+        if(Shortcuts.Owned(inboxLogin,previousInbox))Shortcuts.Shortcut(inboxLogin,inbox,"--startup",previousInbox);
+        if (Shortcuts.Owned(Link,Prior(Link))) Shortcuts.Shortcut(Link,Path.Combine(folder,"ShareS.exe"),"--startup",Prior(Link));
     }
     static void Remove() {
         string exe = Path.Combine(folder,"ShareS.exe");
+        foreach (var file in new [] {InboxIcon,Path.Combine(startup,"ShareS Inbox.lnk")})
+            if (Shortcuts.Owned(file,Path.Combine(folder,"ShareS-Inbox.exe"))) File.Delete(file);
         foreach (var file in new [] {icon,Link})
-            if (Owned(file,exe)) File.Delete(file);
+            if (Shortcuts.Owned(file,exe)) File.Delete(file);
         var dirs = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase) {folder};
         if (!Directory.Exists(folder)) return;
         if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint)!=0) throw new IOException();
@@ -115,8 +104,10 @@ partial class ShareS {
         Directory.CreateDirectory(menu);
         Directory.CreateDirectory(startup);
         Install();
-        Shortcut(Link,Path.Combine(folder,"ShareS.exe"),"--startup");
-        if (!Owned(icon,Path.Combine(folder,"ShareS.exe")) || !Owned(Link,Path.Combine(folder,"ShareS.exe"))) return 2;
+        Shortcuts.Shortcut(Link,Path.Combine(folder,"ShareS.exe"),"--startup");
+        if (!Shortcuts.Owned(icon,Path.Combine(folder,"ShareS.exe")) || !Shortcuts.Owned(Link,Path.Combine(folder,"ShareS.exe"))) return 2;
+        if (!Shortcuts.Owned(InboxIcon,Path.Combine(folder,"ShareS-Inbox.exe"))) return 7;
+        Shortcuts.Shortcut(Path.Combine(startup,"ShareS Inbox.lnk"),Path.Combine(folder,"ShareS-Inbox.exe"),"--startup");
         var run = Process.Start(new ProcessStartInfo(Path.Combine(folder,"node.exe"),"windows/smoke.mjs") {
             WorkingDirectory=folder, UseShellExecute=false, CreateNoWindow=true
         });
@@ -130,10 +121,16 @@ partial class ShareS {
         Remove();
         if (Directory.Exists(folder) || File.Exists(icon) || File.Exists(Link)) return 4;
         // Test the old-version shortcut migration without touching a real profile.
-        Shortcut(icon,Previous,"");
-        Shortcut(Link,Previous,"--startup");
+        Shortcuts.Shortcut(icon,Previous,"");
+        Shortcuts.Shortcut(Link,Previous,"--startup");
+        string oldInbox=Path.Combine(Path.GetDirectoryName(Previous),"ShareS-Inbox.exe");
+        string inboxLogin=Path.Combine(startup,"ShareS Inbox.lnk");
+        Shortcuts.Shortcut(InboxIcon,oldInbox,"");
+        Shortcuts.Shortcut(inboxLogin,oldInbox,"--startup");
         Install();
-        if (!Owned(icon,Path.Combine(folder,"ShareS.exe")) || !Owned(Link,Path.Combine(folder,"ShareS.exe"))) return 5;
+        string newInbox=Path.Combine(folder,"ShareS-Inbox.exe");
+        if(!Shortcuts.Owned(InboxIcon,newInbox)||!Shortcuts.Owned(inboxLogin,newInbox))return 8;
+        if (!Shortcuts.Owned(icon,Path.Combine(folder,"ShareS.exe")) || !Shortcuts.Owned(Link,Path.Combine(folder,"ShareS.exe"))) return 5;
         Remove();
         Directory.Delete(menu); Directory.Delete(startup); Directory.Delete(temp);
         return 0;
@@ -143,7 +140,7 @@ partial class ShareS {
         if (!Environment.Is64BitOperatingSystem) throw new Exception("Windows x64 is required.");
         bool remove = File.Exists(Path.Combine(folder,"ShareS.exe"));
         if (remove) {
-            if (MessageBox.Show("Remove ShareS 1.8.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
+            if (MessageBox.Show("Remove ShareS 2.0.0 and its shortcuts?\nClose ShareS and its consoles first. Accounts, preferences, pairs and history are retained.\n\n"+folder,
                 "ShareS Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return 0;
             Remove();
             MessageBox.Show("ShareS removed.","ShareS Setup");
@@ -151,10 +148,10 @@ partial class ShareS {
         }
         using (var form=new Form {Text="ShareS Setup",ClientSize=new Size(510,315),StartPosition=FormStartPosition.CenterScreen,
                FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White}) {
-            form.Controls.Add(new Label {Text="ShareS   /   1.8.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
+            form.Controls.Add(new Label {Text="ShareS   /   2.0.0",Font=new Font("Segoe UI",18,FontStyle.Bold),
                 ForeColor=Color.FromArgb(0,116,104),Left=24,Top=18,Width=460,Height=45});
-            form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and a Start menu shortcut. Find ShareS in the Windows tray. First setup shows a private one-time code.\n\n"+
-                (Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 1.8.0." : "Setup will not enable launch at sign-in.")+
+            form.Controls.Add(new Label {Text="Install for this account and open the local dashboard.\nIncludes Node.js and ShareS Inbox in Start. Find ShareS in the Windows tray. First setup shows a private one-time code.\n\n"+
+                (Shortcuts.Owned(Link,Prior(Link)) ? "Existing ShareS sign-in launch will move to 2.0.0." : "Setup will not enable launch at sign-in.")+
                 "\nClose previous ShareS consoles first.\n\n"+folder,Left=26,Top=72,Width=460,Height=176});
             var cancel=new Button {Text="Cancel",Left=168,Top=255,Width=100,Height=40,DialogResult=DialogResult.Cancel};
             var install=new Button {Text="Install and open",Left=280,Top=255,Width=200,Height=40,DialogResult=DialogResult.OK,
@@ -264,7 +261,7 @@ partial class ShareS {
             };
             menu.Items.Add("Stop ShareS and exit",null,delegate {stop();});
             tray.Icon=brand;
-            tray.Text="ShareS 1.8.0";
+            tray.Text="ShareS 2.0.0";
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=delegate {open();};
             child.Start();
@@ -478,10 +475,10 @@ partial class ShareS {
         var cfg = File.Exists(prefs) ? File.ReadAllLines(prefs) : new [] {"3","","no"};
         if (cfg.Length!=3) throw new InvalidDataException();
         if (args.Length==1 && args[0]=="--startup") {
-            if (Owned(Link,Application.ExecutablePath)) return RunTray(Launch(cfg),false);
+            if (Shortcuts.Owned(Link,Application.ExecutablePath)) return RunTray(Launch(cfg),false);
             return 0;
         }
-        var form = new Form { Text="ShareS   /   1.8.0", ClientSize=new Size(500,446), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form { Text="ShareS   /   2.0.0", ClientSize=new Size(500,446), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, Font=new Font("Segoe UI",10),BackColor=Color.White };
         form.Controls.Add(new Label { Text="ShareS    /    Launch settings", Font=new Font("Segoe UI",16,FontStyle.Bold),
             ForeColor=Color.FromArgb(0,116,104),Left=22,Top=16,Width=456,Height=42 });
@@ -491,7 +488,7 @@ partial class ShareS {
         mode.SelectedIndex=Int32.Parse(cfg[0]);
         var path = new TextBox {Left=24,Top=112,Width=350,Text=cfg[1],ReadOnly=true};
         var browse = new Button {Left=385,Top=110,Width=90,Height=32,Text="Browse…"};
-        var autorun = new CheckBox {Left=24,Top=155,Width=445,Text="Launch this mode when I sign in to Windows",Checked=Owned(Link,Application.ExecutablePath)};
+        var autorun = new CheckBox {Left=24,Top=155,Width=445,Text="Launch this mode when I sign in to Windows",Checked=Shortcuts.Owned(Link,Application.ExecutablePath)};
         var alerts = new CheckBox {Left=24,Top=187,Width=450,Text="Send alerts to configured channels",Checked=cfg[2]=="yes"};
         var info = new Label {Left=24,Top=225,Width=450,Height=55};
         var permission=new Button {Left=24,Top=289,Width=218,Height=38,Text="Recovery policy..."};
@@ -540,8 +537,8 @@ partial class ShareS {
             try {
                 if ((mode.SelectedIndex==1 || fieldMode()) && !File.Exists(path.Text)) throw new Exception("Choose a configuration file first.");
                 string[] next = {mode.SelectedIndex.ToString(),mode.SelectedIndex==3 ? "" : path.Text,alerts.Checked ? "yes":"no"};
-                if (autorun.Checked) Shortcut(Link,Application.ExecutablePath,"--startup");
-                else if (Owned(Link,Application.ExecutablePath)) File.Delete(Link);
+                if (autorun.Checked) Shortcuts.Shortcut(Link,Application.ExecutablePath,"--startup");
+                else if (Shortcuts.Owned(Link,Application.ExecutablePath)) File.Delete(Link);
                 File.WriteAllLines(prefs,next);
                 if (sender==run) chosen=Launch(next);
                 form.Close();

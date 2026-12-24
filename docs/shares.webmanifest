@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "ShareS",
+  "short_name": "ShareS",
+  "description": "Receive AI work from your registered host.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#006b5c",
+  "background_color": "#edf3f1",
+  "icons": [
+    { "src": "/shares-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/shares-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

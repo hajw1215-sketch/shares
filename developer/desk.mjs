@@ -7,6 +7,7 @@ import {body} from './accounts.mjs'
 import {providers} from './providers.mjs'
 import {jobs} from './jobs.mjs'
 import {studio} from './studio.mjs'
+import {createReportAgent} from './report-agent.mjs'
 
 const key=()=>randomBytes(32).toString('hex')
 const digest=v=>createHash('sha256').update(v).digest('hex')
@@ -40,18 +41,54 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
   let saved=[],prior,writing=false,closed=false
   try{prior=await readFile(file,'utf8');saved=JSON.parse(prior)}catch(e){if(e.code!=='ENOENT')throw e}
   check(Array.isArray(saved)&&saved.length<=24&&new Set(saved.map(x=>x.id)).size===saved.length&&
-    saved.every(d=>label(d.label)&&validName(d.owner)&&validKey(d.fingerprint)&&validKey(d.binding)&&
-      /^[a-f0-9]{16}$/.test(d.id)&&typeof d.ai==='boolean'&&typeof d.operators==='boolean'))
+    saved.every(d=>label(d.label)&&validName(d.owner)&&validKey(d.fingerprint)&&(d.inboxKey===undefined||validKey(d.inboxKey))&&validKey(d.binding)&&
+      /^[a-f0-9]{16}$/.test(d.id)&&typeof d.ai==='boolean'&&typeof d.operators==='boolean'&&
+      [d.auto,d.paused].every(v=>v===undefined||typeof v==='boolean')))
   const rooms=new Map()
   const attempts=[]
   let lastJob=-Infinity
   const log=(who,event,id,result)=>audit.record(who,'browser-'+event,id,result)
   const quick=typeof env.quickConnector==='function'
+  const aiOnly=quick||env.SHARES_GUEST_AI_ONLY==='1'
+  // Delivery is opt-in on the host and scoped to one existing registration.
+  // Only load a pinned build once. Guest input never selects a path or device.
+  let inbox
+  // Optional one-use local demo for a specific registered device. No cloud or remote commands.
+  let trial=env.webAppTrial
+  async function webAppState(r,d,data){
+    check(!r.native&&r.saved&&current(d)&&!d.paused)
+    const standalone=data.standalone===true
+    if(standalone!==!!r.webApp){
+      r.webApp=standalone
+      await log(d.owner,'webapp',d.id,standalone?'standalone':'tab')
+    }
+    if(standalone&&trial&&trial.id===d.id&&trial.until>now()&&d.auto&&d.ai&&work.display(r)&&
+       engine.list.some(p=>p.id==='llama'&&!p.cloud&&!p.image)&&rooms.get(r.slot)===r){
+      trial=null
+      try{
+        const job=await work.action(r,{action:'submit',mode:'draft',provider:'llama',lang:'ko',
+          input:'달빛커피의 아이스 라테를 소개하는 짧은 한 문장 광고를 한국어로 작성하세요.'})
+        r.sample=job.id
+        await log(d.owner,'webapp-test',d.id,'started')
+      }catch{await log(d.owner,'webapp-test',d.id,'unavailable')}
+    }
+    return {ok:true}
+  }
+  const installer=env.SHARES_INBOX_FORMAT==='setup'
+  const recipient=env.SHARES_INBOX_DEVICE
+  if(!quick&&recipient&&env.SHARES_INBOX_PACKAGE&&validKey(env.SHARES_INBOX_SHA256)&&
+     saved.some(d=>d.id===recipient&&d.ai)){
+    const zip=await readFile(env.SHARES_INBOX_PACKAGE)
+    check(zip.length<=1048576&&(installer?zip.readUInt16LE(0)===0x5a4d:zip.readUInt32LE(0)===0x04034b50)&&digest(zip)===env.SHARES_INBOX_SHA256)
+    inbox=zip
+  }
+  const canDownload=(r,d)=>!r.native&&!!inbox&&r.saved===true&&r.id===recipient&&d?.ai===true&&
+    !d.paused&&record(r.id)===d&&current(d)&&rooms.get(r.slot)===r
   const enabled=!!ai||!!engine.list.length
   const cloud=engine.list.some(p=>p.cloud)
   const work=jobs({engine,now,log,active,device:r=>{
     const d=record(r.id)??r.device
-    return !closed&&rooms.get(r.id)===r&&r.end>now()&&r.last+22000>now()&&current(d)?d:null
+    return !closed&&rooms.get(r.slot)===r&&r.end>now()&&r.last+22000>now()&&current(d)?d:null
   }})
   async function persist(rows){
     check(!writing&&rows.length<=24)
@@ -78,7 +115,23 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     stop(r,'disconnected')
     r.job?.abort()
     work.drop(r)
-    rooms.delete(r.id)
+    if(rooms.get(r.slot)===r)rooms.delete(r.slot)
+  }
+  const nativeRoom=id=>rooms.get('inbox:'+id)
+  const reportDevice=env.SHARES_REPORT_DEVICE&&record(env.SHARES_REPORT_DEVICE)
+  const reports=(!quick&&reportDevice)?await createReportAgent({dir,device:reportDevice,audit,now,eligible(){
+    const d=record(reportDevice.id)
+    if(closed||!current(d)||!d.ai||d.paused||d.binding!==reportDevice.binding)return null
+    const r=d.inboxKey?nativeRoom(d.id):rooms.get(d.id)
+    if(!r?.saved||r.end<=now()||r.last+22000<=now())return {}
+    return {connected:r,room:work.display(r)?r:undefined,client:r.native?'windows':r.webApp?'webapp':'browser'}
+  }}):null
+  function disconnect(id){
+    drop(rooms.get(id));drop(nativeRoom(id))
+  }
+  function pending(r,d){
+    const s=r?.setup
+    return installer&&s&&s.end>now()&&r.last+22000>now()&&r.end>now()&&canDownload(r,d)&&!d.inboxKey?s:undefined
   }
   function allowed(d,user) {
     return current(d)&&(user.role==='admin'&&user.name===d.owner || user.role==='operator'&&d.operators)
@@ -87,10 +140,11 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     work.refresh()
     for(const r of [...rooms.values()]){
       const d=r.saved?record(r.id):r.device
+      if(r.setup&&!pending(r,d))delete r.setup
       const c=r.call
       if(r.end<=now()||r.last+22000<=now()||(r.saved&&!current(d))||
          (r.device&&(!current(d)||!await r.valid()))||(r.invite&&(r.invite.end<=now()||!await r.invite.valid()))) {
-        if(rooms.get(r.id)===r)drop(r)
+        if(rooms.get(r.slot)===r)drop(r)
         continue
       }
       if(c&&(c.end<=now()||c.last+14000<=now()||!allowed(d,c)||!await c.valid())&&c===r.call)stop(r,'expired')
@@ -98,11 +152,12 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
   }
   const timer=setInterval(()=>void sweep().catch(()=>{}),2000)
   timer.unref()
-  function make(id=randomBytes(8).toString('hex')){
-    check(rooms.size<40&&!rooms.has(id))
+  function make(id=randomBytes(8).toString('hex'),native=false){
+    const slot=native?'inbox:'+id:id
+    check(rooms.size<40&&!rooms.has(slot))
     const ticket=key()
-    const r={id,hash:digest(ticket),end:now()+300000,last:now(),armed:0,used:-Infinity}
-    rooms.set(id,r)
+    const r={id,slot,native,hash:digest(ticket),end:now()+300000,last:now(),armed:0,used:-Infinity}
+    rooms.set(slot,r)
     return {r,ticket}
   }
   async function controller(data,user,valid) {
@@ -117,10 +172,11 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     }
     if(action==='list'){
       const devices=[...saved,...[...rooms.values()].filter(r=>r.device).map(r=>r.device)]
-      return {quick,model:ai?.model,enabled,cloud,providers:engine.list,jobs:admin?work.admin(user.name):[],devices:devices.filter(d=>admin||allowed(d,user)).map(d=>{
-        const r=rooms.get(d.id)
-        return {id:d.id,label:d.label,owner:d.owner,operators:d.operators,ai:d.ai,cloud:d.cloud===true,online:!!r,
-          registered:!!record(d.id),can:!!allowed(d,user),busy:!!r?.call,armed:r?.armed>now()}
+      return {quick,aiOnly,model:ai?.model,enabled,cloud,providers:engine.list,jobs:admin?work.admin(user.name):[],devices:devices.filter(d=>admin||allowed(d,user)).map(d=>{
+        const r=rooms.get(d.id),app=nativeRoom(d.id),target=d.inboxKey?app:r
+        return {webApp:!!r?.webApp,inboxInstalled:!!d.inboxKey,inboxOnline:!!app,browserOnline:!!r,
+          grant:admin&&user.name===d.owner&&target?work.display(target):undefined,id:d.id,label:d.label,owner:d.owner,operators:d.operators,ai:d.ai,cloud:d.cloud===true,online:!!(app||r),
+          registered:!!record(d.id),auto:d.auto===true,paused:d.paused===true,can:!!allowed(d,user),busy:!!r?.call,armed:r?.armed>now()}
       })}
     }
     if(action==='link'){
@@ -141,26 +197,48 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     let r=rooms.get(id)
     const d=record(id)??r?.device
     check(d)
+    if(action==='unlinkInbox'){
+      check(admin&&d.inboxKey&&d.owner===user.name&&current(d)&&!writing)
+      await log(d.owner,'inbox-unlink',id,'requested')
+      check(await valid()&&record(id)===d)
+      await persist(saved.map(x=>x===d?{...x,inboxKey:undefined}:x))
+      drop(nativeRoom(id))
+      return {ok:true}
+    }
     if(action==='remove'||action==='permissions'){
       check(admin&&record(id)&&!writing)
       await log(user.name,action,id,'requested')
       check(await valid()&&record(id)===d)
       if(action==='remove'){
-        await persist(saved.filter(x=>x!==d));drop(rooms.get(id))
+        await persist(saved.filter(x=>x!==d));disconnect(id)
       } else {
         check(user.name===d.owner&&current(d)&&typeof data.operators==='boolean'&&typeof data.ai==='boolean')
         await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,cloud:cloud&&data.ai&&data.cloud===true}:x))
         r=rooms.get(id)
         if(r?.call?.role==='operator'&&!data.operators)stop(r,'revoked')
-        if(!data.ai)r?.job?.abort()
+        if(!data.ai){r?.job?.abort();if(r)delete r.setup}
         work.refresh()
       }
       return {ok:true}
     }
+    if(action==='reconnect'||action==='revoke'&&record(id)){
+      const pause=action==='revoke'
+      check(!quick&&admin&&record(id)&&!writing&&current(d)&&(pause||d.owner===user.name))
+      await log(user.name,pause?'pause':'reconnect',id,'requested')
+      check(await valid()&&record(id)===d&&current(d))
+      await persist(saved.map(v=>v===d?{...v,paused:pause}:v))
+      if(pause)disconnect(id)
+      return {ok:true}
+    }
     if(action==='revoke'&&admin&&r){drop(r);await log(user.name,'disconnect',id,'ok');return {ok:true}}
+    if(action==='dispatch'&&d.inboxKey)r=nativeRoom(id)
     check(r&&allowed(d,user))
+    if(action==='dispatch'){
+      check(admin&&user.name===d.owner)
+      return work.dispatch(r,data,valid)
+    }
     if(action==='request'){
-      check(!quick)
+      check(!aiOnly)
       check(!r.call&&[...rooms.values()].filter(x=>x.call).length<4)
       const c={id:key(),token:user.token,name:user.name,role:user.role,valid,last:now(),end:now()+90000}
       r.call=c
@@ -193,24 +271,83 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       while([...rooms.values()].some(x=>x!==r&&x.pin===r.pin))
       return {ticket,pin:r.pin}
     }
+    if(installer&&action==='setupStart'){
+      const r=rooms.get(recipient),d=record(recipient),s=pending(r,d)
+      check(s&&!s.wait&&s.ref===data.ref)
+      const wait=key()
+      s.wait=digest(wait);s.end=now()+180000
+      s.tag=randomBytes(4).toString('hex').toUpperCase()
+      s.startup=data.startup===true
+      await log(d.owner,'inbox-setup',d.id,'awaiting-confirmation')
+      check(pending(r,d)===s)
+      return {wait,tag:s.tag,label:d.label,owner:d.owner}
+    }
     check(validKey(ticket))
     const hash=digest(ticket)
-    if(action==='resume'){
+    if(installer&&action==='setupPoll'){
+      const r=rooms.get(recipient),d=record(recipient),s=pending(r,d)
+      check(s&&s.wait===hash&&!s.used)
+      if(!s.approved)return {pending:true}
+      s.used=true
+      await log(d.owner,'inbox-link',d.id,'approved')
+      check(pending(r,d)===s&&record(d.id)===d&&!closed)
+      const credential=key()
+      await persist(saved.map(x=>x===d?{...x,inboxKey:digest(credential)}:x))
+      delete r.setup
+      return {credential}
+    }
+    if(action==='resume'||action==='standby'){
       check(!quick)
-      const d=saved.find(v=>v.fingerprint===hash)
+      const d=saved.find(v=>v.fingerprint===hash||v.inboxKey===hash)
       check(current(d))
-      const fresh=make(d.id)
+      const native=d.inboxKey===hash
+      if(!native&&(action==='standby'||data.automatic===true)&&!d.auto)return {state:'manual'}
+      if(d.paused)return {state:'paused'}
+      if(native?nativeRoom(d.id):rooms.has(d.id))return {state:'busy'}
+      if(action==='standby')return {state:'ready'}
+      const fresh=make(d.id,native)
       fresh.r.saved=true
       fresh.r.end=now()+8*3600000
-      return {ticket:fresh.ticket}
+      if(native)await log(d.owner,'inbox-online',d.id,'connected')
+      return {ticket:fresh.ticket,auto:native||!!d.auto}
     }
     const r=[...rooms.values()].find(v=>v.hash===hash)
     check(r)
     r.last=now()
     const d=record(r.id)??r.device
     if(action==='leave'){drop(r);return {ok:true}}
+    if(r.native){
+      check(d?.inboxKey&&current(d))
+      if(action==='forget'){
+        await persist(saved.map(x=>x===d?{...x,inboxKey:undefined}:x))
+        drop(r);await log(d.owner,'inbox-unlink',d.id,'ok');return {ok:true}
+      }
+      check(['status','display','result','shown','reportDecision'].includes(action))
+    }
+    if(action==='reportDecision'){
+      check(reports&&r.saved&&current(d)&&d.ai&&work.display(r)&&Object.keys(data).length===3)
+      return reports.handle(r,data)
+    }
+    if(action==='webApp')return webAppState(r,d,data)
+    if(action==='sampleRendered'){
+      check(r.webApp&&r.sample&&r.sample===data.id&&r.sampleFetched&&d?.ai&&work.display(r))
+      const job=work.status(r)?.jobs.find(j=>j.id===r.sample)
+      check(job?.state==='done')
+      if(!r.sampleShown){
+        r.sampleShown=true
+        await log(d.owner,'webapp-test',d.id,'shown')
+      }
+      return {ok:true}
+    }
+    if(action==='automatic'){
+      check(!quick&&r.saved&&current(d)&&typeof data.enable==='boolean'&&!writing)
+      await log(d.owner,'automatic',r.id,data.enable?'enabled':'disabled')
+      check(record(r.id)===d&&rooms.get(r.slot)===r&&current(d))
+      await persist(saved.map(v=>v===d?{...v,auto:data.enable}:v))
+      return {ok:true}
+    }
     if(action==='forget'&&r.saved&&d){
-      await persist(saved.filter(v=>v!==d));drop(r);await log(d.owner,'forget',d.id,'ok');return {ok:true}
+      await persist(saved.filter(v=>v!==d));disconnect(d.id);await log(d.owner,'forget',d.id,'ok');return {ok:true}
     }
     if(action==='accept'){
       const inv=r.invite
@@ -218,9 +355,10 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       r.approving=true
       const device={id:r.id,label:inv.label,owner:inv.owner,binding:inv.binding,ai:inv.ai,operators:false}
       await log(inv.owner,'accept',r.id,inv.save?'registered':'once')
-      check(await inv.valid()&&current(device)&&inv.end>now()&&rooms.get(r.id)===r)
+      check(await inv.valid()&&current(device)&&inv.end>now()&&rooms.get(r.slot)===r)
       let credential
       if(inv.save){
+        device.auto=data.automatic===true
         credential=key()
         await persist([...saved,{...device,fingerprint:digest(credential)}])
         r.saved=true
@@ -229,18 +367,43 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       delete r.invite
       return {credential}
     }
+    if(installer&&action==='setupDecision'){
+      const s=pending(r,d)
+      check(s?.wait&&s.ref===data.ref&&s.tag===data.tag&&!s.approved)
+      if(data.approve===true){s.approved=true;s.end=now()+30000}
+      else delete r.setup
+      return {ok:true}
+    }
+    if(action==='downloadInbox'){
+      check(canDownload(r,d))
+      await log(d.owner,'inbox',d.id,'requested')
+      check(!closed&&canDownload(r,d))
+      if(installer){
+        check(!d.inboxKey&&!r.setup?.approved)
+        r.setup={ref:randomBytes(16).toString('hex'),end:now()+900000}
+        return {installer:inbox,ref:r.setup.ref}
+      }
+      return inbox
+    }
     const c=r.call
     if(action==='status'){
-      const inv=r.invite
-      return {quick,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save}:undefined,
-        device:d?{label:d.label,owner:d.owner,registered:!!r.saved,model:d.ai?ai?.model:undefined}:undefined,
+      const inv=r.invite,s=pending(r,d)
+      const setup=s?.wait?{ref:s.ref,tag:s.tag,startup:s.startup,approved:!!s.approved}:undefined
+      const status=canDownload(r,d)&&installer?{installed:!!d.inboxKey,online:!!nativeRoom(r.id),setup}:undefined
+      return {quick,aiOnly,report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save}:undefined,
+        device:d?{label:d.label,owner:d.owner,registered:!!r.saved,auto:d.auto===true,model:d.ai?ai?.model:undefined}:undefined,
         work:d?.ai?work.status(r):undefined,
         remaining:r.end-now(),armed:Math.max(0,r.armed-now()),
         call:c?.ready?{id:c.id,name:c.name,auto:r.armed>now()&&c.role==='admin'&&c.name===d.owner,
           accepted:!!c.accepted,offer:c.offer,config:c.offer&&!c.answer?ice():undefined}:undefined}
     }
     check(d&&current(d))
-    if(['submit','result','receive','send','cancel','delete'].includes(action))return work.action(r,data)
+    if(action==='result'&&r.sample&&r.sample===data.id){
+      const output=await work.action(r,data)
+      r.sampleFetched=true
+      return output
+    }
+    if(['display','shown','submit','result','receive','send','cancel','delete'].includes(action))return work.action(r,data)
     if(action==='ad'){
       check(d.ai&&ai&&!r.job&&r.used+10000<=now()&&lastJob+2000<=now())
       const job=r.job=new AbortController()
@@ -253,7 +416,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       }finally{delete r.job}
     }
     if(action==='arm'){
-      check(r.saved&&!c)
+      check(!aiOnly&&r.saved&&!c)
       r.armed=Math.min(r.end,now()+3600000)
       await log(d.owner,'pre-authorize',d.id,'ok')
       return {ok:true}
@@ -273,7 +436,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     c.answer=video(data.answer,'sendonly')
     return {ok:true}
   }
-  return {guest,controller,close(){closed=true;clearInterval(timer);for(const r of rooms.values())drop(r)}}
+  return {guest,controller,close(){closed=true;reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
 }
 
 // The field listener never serves console APIs. Only a separately configured
@@ -282,14 +445,47 @@ export async function portal(service,env={},port=0){
   const origin=env.SHARES_JOIN_ORIGIN
   if(origin)check(new URL(origin).origin===origin&&origin.startsWith('https://'))
   const files=new Map()
-  for(const name of ['join.html','join.js','workbench.js','paint.js','poster.js','quality.js','desk.css']){
+  for(const name of ['join.html','join.js','report.js','workbench.js','hostPoster.js','paint.js','poster.js','quality.js','desk.css','shares.webmanifest','shares-worker.js','shares-192.png','shares-512.png']){
     const path=name==='join.html'?'/':'/'+name
     files.set(path,await readFile(new URL('../docs/'+name,import.meta.url)))
+  }
+  // One authenticated stream per ticket, only on the guest listener. End it
+  // periodically so a disconnected proxy cannot maintain a session indefinitely.
+  const feeds=new Set()
+  async function watch(res,ticket,waiting){
+    check(validKey(ticket)&&!feeds.has(ticket)&&feeds.size<48)
+    feeds.add(ticket)
+    const until=Date.now()+300000
+    let timer,previous,beat=0
+    const cleanup=()=>{clearTimeout(timer);feeds.delete(ticket)}
+    res.once('close',cleanup)
+    async function next(){
+      if(res.destroyed||res.writableEnded)return
+      try{
+        const state=await service.guest({action:waiting?'standby':'status'},ticket)
+        check(waiting||state.device?.registered)
+        if(res.destroyed)return
+        if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8',
+          'Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff','X-Accel-Buffering':'no'})
+        const signature=JSON.stringify({...state,remaining:undefined})
+        if(signature!==previous||Date.now()-beat>=7500){
+          if(res.writableNeedDrain)return res.end()
+          res.write(JSON.stringify(state)+'\n')
+          previous=signature;beat=Date.now()
+        }
+        if(Date.now()>=until||waiting&&['ready','manual'].includes(state.state))return res.end()
+        timer=setTimeout(next,1600)
+      }catch{
+        if(!res.headersSent)res.writeHead(409)
+        res.end()
+      }
+    }
+    await next()
   }
   let url
   const listener=createServer(async(req,res)=>{
     const send=(status,content='',type='text/plain')=>{
-      res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
+      res.writeHead(status,{'Content-Type':type==='image/png'?type:type+'; charset=utf-8','Cache-Control':'no-store',
         'X-Content-Type-Options':'nosniff','Permissions-Policy':'microphone=(), camera=(), display-capture=(self)',
         'Content-Security-Policy':"default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
         'Referrer-Policy':'no-referrer'})
@@ -297,12 +493,25 @@ export async function portal(service,env={},port=0){
     }
     if(!url||req.headers.host!==new URL(url).host||req.headers['sec-fetch-site']==='cross-site'&&req.method!=='GET')return send(403)
     if(req.method==='GET'&&files.has(req.url))return send(200,files.get(req.url),
-      req.url==='/'?'text/html':req.url.endsWith('.css')?'text/css':'text/javascript')
+      req.url==='/'?'text/html':req.url.endsWith('.webmanifest')?'application/manifest+json':req.url.endsWith('.png')?'image/png':req.url.endsWith('.css')?'text/css':'text/javascript')
     if(req.method!=='POST'||req.url!=='/join'||req.headers.origin!==url)return send(403)
     try{
       const input=await body(req,25000)
       const ticket=req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1]
+      if(input.action==='watch')return await watch(res,ticket,input.waiting===true)
       const reply=await service.guest(input,ticket)
+      if(input.action==='downloadInbox'&&Buffer.isBuffer(reply?.installer)){
+        res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':reply.installer.length,
+          'Content-Disposition':'attachment; filename="ShareS-Inbox-Setup-'+reply.ref+'.exe"',
+          'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+        return res.end(reply.installer)
+      }
+      if(input.action==='downloadInbox'&&Buffer.isBuffer(reply)){
+        res.writeHead(200,{'Content-Type':'application/zip','Content-Length':reply.length,
+          'Content-Disposition':'attachment; filename="ShareS-Inbox-1.9.0.zip"',
+          'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+        return res.end(reply)
+      }
       send(200,JSON.stringify(reply),'application/json')
     }catch{send(409)}
   })

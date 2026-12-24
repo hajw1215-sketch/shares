@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="dashboard.css?v=180">
 </head>
 <body>
-<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v1.8.0</small></div>
+<header><div class="wrap bar"><div class="logo"><img src="mark.svg" alt="" width="34" height="34">ShareS <small>v2.0.0 preview</small></div>
 <nav class="rail"><a href="#workspace"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-ko="개요">Overview</span></a><a href="#programs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM3 9h18M7 14l2 2-2 2m5 0h4"/></svg><span data-ko="프로그램">Programs</span></a><a href="#fleet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM8 21h8m-4-4v4"/></svg><span data-ko="기기">Devices</span></a><a href="#reports"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9m7 11V3m7 17v-7"/></svg><span data-ko="통계">Reports</span></a><a href="#incidents"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 21h20L12 3m0 7v4m0 3v.1"/></svg><span data-ko="장애 이력">Incidents</span></a><a href="#activity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span data-ko="최근 활동">Activity</span></a></nav>
 <nav class="extras"><a href="lab.html" data-ko="주문 실험실">Order lab</a><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noreferrer">GitHub ↗</a><button type="button" id="theme"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/></svg><span></span></button><button id="lang">한국어</button></nav></div></header>
 <section class="wrap" id="gate" hidden>
@@ -90,15 +90,33 @@
 <div id="deskAdmin">
 <p id="portalTip"></p><a id="portalURL" target="_blank" rel="noreferrer"></a>
 <div class="deskBtns"><input id="deskPin" aria-label="Connection code" inputmode="numeric" maxlength="6" placeholder="000000">
-<input id="deskName" aria-label="Device label" value="Studio 01" maxlength="40">
-<label><input type="checkbox" id="registerDesk"><span data-ko="기기 등록">Remember device</span></label>
+<input id="deskName" aria-label="Device label" value="Test laptop" maxlength="40">
+<label><input type="checkbox" id="registerDesk"><span data-ko="기기 등록 · 자동 연결 지원">Remember device for reconnection</span></label>
 <label><input type="checkbox" id="allowWriter"><span data-ko="AI 작업 허용">Allow AI tasks</span></label>
 <button id="deskLink" class="primary" data-ko="연결 요청">Request link</button></div>
 </div>
+<h3 data-ko="연결 관리">Connection manager</h3>
+<p id="autoGuide" data-ko="등록 기기는 노트북에서 자동 연결을 허용하고 같은 주소의 탭을 열어 두면 코드 없이 다시 연결됩니다. 화면 공유는 별도 승인이 필요합니다.">A registered browser can reconnect without a code while its tab is open at the same address. Screen sharing needs separate approval.</p>
 <div id="browserList"></div>
 <div id="adminQueue" hidden><h3 data-ko="기기별 AI 작업">Device tasks</h3><div id="hostTasks"></div></div>
 </div>
 <p role="status" id="deskMessage"></p>
+<dialog id="sendToDevice">
+<h2 id="dispatchTarget"></h2>
+<p data-ko="메인 PC의 로컬 AI가 작업하고 결과는 선택한 브라우저에 표시됩니다.">The local AI will create this on the host and show it in the selected browser.</p>
+<select id="dispatchMode" aria-label="Task">
+<option value="poster" data-ko="달빛커피 포스터 제작">Moonlight Café poster</option>
+<option value="draft" data-ko="문서 작성">Draft a document</option>
+<option value="summary" data-ko="요약">Summarize</option>
+<option value="translate" data-ko="번역">Translate</option>
+<option value="rewrite" data-ko="문장 다듬기">Rewrite</option>
+<option value="image" data-ko="풍경 일러스트">Landscape illustration</option>
+</select>
+<select id="dispatchLanguage" aria-label="Output language"><option value="ko">한국어</option><option value="en">English</option></select>
+<textarea id="dispatchBrief" maxlength="4000" rows="6" aria-label="Instructions"></textarea>
+<p id="dispatchNote" role="status"></p>
+<div class="deskBtns"><button class="primary" id="dispatchStart" data-ko="이 기기에서 작업 시작">Start on device</button><button id="dispatchClose" data-ko="닫기">Close</button></div>
+</dialog>
 <dialog id="deskWindow"><div class="row"><strong id="deskViewer"></strong><button id="endDesk" data-ko="시청 종료">End view</button></div><p id="deskWait"></p><video id="deskVideo" autoplay muted playsinline></video></dialog>
 </section>
 <section id="members" class="panel" hidden>

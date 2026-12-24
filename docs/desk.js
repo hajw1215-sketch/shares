@@ -3,7 +3,7 @@ function browserDesk({$,t,demo,center,access}){
  const enabled=demo||center&&location.hostname==='127.0.0.1'
  const show=(id,yes)=>{$(id).hidden=!yes}
  const say=text=>{$('deskMessage').textContent=text}
- let quick=false,cloud=false
+ let quick=false,cloud=false,aiOnly=false
  let last=0,pending=false,cache='',items=[],demoOpen=false,revealed=false,view=null
  const example=demo?studioDemo($,t):null
  const api=(action,data={})=>access.api('/desk',{...data,action})
@@ -53,7 +53,7 @@ function browserDesk({$,t,demo,center,access}){
    if(!/^\d{6}$/.test(data.pin)||!data.label)return failed()
    if(demo){
      if(data.pin!=='384216'||items.length)return failed()
-     items=[{label:data.label,owner:'admin',ai:data.ai,registered:data.save,operators:false,can:true,online:true}]
+     items=[{label:data.label,owner:'admin',ai:data.ai,registered:data.save,auto:data.save,operators:false,can:true,online:true}]
      say(t('Example connection accepted. No real device was contacted.','예시 연결 승인 완료 · 실제 기기에 연결하지 않았습니다.'))
      display(items)
    }else{
@@ -117,6 +117,36 @@ function browserDesk({$,t,demo,center,access}){
      await step()
    }catch{end();failed()}
  }
+ let target
+ const modal=$('sendToDevice')
+ function mode(){
+   const m=$('dispatchMode').value
+   show('dispatchBrief',m!=='poster')
+   show('dispatchLanguage',m!=='poster'&&m!=='image')
+   $('dispatchBrief').maxLength=m==='image'?380:4000
+   $('dispatchNote').textContent=m==='poster'?t('Iced latte · 20% off · 2 to 5 pm','아이스 라테 · 오후 2~5시 · 20% 할인'):t('Omit sensitive data.','민감한 내용은 제외하세요.')
+ }
+ $('dispatchMode').onchange=mode
+ $('dispatchClose').onclick=()=>modal.close()
+ modal.onclose=()=>{target=null;$('dispatchBrief').value=''}
+ function compose(d){
+   target={id:d.id,grant:d.grant}
+   $('dispatchTarget').textContent=d.label+' · '+d.id.slice(-5)
+   $('dispatchLanguage').value=t('en','ko')
+   mode();modal.showModal()
+ }
+ $('dispatchStart').onclick=async()=>{
+   const to=target,m=$('dispatchMode').value,input=$('dispatchBrief').value.trim()
+   if(!to||m!=='poster'&&!input)return $('dispatchBrief').focus()
+   $('dispatchStart').disabled=true
+   try{
+     await api('dispatch',{...to,mode:m,input:m==='poster'?'':input,lang:$('dispatchLanguage').value})
+     if(target===to)modal.close()
+     say(t('Task queued. Look for the display receipt below.','작업이 등록됐습니다. 아래 표시 완료 여부를 확인하세요.'))
+     await refresh()
+   }catch{if(to===target)$('dispatchNote').textContent=t('Check device consent, task length and queue.','기기 수신 허용, 입력 길이와 대기열을 확인하세요.')}
+   finally{$('dispatchStart').disabled=false}
+ }
  function display(rows){
    const stamp=JSON.stringify([rows,t('en','ko'),access.who()?.role])
    if(cache===stamp)return
@@ -128,6 +158,20 @@ function browserDesk({$,t,demo,center,access}){
      title.textContent=d.label
      const sub=document.createElement('small')
      sub.textContent=[d.owner,d.online?t('Online','온라인'):t('Offline','오프라인'),d.registered?t('Registered','등록됨'):t('Single use','일회용'),d.armed?t('Pre-authorized','사전 허용 중'):t('Ask each time','매회 승인')].join(' · ')
+     if(d.registered){
+       sub.textContent+=' · '+(d.paused?t('Paused','연결 일시 중지'):d.auto?
+         (d.online?t('Auto-connect on','자동 연결 켜짐'):t('Waiting for device tab','자동 연결 대기 · 기기 탭 필요')):
+         t('Manual reconnect','기기에서 수동 연결'))
+     }
+     if(d.webApp&&!d.inboxInstalled)sub.textContent=[d.owner,t('ShareS web app','ShareS 웹 앱'),t('Online','온라인'),
+       d.auto?t('Auto-connect on','자동 연결 켜짐'):t('Manual','수동 연결'),d.grant?t('Ready to receive','작업 수신 대기'):''].filter(Boolean).join(' · ')
+     if(d.inboxInstalled){
+       sub.textContent=[d.owner,t('Windows Inbox','Windows 전용 앱'),d.paused?t('Paused','연결 일시 중지'):
+         d.inboxOnline?t('Online','온라인'):t('Offline','오프라인'),d.ai?
+         (d.grant?t('Ready to receive','작업 수신 대기'):t('Waiting for app','앱 연결 대기')):t('AI disabled','AI 꺼짐')].join(' · ')
+     }
+     if(!d.inboxInstalled&&!demo&&d.ai&&d.online&&d.can&&access.admin()&&!d.grant)
+       sub.textContent+=t(' · Select “Allow incoming tasks” on the device',' · 기기에서 “이 탭에서 작업 받기”를 선택하세요')
      title.append(sub);line.append(title)
      function button(label,fn){
        const el=document.createElement('button')
@@ -135,20 +179,33 @@ function browserDesk({$,t,demo,center,access}){
        el.onclick=async()=>{el.disabled=true;try{await fn();if(demo)display(items);else await refresh()}catch{failed()}finally{el.disabled=false}}
        line.append(el)
      }
-     if(!quick&&d.can&&d.online&&!d.busy)button(t('Request window','창 보기 요청'),()=>watch(d))
+     if(!demo&&access.admin()&&d.grant)button(t('Send AI task','AI 작업 보내기'),()=>compose(d))
+     if(!quick&&!aiOnly&&d.can&&(d.browserOnline??d.online)&&!d.busy)button(t('Request window','창 보기 요청'),()=>watch(d))
      if(access.admin()){
        const amend=async key=>{
          if(demo)d[key]=!d[key]
          else await api('permissions',{id:d.id,ai:d.ai,operators:d.operators,cloud:d.cloud,[key]:!d[key]})
        }
        if(d.registered&&(demo||d.owner===access.who().name)){
+         if(d.inboxInstalled)button(t('Unlink Inbox','앱만 해제'),async()=>{
+           if(confirm(t('Disconnect just the Inbox app?','기존 브라우저 등록을 유지하고 앱 연결만 해제할까요?')))await api('unlinkInbox',{id:d.id})
+         })
          button(d.ai?t('Disable AI','AI 끄기'):t('Allow AI','AI 허용'),()=>amend('ai'))
          if(cloud&&d.ai)button(d.cloud?t('Disable OpenAI','OpenAI 끄기'):t('Allow paid OpenAI','유료 OpenAI 허용'),()=>amend('cloud'))
          button(d.operators?t('Revoke operators','운영자 회수'):t('Allow operators','운영자 허용'),()=>amend('operators'))
          if(demo)button(d.armed?t('Stop pre-approval','사전 허용 중지'):t('Simulate local pre-approval','현장 사전 허용 재현'),()=>{d.armed=!d.armed})
        }
-       if(d.online)button(t('Disconnect','연결 종료'),async()=>{if(!demo)await api('revoke',{id:d.id});else if(d.registered){d.online=false;d.armed=false}else{items=[];$('deskPin').value='384216'}})
-       if(demo&&d.registered&&!d.online)button(t('Reconnect','다시 연결'),()=>{d.online=true})
+       if(d.registered&&!quick&&(demo||d.owner===access.who().name)){
+         if(d.paused)button(t('Resume connection','연결 재개'),async()=>{
+           if(demo){d.paused=false;d.online=true}
+           else await api('reconnect',{id:d.id})
+           say(d.inboxInstalled?t('Waiting for Inbox','전용 앱 자동 연결 대기 중'):d.auto?t('Waiting for the device tab to reconnect.','기기 탭이 열려 있으면 자동으로 연결됩니다.'):t('Reconnect in the saved browser.','기기에서 등록 기기로 연결을 누르세요.'))
+         })
+         else button(t('Pause connection','연결 일시 중지'),async()=>{
+           if(demo){d.online=false;d.armed=false;d.paused=true}
+           else await api('revoke',{id:d.id})
+         })
+       }else if(d.online)button(t('Disconnect','연결 종료'),async()=>{if(!demo)await api('revoke',{id:d.id});else{items=[];$('deskPin').value='384216'}})
        if(d.registered)button(t('Unregister','등록 해제'),async()=>{
          if(demo){items=[];$('deskPin').value='384216'}
          else if(confirm(t('Unregister ','등록 해제 ')+d.label+'?'))await api('remove',{id:d.id})
@@ -162,7 +219,7 @@ function browserDesk({$,t,demo,center,access}){
    $('hostTasks').replaceChildren(...rows.map(job=>{
      const row=document.createElement('div'),title=document.createElement('span')
      row.className='taskLine'
-     title.textContent=[job.label,job.mode,job.provider,job.state,job.position?'#'+job.position:(job.elapsed/1000).toFixed(1)+' s'].join(' · ')
+     title.textContent=[job.label,job.mode,job.provider,job.shown?t('Displayed','기기 표시 완료'):job.host&&job.state==='done'?t('Waiting for display','기기 표시 대기'):job.state,job.position?'#'+job.position:(job.elapsed/1000).toFixed(1)+' s'].join(' · ')
      row.append(title)
      if(['queued','running'].includes(job.state)){
        const b=document.createElement('button')
@@ -178,7 +235,8 @@ function browserDesk({$,t,demo,center,access}){
    pending=true
    try{
      const r=await api('list')
-     quick=r.quick;cloud=r.cloud
+     quick=r.quick;cloud=r.cloud;aiOnly=!!r.aiOnly
+     show('autoGuide',!quick)
      $('registerDesk').disabled=quick
      if(quick)$('registerDesk').checked=false
      if(r.portal)$('portalURL').href=r.portal
@@ -187,7 +245,7 @@ function browserDesk({$,t,demo,center,access}){
      if(access.admin())queueView(r.jobs)
      $('portalURL').textContent=r.portal
      $('allowWriter').disabled=!r.enabled
-     $('portalTip').textContent=!r.portal?t('Link expired. Restart the host.','링크 만료 · 메인 PC에서 다시 실행하세요.'):quick?t('Temporary link · 20 min · AI only · Cloudflare relay. Use samples only.','20분 임시 링크 · AI 전용 · Cloudflare 중계 · 예제만 사용하세요.'):(r.portal.startsWith('http:')?t('Local test link only. Configure HTTPS to invite other devices.','이 PC 전용 테스트 링크입니다. 다른 기기 연결에는 HTTPS 설정이 필요합니다.'):t('Open on the field device. Enter its code here.','현장 기기에서 링크를 열고 생성된 코드를 여기에 입력하세요.'))+' · '+(r.providers.map(p=>p.id).join(' / ')||t('No model enabled','모델 미설정'))
+     $('portalTip').textContent=!r.portal?t('Link expired. Restart the host.','링크 만료 · 메인 PC에서 다시 실행하세요.'):quick?t('20 min Cloudflare trial · No registration or auto-connect. AI samples only.','20분 임시 링크 · 기기 등록과 자동 연결 불가 · Cloudflare 중계 · AI 예제 전용'):(r.portal.startsWith('http:')?t('Local test link only. Configure HTTPS to invite other devices.','이 PC 전용 테스트 링크입니다. 다른 기기 연결에는 HTTPS 설정이 필요합니다.'):t('Open on the field device. Enter its code here.','현장 기기에서 링크를 열고 생성된 코드를 여기에 입력하세요.'))+' · '+(r.providers.map(p=>p.id).join(' / ')||t('No model enabled','모델 미설정'))
      if(r.devices.some(d=>d.online)&&$('deskMessage').textContent===t('Waiting for approval in the field browser.','현장 브라우저에서 연결을 승인하세요.'))say('')
      display(r.devices)
    }catch{failed()}finally{pending=false;last=Date.now()}
@@ -195,7 +253,7 @@ function browserDesk({$,t,demo,center,access}){
  function render(){
    const user=access.who()
    show('connect',enabled&&!!user)
-   if(!enabled||!user||!access.admin())queueView([])
+   if(!enabled||!user||!access.admin()){queueView([]);if(modal.open)modal.close()}
    if(!demo&&(!user||!user.mfa||access.readOnly())){
      $('portalURL').removeAttribute('href')
      $('portalURL').textContent=''

@@ -1,4 +1,4 @@
-# ShareS · One host AI, multiple browsers
+# ShareS · One host AI, browsers and Windows Inbox
 
 **[Replay three AI tasks](https://hajw1215-sketch.github.io/shares/?v=180#connect)** · [Host setup](BROWSER.md) · [한국어 설정](TWO-PC.ko.md#메인-pc의-ai-공유) · [Download v1.8.0](https://github.com/hajw1215-sketch/shares/releases/tag/v1.8.0)
 
@@ -13,6 +13,26 @@ Try **Replay 3 tasks**. Name a café in chat, summarize a team memo, then save a
 | Track queue position, cancel, download or send one result to a consenting peer | Manage tasks per browser without seeing the contents in the queue |
 
 For a cross-network trial, [start a temporary HTTPS link](BROWSER.md#temporary-link-without-a-vpn) with the optional Cloudflare connector on the host. The public guest page expires in 20 minutes. A six-digit code, an administrator with two-factor sign-in and field approval are required. For recurring use, configure a dedicated HTTPS guest site. Model files and the connector are separate downloads.
+
+## Ask a second PC to make a report (v2.0.0 development build)
+
+Ask Codex on the host for a daily or product sales report. The selected laptop can use four café sales or a CSV chosen on that laptop. The person there reviews the task and chooses a TXT destination. The agent calculates locally, reads the saved file back and returns a status receipt. The host gets no copy of the CSV or the report.
+
+[Set up the Codex adapter and run the two-device test](AGENT.md). This preview supports a registered Chromium browser, installed web app or Windows Inbox. The host must explicitly select one device. The published v1.8.0 binaries do not include this preview.
+
+## Receive work on Windows with ShareS Inbox
+
+Keep the model on the host. Pair **ShareS Inbox** once on the receiving Windows PC to see host-initiated text, café posters and landscapes without an open browser. The host and its HTTPS guest endpoint must be running. The public v1.8.0 downloads above predate Inbox.
+
+**Already registered in a browser?** When the host has [enabled the device-specific installer](windows/INBOX.md), use the same guest tab to download the Windows setup. Keep the tab open, run the new file within 15 minutes and choose **Install**. Confirm the matching mark once in the original tab. The existing device row switches to Windows Inbox. Close the tab once connected. There is no new code or device name to enter.
+
+The installer offers automatic launch at Windows sign-in. Closing the installed window keeps Inbox in the tray. Use **Exit Inbox** to stop delivery. **Unlink Inbox** on the host keeps the browser registration. Device pause and removal apply to both clients.
+
+For a standalone portable copy, open `ShareS-Inbox.exe` on Windows x64 with .NET Framework 4.8. Verify the guest address and choose **Pair this app**. The host administrator must register the new code with AI enabled. Approve on the laptop and optionally enable **Start this app when I sign in**. Closing a portable copy stops delivery.
+
+Save a result before requesting another. Inbox shows the latest result while connected. Offline work is not queued.
+
+The app stores its registration using Windows DPAPI for the current user. It does not receive shell commands, remote control requests or arbitrary files. [Windows verification and build steps](windows/INBOX.md).
 
 ## Monitor and recover field PCs
 

@@ -86,3 +86,30 @@
 #thread p:nth-child(even){margin-right:12%}
 #jobNote:empty{display:none}
 @media(max-width:760px){.demoBench{grid-template-columns:1fr}.sampleBoard{padding:15px;min-height:270px}#connect .demoSteps button{padding:11px;gap:8px}.guestPage section{padding:15px}.guestMain{padding:0 12px 38px}}
+
+#hostBoard{border-left:5px solid #007466}
+#hostText{white-space:pre-wrap;margin-bottom:12px}
+#hostPreview,#hostArt{width:100%;border-radius:12px;margin-bottom:12px}
+#hostSave{color:#006957;font-weight:bold}
+#listenHost[aria-pressed=true]{background:#9c3540}
+#sendToDevice{width:min(94vw,550px)}
+#sendToDevice textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--rule);border-radius:10px;margin:14px 0;background:transparent;color:inherit}
+
+.guestPage .autoOption{display:flex;align-items:flex-start;gap:10px;margin:12px 0;cursor:pointer}
+.guestPage .autoOption input{flex:0 0 auto;padding:0;width:19px;height:19px;margin:3px 0 0;accent-color:#007466}
+#autoPanel small{color:#4c6764}
+#setupConfirm{background:#f0f8f4;color:#153b32;border:1px solid #8ac5ac;border-radius:14px;padding:18px;margin:12px 0}
+#setupTag{display:block;font:700 26px monospace;letter-spacing:3px;color:#005846}
+#setupState{font-weight:bold}
+
+.guestPage #webInstall,.guestPage #webInbox{border-top:4px solid #07826e}
+#webInstall small,#webInbox p{color:#47615f}
+#webTrial{background:#edf7f1;border-radius:14px;padding:18px 20px}
+#trialPhase{margin:6px 0;color:#006b5c}
+#trialResult{white-space:pre-wrap;font-size:1.15em;font-weight:600}
+@media (display-mode:standalone){.guestMain{margin-top:22px}.guestPage h1{margin:8px 0}.guestPage #desktopInbox,.guestPage #webInstall{display:none!important}}
+
+#agentNotice,#reportPanel{border-top:5px solid #006b5c}
+#reportPreview{background:#edf7f1;color:#0c473d;border-radius:12px;padding:16px;white-space:pre-wrap;max-height:240px;overflow:auto;font:15px/1.65 ui-monospace,monospace}
+#reportPreview:empty{display:none}
+#reportState{font-weight:bold}
