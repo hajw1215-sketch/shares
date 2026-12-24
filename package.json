@@ -20,6 +20,7 @@
     "trial": "node developer/trial.mjs",
     "pilot": "node tools/pilot.mjs",
     "soak": "node tools/soak.mjs",
+    "dispatch:build": "node projects/dispatch/build.mjs",
     "test": "node --test"
   },
   "dependencies": {
@@ -27,5 +28,8 @@
     "otpauth": "9.6.0",
     "qrcode-generator": "2.0.4",
     "wabt": "1.0.39"
+  },
+  "devDependencies": {
+    "assemblyscript": "0.28.9"
   }
 }
