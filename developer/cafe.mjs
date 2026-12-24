@@ -37,13 +37,13 @@ export async function fixShop(src,observations,engine,signal){
   }
   throw Error('Unrecognized build')
 }
-export async function createCafe({dir,device,eligible,approval,saveApproval,engine,audit,now=Date.now}){
+export async function createCafe({dir,device,eligible,trusted=()=>false,approval,saveApproval,engine,audit,now=Date.now}){
   const root=join(dir,'report-agent'),run=randomUUID()
   const path=join(root,'cafe.json'),cmd=join(root,'cafe-command.json')
   await mkdir(root,{recursive:true,mode:0o700})
   const original=await readSources()
   ensure(isDeepStrictEqual(await build(original),builds[0]))
-  const granted=()=>approval()===scope
+  const granted=()=>trusted()||approval()===scope
   const browser=()=>{const r=eligible()?.connected;return r&&!r.native?r:null}
   let job=null,session,files,api,controller,closed=false,queue=Promise.resolve(),polling=false,last='',updated=0
   function serial(fn){
@@ -52,7 +52,7 @@ export async function createCafe({dir,device,eligible,approval,saveApproval,engi
     return p
   }
   async function publish(){
-    const state={run,device:device.label,connected:!!browser(),granted:granted(),job}
+    const state={run,device:device.label,connected:!!browser(),deviceApproval:trusted(),granted:granted(),job}
     const body=JSON.stringify(state)
     if(body===last&&now()-updated<4000)return
     await writeMailbox(path,{...state,updated:now()})
@@ -78,6 +78,7 @@ export async function createCafe({dir,device,eligible,approval,saveApproval,engi
   async function begin(){
     if(!browser()||!granted()||job?.stage!=='waiting')return
     controller=new AbortController()
+    job.deviceApproval=trusted()
     session=browser();files=original;api=shop()
     job.expires=now()+240000
     await change('build')
@@ -93,7 +94,7 @@ export async function createCafe({dir,device,eligible,approval,saveApproval,engi
           if(req.run===run&&Math.abs(now()-req.at)<30000&&typeof req.id==='string'&&/^[a-f0-9-]{36}$/.test(req.id)){
             if(req.action==='cafe'&&!job?.active&&eligible()){
               session=api=files=undefined
-              job={id:req.id,priorApproval:granted(),events:[],results:[],expires:now()+3600000}
+              job={id:req.id,priorApproval:granted(),deviceApproval:trusted(),events:[],results:[],expires:now()+3600000}
               await change('waiting')
             }else if(req.action==='cafe_cancel'&&job?.active&&req.id===job.id)await change('cancelled')
           }
@@ -105,7 +106,7 @@ export async function createCafe({dir,device,eligible,approval,saveApproval,engi
   }
   function view(r){
     if(closed||!r||browser()!==r)return
-    return {granted:granted(),job,interactive:!!api&&session===r&&job?.stage==='verified'&&granted()}
+    return {granted:granted(),deviceApproval:trusted(),job,interactive:!!api&&session===r&&job?.stage==='verified'&&granted()}
   }
   function repair(){
     const signal=controller.signal,id=job.id
@@ -191,8 +192,15 @@ export async function createCafe({dir,device,eligible,approval,saveApproval,engi
   function snapshot(r){
     return serial(()=>structuredClone(view(r)))
   }
+  function revokeAccess(){
+    return serial(async()=>{
+      if(job?.active)await change('revoked')
+      session=files=api=undefined
+      await publish()
+    })
+  }
   await tick()
   const timer=setInterval(()=>void tick().catch(()=>{}),500)
   timer.unref()
-  return {tick,snapshot,handle,close(){closed=true;controller?.abort();clearInterval(timer)}}
+  return {tick,snapshot,handle,revokeAccess,close(){closed=true;controller?.abort();clearInterval(timer)}}
 }

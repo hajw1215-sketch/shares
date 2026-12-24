@@ -18,11 +18,11 @@ Open the printed loopback URL. Add two Sunrise lattes and one Honey toast, then 
 
 1. Follow [host and Codex setup](../../AGENT.md) with the current source, including dev dependencies. Select a registered AI-enabled browser with automatic connection and no linked native Inbox.
 2. Set `$env:SHARES_CAFE = '1'` alongside the host settings before starting it. Configure llama.cpp or Ollama to enable local model suggestions.
-3. Ask Codex to check `shares_cafe_status` and submit `shares_cafe` with empty arguments. Open or refresh the upgraded guest tab and select **Allow repeat runs for Moru**. Leave it open. Approval is scoped to this registered browser and these two reviewed builds.
+3. Ask Codex to check `shares_cafe_status` and submit `shares_cafe` with empty arguments. Open or refresh the upgraded guest tab and select **Allow projects on this device** once or **Allow Moru only**. Leave it open. [Device approval](../../AGENT.md#one-device-approval-across-projects) also covers the other bundled browser projects. Both paths enforce the reviewed builds.
 4. Open the URL printed by `node tools/cafe-monitor.mjs` on the host. Add `?ko` for Korean. This read-only monitor shows the live counts, timings and repair method. It omits registration details.
 5. Check for `verified` using `shares_cafe_status`. Try the corrected shop in the laptop tab. Run again to check `priorApproval`. Each new trial starts with the same two deliberate regressions and resets the sample orders.
 
-**Stop test** cancels one active run. **Revoke approval** also prevents more automatic runs. The host can cancel with `shares_cafe_cancel` and the current job ID. An offer expires after one hour. An active trial has four minutes and stops if the connection is lost.
+**Stop test** cancels one active run. Use **Stop and revoke device approval** or revoke the Moru-only grant to prevent more automatic runs. The host can cancel with `shares_cafe_cancel` and the current job ID. An offer expires after one hour. An active trial has four minutes and stops if the connection is lost.
 
 ## What gets tested
 

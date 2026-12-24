@@ -22,12 +22,12 @@ async function benchmark(artifact,signal){
   }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);stop()}
 }
 
-export async function createDispatch({dir,device,eligible,approval,saveApproval,audit,engine,now=Date.now}){
+export async function createDispatch({dir,device,eligible,trusted=()=>false,approval,saveApproval,audit,engine,now=Date.now}){
   const root=join(dir,'report-agent'),run=randomUUID()
   const file=join(root,'dispatch.json'),command=join(root,'dispatch-command.json')
   await mkdir(root,{recursive:true,mode:0o700})
   const socket=()=>{const r=eligible()?.connected;return r&&!r.native?r:null}
-  const granted=()=>approval()===scope
+  const granted=()=>trusted()||approval()===scope
   let job=null,session,controller,artifact,expected,files,closed=false,busy=false,queue=Promise.resolve(),last='',updated=0
   function serial(fn){
     const next=queue.then(fn)
@@ -35,7 +35,7 @@ export async function createDispatch({dir,device,eligible,approval,saveApproval,
     return next
   }
   async function publish(){
-    const row={run,device:device.label,connected:!!socket(),granted:granted(),job}
+    const row={run,device:device.label,connected:!!socket(),deviceApproval:trusted(),granted:granted(),job}
     const text=JSON.stringify(row)
     if(text===last&&now()-updated<4000)return
     await writeMailbox(file,{...row,updated:now()})
@@ -68,6 +68,7 @@ export async function createDispatch({dir,device,eligible,approval,saveApproval,
   async function begin(){
     if(!socket()||!granted()||job?.stage!=='waiting')return
     controller=new AbortController()
+    job.deviceApproval=trusted()
     session=socket();job.expires=now()+180000
     await stage('building')
     background(async()=>{
@@ -89,7 +90,7 @@ export async function createDispatch({dir,device,eligible,approval,saveApproval,
         try{
           if(req.run===run&&Math.abs(now()-req.at)<30000&&typeof req.id==='string'&&/^[a-f0-9-]{36}$/.test(req.id)){
             if(req.action==='dispatch'&&!job?.active&&eligible()){
-              job={id:req.id,expires:now()+3600000,events:[],results:[],priorApproval:granted()}
+              job={id:req.id,expires:now()+3600000,events:[],results:[],priorApproval:granted(),deviceApproval:trusted()}
               await stage('waiting')
             }else if(req.action==='dispatch_cancel'&&job?.active&&req.id===job.id)await stage('cancelled')
           }
@@ -102,7 +103,7 @@ export async function createDispatch({dir,device,eligible,approval,saveApproval,
   function view(r){
     if(closed||!r||r!==socket()||session&&r!==session)return
     const send=granted()&&job?.active&&['first','retry','stress'].includes(job.stage)&&job.expires>now()
-    return {granted:granted(),job,artifact:send?artifact:undefined}
+    return {granted:granted(),deviceApproval:trusted(),job,artifact:send?artifact:undefined}
   }
   async function handle(r,data){
     return serial(async()=>{
@@ -160,8 +161,15 @@ export async function createDispatch({dir,device,eligible,approval,saveApproval,
       return {ok:true,dispatch:view(r)}
     })
   }
+  function revokeAccess(){
+    return serial(async()=>{
+      if(job?.active)await stage('revoked')
+      await publish()
+    })
+  }
+  const snapshot=r=>serial(()=>structuredClone(view(r)))
   await tick()
   const timer=setInterval(()=>void tick().catch(()=>{}),500)
   timer.unref()
-  return {tick,view,handle,close(){closed=true;controller?.abort();clearInterval(timer)}}
+  return {tick,view,snapshot,handle,revokeAccess,close(){closed=true;controller?.abort();clearInterval(timer)}}
 }

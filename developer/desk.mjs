@@ -14,6 +14,9 @@ import {createDispatch} from './dispatch.mjs'
 import {createCheckout} from './checkout.mjs'
 import {createReportAgent} from './report-agent.mjs'
 
+// A versioned capability for reviewed, isolated browser projects. A new
+// capability (files, OS, etc.) must never inherit this authorization.
+const labPolicy='browser-projects-v1'
 const key=()=>randomBytes(32).toString('hex')
 const digest=v=>createHash('sha256').update(v).digest('hex')
 const check=v=>{if(!v)throw Error('Unavailable')}
@@ -131,14 +134,22 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     if(!r?.saved||r.end<=now()||r.last+22000<=now())return {}
     return {connected:r,room:work.display(r)?r:undefined,client:r.native?'windows':r.webApp?'webapp':'browser'}
   }
-  const scope=!quick&&reportDevice?{dir,device:reportDevice,audit,now,eligible}:null
+  const labs=!quick&&[env.SHARES_CAFE,env.SHARES_DISPATCH,env.SHARES_CHECKOUT].includes('1')
+  const labEligible=d=>!!(labs&&d&&current(d)&&d.ai&&!d.paused&&!d.inboxKey)
+  const trusted=()=>{
+    const d=reportDevice&&record(reportDevice.id)
+    return !!(!closed&&labEligible(d)&&d.binding===reportDevice.binding&&d.labAccess===labPolicy)
+  }
+  const eligibleForLab=(r,d)=>!!(r.saved&&!r.native&&current(d)&&rooms.get(r.slot)===r&&
+    (d.labAccess===labPolicy||(reportDevice&&d.id===reportDevice.id&&labEligible(d)&&eligible()?.connected===r)))
+  const scope=!quick&&reportDevice?{dir,device:reportDevice,audit,now,eligible,trusted}:null
   const reports=scope?await createReportAgent(scope):null
   const checkout=scope&&env.SHARES_CHECKOUT==='1'?await createCheckout({...scope,engine}):null
   const dispatch=scope&&env.SHARES_DISPATCH==='1'?await createDispatch({...scope,engine,
     approval:()=>record(reportDevice.id)?.dispatchScope,
     async saveApproval(value){
       const d=record(reportDevice.id)
-      check(d&&eligible()?.connected&&!writing)
+      check(d&&eligible()?.connected&&!writing&&!trusted())
       await persist(saved.map(v=>v===d?{...v,dispatchScope:value}:v))
     }
   }):null
@@ -146,7 +157,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     approval:()=>record(reportDevice.id)?.cafeScope,
     async saveApproval(value){
       const d=record(reportDevice.id)
-      check(d&&eligible()?.connected&&!writing)
+      check(d&&eligible()?.connected&&!writing&&!trusted())
       await persist(saved.map(v=>v===d?{...v,cafeScope:value}:v))
     }
   }):null
@@ -237,7 +248,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
         await persist(saved.filter(x=>x!==d));disconnect(id)
       } else {
         check(user.name===d.owner&&current(d)&&typeof data.operators==='boolean'&&typeof data.ai==='boolean')
-        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,cafeScope:enabled&&data.ai?x.cafeScope:undefined,dispatchScope:enabled&&data.ai?x.dispatchScope:undefined,cloud:cloud&&data.ai&&data.cloud===true}:x))
+        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,labAccess:enabled&&data.ai?x.labAccess:undefined,cafeScope:enabled&&data.ai?x.cafeScope:undefined,dispatchScope:enabled&&data.ai?x.dispatchScope:undefined,cloud:cloud&&data.ai&&data.cloud===true}:x))
         r=rooms.get(id)
         if(r?.call?.role==='operator'&&!data.operators)stop(r,'revoked')
         if(!data.ai){r?.job?.abort();if(r)delete r.setup}
@@ -316,7 +327,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       await log(d.owner,'inbox-link',d.id,'approved')
       check(pending(r,d)===s&&record(d.id)===d&&!closed)
       const credential=key()
-      await persist(saved.map(x=>x===d?{...x,inboxKey:digest(credential)}:x))
+      await persist(saved.map(x=>x===d?{...x,inboxKey:digest(credential),labAccess:undefined,cafeScope:undefined,dispatchScope:undefined}:x))
       delete r.setup
       return {credential}
     }
@@ -347,6 +358,17 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
         drop(r);await log(d.owner,'inbox-unlink',d.id,'ok');return {ok:true}
       }
       check(['status','display','result','shown','reportDecision'].includes(action))
+    }
+    if(action==='labAccess'){
+      check(Object.keys(data).length===3&&data.policy===labPolicy&&typeof data.enable==='boolean'&&!writing)
+      check(eligibleForLab(r,d)&&data.enable!==(d.labAccess===labPolicy))
+      // Replace any earlier per-project grants. Switching off must not
+      // unexpectedly restore a narrower automatic grant.
+      await persist(saved.map(x=>x===d?{...x,labAccess:data.enable?labPolicy:undefined,
+        dispatchScope:undefined,cafeScope:undefined}:x))
+      if(!data.enable&&reportDevice?.id===r.id)await Promise.all([cafe?.revokeAccess(),dispatch?.revokeAccess(),checkout?.revokeAccess()])
+      await log(d.owner,'lab-access',d.id,data.enable?'enabled':'revoked')
+      return {ok:true,enabled:record(r.id)?.labAccess===labPolicy}
     }
     if(action==='cafe'){
       check(cafe&&r.saved&&!r.native&&current(d)&&d.ai&&!d.paused)
@@ -388,6 +410,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     if(action==='accept'){
       const inv=r.invite
       check(inv&&!r.approving&&inv.end>now()&&inv.ai===data.ai&&inv.save===data.save)
+      if(data.labPolicy!==undefined)check(labs&&inv.save&&inv.ai&&data.labPolicy===labPolicy)
       r.approving=true
       const device={id:r.id,label:inv.label,owner:inv.owner,binding:inv.binding,ai:inv.ai,operators:false}
       await log(inv.owner,'accept',r.id,inv.save?'registered':'once')
@@ -395,6 +418,11 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       let credential
       if(inv.save){
         device.auto=data.automatic===true
+        if(data.labPolicy===labPolicy){
+          await log(inv.owner,'lab-access',r.id,'registration')
+          check(await inv.valid()&&current(device)&&rooms.get(r.slot)===r&&inv.end>now())
+          device.labAccess=labPolicy
+        }
         credential=key()
         await persist([...saved,{...device,fingerprint:digest(credential)}])
         r.saved=true
@@ -426,7 +454,8 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       const inv=r.invite,s=pending(r,d)
       const setup=s?.wait?{ref:s.ref,tag:s.tag,startup:s.startup,approved:!!s.approved}:undefined
       const status=canDownload(r,d)&&installer?{installed:!!d.inboxKey,online:!!nativeRoom(r.id),setup}:undefined
-      return {quick,aiOnly,cafe:await cafe?.snapshot(r),dispatch:dispatch?.view(r),checkout:checkout?.view(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save}:undefined,
+      const lab=eligibleForLab(r,d)?{policy:labPolicy,enabled:d.labAccess===labPolicy}:undefined
+      return {quick,aiOnly,lab,cafe:await cafe?.snapshot(r),dispatch:await dispatch?.snapshot(r),checkout:await checkout?.snapshot(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save,...(labs&&inv.save&&inv.ai?{labPolicy}:{})}:undefined,
         device:d?{label:d.label,owner:d.owner,registered:!!r.saved,auto:d.auto===true,model:d.ai?ai?.model:undefined}:undefined,
         work:d?.ai?work.status(r):undefined,
         remaining:r.end-now(),armed:Math.max(0,r.armed-now()),

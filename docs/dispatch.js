@@ -46,11 +46,13 @@ function dispatchPanel({$,api,t,show}){
     }
   }
   function update(row){
-    if(!row||!row.job&&!row.granted){if(current)reset();return}
+    if(!row||!row.job&&(!row.granted||row.deviceApproval)){if(current)reset();return}
     const {job,granted}=row
     const stage=job?.stage??'idle'
     if(job?.id===current?.job?.id&&job?.changed<current?.job?.changed)return
     const k=[job?.id,stage,granted].join('/')
+    show('dpRevoke',granted&&!row.deviceApproval)
+    show('dpAccess',!row.deviceApproval)
     if(k===key)return
     epoch++;stopWorker?.();current=row;key=k
     show('dispatchLab',true)
@@ -81,7 +83,6 @@ function dispatchPanel({$,api,t,show}){
     $('dpAccess').textContent=granted?t('Repeat runs enabled for this project only · browser must stay open','배차 프로젝트만 자동 실행 · 브라우저가 열려 있어야 합니다'):t('No automatic execution permission','자동 실행 권한 없음')
     show('dpGrant',stage==='waiting'&&!granted)
     show('dpStop',!!job?.active)
-    show('dpRevoke',granted)
     if(row.artifact&&granted){
       const n=epoch
       void execute(row).then(result=>{

@@ -23,17 +23,27 @@
 <p id="invitation"></p><p data-ko="화면은 별도로 허용해야 합니다. 공용 PC에서는 등록하지 마세요.">Screen access needs separate permission. Never register a shared browser.</p>
 <div id="saveOptions" hidden>
 <label class="autoOption"><input id="allowAuto" type="checkbox" checked><span data-ko="이 브라우저에서 이 주소를 열거나 인터넷이 복구되면 자동 연결">Automatically reconnect when this page opens or the network returns</span></label>
+<label id="labOption" class="autoOption" hidden><input id="allowLab" type="checkbox"><span data-ko="이 기기에서 ShareS 내장 프로젝트 자동 실행 허용 · 메인 PC가 프로젝트를 바꿔도 이 브라우저에서 빌드, 검사, 수정본 재실행을 반복합니다. 개인 파일·화면·터미널 접근은 포함되지 않습니다.">Allow automatic builds, tests and retries for bundled ShareS projects in this browser, even when the host changes projects. Excludes personal files, desktop access and shell commands.</span></label>
 <label id="inboxOption" class="autoOption"><input id="allowInbox" type="checkbox"><span data-ko="연결할 때마다 메인 PC의 글과 그림을 이 탭에서 자동 수신">Also receive host text and artwork in this tab on every connection</span></label>
 </div>
 <button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
 <button id="reject" data-ko="거절">Decline</button></section>
 <div id="linked" hidden>
+<section id="labCard" hidden>
+<span class="deskCap">SHARES　/　DEVICE　·　2.3.1</span>
+<h2 id="labTitle" aria-live="polite"></h2>
+<p id="labDescription" data-ko="이 브라우저에서 메인 PC가 ShareS 내장 프로젝트를 바꿔 가며 빌드·검사하고 수정본을 다시 실행합니다. 예제 결과만 전송하며 개인 파일, 바탕화면, 터미널에는 접근하지 않습니다.">The host may switch between bundled ShareS projects, build, test and retry fixes in this browser. Only sample results return. No personal files, desktop or shell access.</p>
+<p id="labSummary"></p>
+<button class="primary" id="labAllow" data-ko="이 기기에서 프로젝트 자동 실행 허용">Allow projects on this device</button>
+<button id="labOff" hidden data-ko="기기 자동 실행 해제">Stop and revoke device approval</button>
+<small id="labStatus" role="status"></small>
+</section>
 <section id="cafeLab" hidden>
 <span class="deskCap">SHARES　/　2.3　·　MORU PICKUP</span>
 <h2 id="cafeTitle"></h2>
 <p id="cafeNote" role="status"></p>
 <pre id="cafeResults" hidden></pre>
-<button class="primary" id="cafeGrant" data-ko="주문 웹앱 자동 실행 허용">Allow repeat runs for Moru</button>
+<button id="cafeGrant" data-ko="주문 웹앱만 허용">Allow Moru only</button>
 <button id="cafeStop" data-ko="검사 중단">Stop test</button>
 <button id="cafeRevoke" data-ko="자동 실행 해제">Revoke approval</button>
 <div id="cafeCanvas" hidden><iframe title="Moru pickup" id="cafeFrame" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>
@@ -50,7 +60,7 @@
 <div><span data-ko="추가 검증">Stress test</span><b id="dpStress">—</b></div>
 </div>
 <div id="dpHistory"></div>
-<button class="primary" id="dpGrant" data-ko="배차 프로젝트 자동 실행 허용">Allow repeat runs for Dispatch</button>
+<button id="dpGrant" data-ko="배차 프로젝트만 허용">Allow Dispatch only</button>
 <button id="dpStop" data-ko="이번 실행 중단">Stop this run</button>
 <button id="dpRevoke" data-ko="자동 실행 해제">Revoke approval</button>
 <small id="dpAccess"></small>

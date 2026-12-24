@@ -124,12 +124,12 @@ function cafePanel({$,api,t,show}){
   $('cafeStop').onclick=()=>decide('stop')
   $('cafeRevoke').onclick=()=>decide('revoke')
   function update(row){
-    if(!row||!row.job&&!row.granted){if(current)reset();return}
+    if(!row||!row.job&&(!row.granted||row.deviceApproval)){if(current)reset();return}
     const {granted,job}=row
     const stage=job?.stage??'idle',results=job?.results??[],screens=results.at(-1)?.screens??[]
     if(job?.id===current?.job?.id&&job?.changed<current?.job?.changed)return
     const key=[job?.id,stage,screens.length,granted,row.interactive].join('/')
-    if(key===phase)return
+    if(key===phase){show('cafeRevoke',granted&&!row.deviceApproval);return}
     if(job?.id!==current?.job?.id||['waiting','build','rebuild'].includes(stage))artifact=null
     clear();phase=key;current=row
     show('cafeLab',true)
@@ -145,7 +145,7 @@ function cafePanel({$,api,t,show}){
       (job?.reason??t('Menu, cart, discount, order and receipt','메뉴 · 장바구니 · 쿠폰 · 주문 · 영수증'))
     show('cafeGrant',stage==='waiting'&&!granted)
     show('cafeStop',!!job?.active)
-    show('cafeRevoke',granted)
+    show('cafeRevoke',granted&&!row.deviceApproval)
     $('cafeResults').textContent=results.map((r,i)=>'V'+(i+1)+'　'+widths.map((w,k)=>w+'px  '+(r.screens[k]?(12-r.screens[k].failed.length)+'/12':'…')).join('　·　')).join('\n')
     show('cafeResults',results.length>0)
     if(row.interactive||['build','rebuild','test','retest'].includes(stage))void run(row,epoch)

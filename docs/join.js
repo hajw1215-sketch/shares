@@ -205,6 +205,39 @@
      if(token===ticket)progress.textContent=t('Download unavailable. Check your connection.','내려받을 수 없습니다. 연결 상태를 확인하세요.')
    }finally{button.disabled=false}
  }
+ const labPolicy='browser-projects-v1'
+ function displayLab(row){
+   const enabled=row.lab?.enabled
+   const visible=row.lab?.policy===labPolicy
+   show('labCard',visible)
+   if(!visible)return
+   show('labAllow',!enabled);show('labOff',enabled)
+   show('labDescription',!enabled)
+   $('labTitle').textContent=enabled?t('Device approval active','기기 자동 실행 켜짐'):t('One approval for this device','프로젝트가 바뀌어도 한 번만 승인')
+   const jobs=[[t('Moru','주문 웹앱'),row.cafe?.job],[t('Dispatch','배차'),row.dispatch?.job],[t('Checkout','가격 계산'),row.checkout]]
+   $('labSummary').textContent=jobs.filter(([,job])=>job).map(([name,job])=>{
+     const state=job.stage==='verified'?'✓':job.stage==='waiting'?t('Waiting','대기'):
+       (job.active??['first','repairing','retry','baseline'].includes(job.stage))?t('Running','실행 중'):t('Ended','종료')
+     return name+' '+state
+   }).join('   ·   ')
+   show('labSummary',!!$('labSummary').textContent)
+   $('labStatus').textContent=enabled?t('Keep this tab open. Revoke here to stop all project runs.','이 탭을 열어 두세요. 해제하면 실행 중인 프로젝트도 멈춥니다.'):
+     t('Saved for this registered browser. You can revoke it here.','이 등록 브라우저에 적용됩니다. 여기서 언제든 해제할 수 있습니다.')
+ }
+ for(const [id,enable] of [['labAllow',true],['labOff',false]]){
+   $(id).onclick=async()=>{
+     const token=ticket
+     if(!token||info?.lab?.policy!==labPolicy||$(id).disabled)return
+     $('labAllow').disabled=$('labOff').disabled=true
+     try{
+       await api('labAccess',{policy:labPolicy,enable})
+       if(token!==ticket)return
+       if(!enable){cafeLab?.reset();dispatchLab?.reset();lab?.reset()}
+       await poll(await api('status'))
+     }catch{if(token===ticket)error()}
+     finally{$('labAllow').disabled=$('labOff').disabled=false}
+   }
+ }
  const cafeLab=typeof cafePanel==='function'?cafePanel({$,api,t,show}):null
  const dispatchLab=typeof dispatchPanel==='function'?dispatchPanel({$,api,t,show}):null
  const lab=typeof checkoutPanel==='function'?checkoutPanel({$,api,t,show}):null
@@ -250,6 +283,7 @@
    reportedMode=shownSample=undefined
    show('webInstall',false);show('webInbox',false);show('webTrial',false)
    $('trialPhase').textContent=$('trialResult').textContent=''
+   show('labCard',false);$('allowLab').checked=false
    $('allowAuto').checked=true;$('allowInbox').checked=false
    show('autoPanel',false);show('desktopInbox',false);$('downloadNote').textContent=''
    bench.reset()
@@ -323,7 +357,8 @@
    try{
      const auto=inv.save&&$('allowAuto').checked,inbox=inv.save&&inv.ai&&$('allowInbox').checked
      const token=ticket
-     const reply=await api('accept',{ai:inv.ai,save:inv.save,automatic:auto})
+     const useLab=inv.labPolicy===labPolicy&&$('allowLab').checked
+     const reply=await api('accept',{ai:inv.ai,save:inv.save,automatic:auto,...(useLab?{labPolicy}:{})})
      if(token!==ticket)return
      if(reply.credential){
        try{
@@ -426,12 +461,14 @@
      show('waiting',!invite&&!device);show('confirm',invite);show('linked',device)
      if(invite||device)$('pin').textContent=''
      show('saveOptions',!!invite?.save)
+     show('labOption',invite?.labPolicy===labPolicy)
      show('inboxOption',!!invite?.ai)
      if(invite)$('invitation').textContent=[invite.owner,invite.label,invite.save?t('Register this browser','브라우저 등록'):t('10 minutes','10분'),invite.ai?t('AI enabled','AI 사용 허용'):t('No AI','AI 미사용')].join(' · ')
      if(!device)return
      notice(device.label+' · '+device.owner+' · '+Math.ceil(row.remaining/60000)+t(' min left','분 남음'))
      show('forget',device.registered)
      show('autoPanel',device.registered)
+     displayLab(row)
      cafeLab?.update(row.cafe);dispatchLab?.update(row.dispatch);lab?.update(row.checkout);agent?.update(row.report,device);agentNotice(row)
      desktop(row);void webState(row)
      if(device.registered){

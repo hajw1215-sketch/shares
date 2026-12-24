@@ -132,6 +132,13 @@
 #dispatchLab small{display:block;font-size:12px;margin-top:8px}
 @media(max-width:500px){#dispatchLab .dpBody,#dispatchLab .dpHead{padding:14px}.dpStats>div{padding:8px}.dpStats b{font-size:13px}#dispatchLab .dpEyebrow{font-size:9px}#dpHistory{font-size:12px}}
 
+#labCard{border:1px solid #abdcd1;background:#f8fffc}
+#labCard h2{margin:10px 0;font-size:22px;letter-spacing:-.04em}
+#labCard p{margin:10px 0;font-size:15px}
+#labSummary{font-weight:600;color:#006356}
+#labStatus{display:block;margin-top:10px;line-height:1.6;color:#476059}
+#labAllow{margin-top:5px}
+#labOff{color:#98391a;border-color:#e8b8a3}
 #cafeLab{border-top:5px solid #ed783a}
 #cafeLab h2{margin:10px 0}
 #cafeCanvas{margin:16px 0 0;overflow:hidden;background:#edf2e9;border-radius:12px;position:relative}

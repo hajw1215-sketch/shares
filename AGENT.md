@@ -1,6 +1,22 @@
-# ShareS Agent v2.3.0 development build
+# ShareS Agent v2.3.1 development build
 
 The host offers named tasks to a registered device. See [Moru](projects/cafe/README.md) for v2.3 laptop builds, browser screen tests and order verification. See [Dispatch](projects/dispatch/README.md) for the v2.2 project build, repeat approval and stress test. The receiver performs the calculation locally. A laptop with no model or AI account can do this work. No terminal, remote script, screen sharing or general filesystem tool is exposed.
+
+## One device approval across projects
+
+In v2.3.1, an AI-enabled browser can authorize reviewed ShareS browser projects under one saved registration. This covers the built-in pickup shop, delivery planner and checkout tests. Switching projects or repeating a repair does not prompt again. Keep the registered tab or web app open. The approval does not cover file access, report saving, screen sharing, shell commands, native installation or arbitrary code uploads.
+
+1. Install the preview dependencies with `npm ci --ignore-scripts`. In the host setup below, enable the desired projects **before** starting the center. For a new device, enable these options before pairing and then select its registration as the target following host setup.
+   ```powershell
+   $env:SHARES_CAFE = '1'
+   $env:SHARES_DISPATCH = '1'
+   $env:SHARES_CHECKOUT = '1'
+   ```
+2. On a new registration, check **Allow automatic builds, tests and retries** as part of accepting the connection. On an existing registration, reload the guest page and select **Allow projects on this device** once. An older approval for a single project stays limited until this choice. The browser shows **Device approval active**. The host cannot grant this via a project request.
+3. Use `shares_cafe`, `shares_dispatch` or `shares_checkout` in any order. Their status tools expose `deviceApproval`. A queued job may show `priorApproval: false` if it was offered before opt-in. At execution, `job.deviceApproval` identifies whether the broad grant was used. A later request should show both flags true.
+4. **Stop test** ends just one run. **Stop and revoke device approval** stops all three runners and clears automatic grants, including older project permissions. Disabling AI or deleting the registration also removes the grant. Reconnecting with the same registration or restarting the host preserves it. A different registration needs its own choice.
+
+For a narrower option, keep device approval off and authorize one checkout test, Moru only or Dispatch only. The host still checks the reviewed build digests. Increasing the capability beyond in-browser testing requires a new policy and consent.
 
 ## Host setup
 
@@ -23,7 +39,7 @@ Choose the actual laptop label in place of Test laptop. An attached Windows Inbo
 These steps add a local stdio server to the current user's Codex configuration. Use a reviewed copy of the two files. Install only once. If the server already exists, inspect its path with `codex mcp get shares-report` first.
 
 ```powershell
-$adapter = Join-Path $env:LOCALAPPDATA 'ShareS\Codex-2.3.0'
+$adapter = Join-Path $env:LOCALAPPDATA 'ShareS\Codex-2.3.1'
 New-Item -ItemType Directory -Path $adapter -ErrorAction Stop
 Copy-Item developer/codex-mcp.mjs,developer/report-agent.mjs -Destination $adapter
 codex mcp add shares-report -- (Get-Command node).Source (Join-Path $adapter 'codex-mcp.mjs')
@@ -71,7 +87,7 @@ node developer/center.mjs
 Keep the existing local provider settings to let llama.cpp or Ollama propose the arithmetic edits. The experiment never selects a cloud provider. If you already registered an older adapter, update both reviewed adapter files on the host and restart the relevant Codex session.
 
 1. Call `shares_checkout_status` with `{}` to confirm the intended laptop. Request the test once with `shares_checkout` and `{}`.
-2. In the registered browser, reload the guest page after upgrading. Choose **Allow one test**. Leave the tab open. The test runs only in this browser session. No file picker or second approval is needed.
+2. In the registered browser, reload the guest page after upgrading. If device approval is off, choose **Allow one test**. Leave the tab open. The test runs only in this browser session. No file picker or second approval is needed.
 3. Inspect `shares_checkout_status` again. Look for two distinct build digests, six failures on the first build, eight passes on the retry, and a final state of `verified`. Cancel an active run with `shares_checkout_cancel` and its job ID in the `id` field.
 
 ### What runs

@@ -10,10 +10,10 @@ const tools=[
   {name:'shares_cafe',description:'Request the approved café web project only. Compile in the registered browser, test orders, repair and retest.',inputSchema:schema({})},
   {name:'shares_cafe_cancel',description:'Stop an active café run.',inputSchema:schema({id:{type:'string',pattern:'^[a-f0-9-]{36}$'}})},
   {name:'shares_dispatch_status',description:'Read the dispatch project approval, build progress and verified test counts.',inputSchema:schema({}),annotations:{readOnlyHint:true}},
-  {name:'shares_dispatch',description:'Build the bundled dispatch planner, run its tests and repair on the registered browser. Subsequent runs use project approval. No code or file inputs.',inputSchema:schema({})},
+  {name:'shares_dispatch',description:'Build the bundled dispatch planner, run its tests and repair on the registered browser. Runs use device approval or a saved Dispatch grant. No code or file inputs.',inputSchema:schema({})},
   {name:'shares_dispatch_cancel',description:'Stop an active dispatch run.',inputSchema:schema({id:{type:'string',pattern:'^[a-f0-9-]{36}$'}})},
   {name:'shares_checkout_status',description:'Inspect the selected laptop and its latest kiosk test results.',inputSchema:schema({}),annotations:{readOnlyHint:true}},
-  {name:'shares_checkout',description:'Offer one approved kiosk discount regression, repair and retest in an isolated browser worker. No custom code or inputs.',inputSchema:schema({})},
+  {name:'shares_checkout',description:'Use device approval or a single confirmation for kiosk discount testing, repair and retest in an isolated browser worker. No custom code or inputs.',inputSchema:schema({})},
   {name:'shares_checkout_cancel',description:'Cancel a pending kiosk test on the selected device.',inputSchema:schema({id:{type:'string',pattern:'^[a-f0-9-]{36}$'}})},
   {name:'shares_status',description:'Read the selected ShareS device and latest local-report receipt.',inputSchema:schema({}),annotations:{readOnlyHint:true}},
   {name:'shares_request',description:'Offer a sales CSV summary to the selected ShareS device for local approval. No file contents leave that device. Always check status after submitting.',inputSchema:schema({
@@ -36,7 +36,7 @@ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity}
   if(method==='initialize'){
     initialized=true
     send({protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
-      capabilities:{tools:{}},serverInfo:{name:'shares-report',version:'2.3.0'}})
+      capabilities:{tools:{}},serverInfo:{name:'shares-report',version:'2.3.1'}})
   }else if(method==='ping')send({})
   else if(!initialized)error(-32600)
   else if(method==='tools/list')send({tools})

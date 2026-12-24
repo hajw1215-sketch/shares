@@ -7,7 +7,7 @@ const check=x=>{if(!x)throw Error('Checkout unavailable')}
 const timed=new Set(['waiting','first','repairing','retry','baseline'])
 const stages=new Set(['first','retry','baseline'])
 const totals=sales.map(reference)
-export async function createCheckout({dir,device,eligible,audit,engine,now=Date.now}){
+export async function createCheckout({dir,device,eligible,trusted=()=>false,audit,engine,now=Date.now}){
   const root=join(dir,'report-agent'),run=randomUUID()
   const state=join(root,'checkout.json'),command=join(root,'checkout-command.json')
   await mkdir(root,{recursive:true,mode:0o700})
@@ -22,7 +22,7 @@ export async function createCheckout({dir,device,eligible,audit,engine,now=Date.
     return d?.connected&&!d.connected.native?d.connected:null
   }
   async function persist(){
-    const out={run,device:device.label,connected:!!browser(),job}
+    const out={run,device:device.label,connected:!!browser(),deviceApproval:trusted(),granted:trusted(),job}
     const text=JSON.stringify(out)
     if(previous===text&&now()-last<4000)return
     await writeMailbox(state,{...out,updated:now()})
@@ -40,9 +40,19 @@ export async function createCheckout({dir,device,eligible,audit,engine,now=Date.
   }
   async function refresh(){
     if(!job?.active)return
-    if(closed||!eligible())await change('revoked')
+    if(closed||!eligible()||job.deviceApproval&&!trusted())await change('revoked')
     else if(job.expires<=now())await change('expired')
     else if(session&&session!==browser())await change('disconnected')
+  }
+  async function start(r,automatic){
+    session=r
+    job.deviceApproval=automatic
+    job.expires=now()+120000
+    try{
+      const first=await checkoutBuild('first')
+      await refresh()
+      if(job.active)await change('first',first)
+    }catch{await change('failed')}
   }
   async function poll(){
     if(closed||busy)return
@@ -56,12 +66,13 @@ export async function createCheckout({dir,device,eligible,audit,engine,now=Date.
             if(req.action==='checkout'&&!job?.active&&eligible()){
               session=null
               controller=new AbortController()
-              job={id:req.id,expires:now()+3600000,results:[]}
+              job={id:req.id,priorApproval:trusted(),expires:now()+3600000,results:[]}
               await change('waiting')
             }else if(req.action==='checkout_cancel'&&job?.active&&job.id===req.id)await change('cancelled')
           }
         }finally{await unlink(command).catch(()=>{})}
       }
+      if(job?.stage==='waiting'&&trusted()&&browser())await start(browser(),true)
       await persist()
     })}finally{busy=false}
   }
@@ -86,6 +97,7 @@ export async function createCheckout({dir,device,eligible,audit,engine,now=Date.
   }
   function view(r){
     if(closed||!job||!r||r!==browser()||session&&r!==session||job.active&&job.expires<=now())return
+    if(job.deviceApproval&&!trusted()&&job.active)return
     const {id,stage,results,repair,expires}=job
     return {id,stage,results,repair,expires,artifact:artifact?{digest:artifact.digest,bytes:artifact.bytes}:undefined}
   }
@@ -99,8 +111,7 @@ export async function createCheckout({dir,device,eligible,audit,engine,now=Date.
         await change('cancelled')
       }else if(stage==='waiting'){
         check(decision==='approve'&&Object.keys(data).length===4)
-        session=r;job.expires=now()+120000
-        try{await change('first',await checkoutBuild('first'))}catch{await change('failed')}
+        await start(r,trusted())
       }else{
         check(stages.has(stage)&&session===r&&decision==='result'&&Object.keys(data).length===6&&data.digest===artifact.digest)
         const values=data.values
@@ -126,8 +137,15 @@ export async function createCheckout({dir,device,eligible,audit,engine,now=Date.
       return {ok:true,checkout:view(r)}
     })
   }
+  function revokeAccess(){
+    return serial(async()=>{
+      if(job?.active)await change('revoked')
+      await persist()
+    })
+  }
+  const snapshot=r=>serial(()=>structuredClone(view(r)))
   await poll()
   const timer=setInterval(()=>void poll().catch(()=>{}),500)
   timer.unref()
-  return {view,handle,tick:poll,close(){closed=true;controller?.abort();clearInterval(timer)}}
+  return {view,snapshot,handle,revokeAccess,tick:poll,close(){closed=true;controller?.abort();clearInterval(timer)}}
 }

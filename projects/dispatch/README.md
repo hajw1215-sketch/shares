@@ -26,11 +26,11 @@ The first version adds operating cost and rejects an exact turnaround. The corre
 
 1. Follow [host and Codex setup](../../AGENT.md). Use the source checkout with dev dependencies. Choose one registered AI-enabled browser with no linked native Inbox. This project runs in a browser worker. The Windows Inbox binary does not run it.
 2. Before starting the host, set `$env:SHARES_DISPATCH = '1'` in the same PowerShell window as the existing host and guest settings. For a local model, configure the existing llama.cpp or Ollama provider. The project does not send cases to a cloud model.
-3. Ask Codex to check `shares_dispatch_status` with `{}`, confirm the device, then call `shares_dispatch` with `{}`. Reload the guest page once after upgrading. Select **Allow repeat runs for Dispatch** on the laptop. Leave the browser open.
+3. Ask Codex to check `shares_dispatch_status` with `{}`, confirm the device, then call `shares_dispatch` with `{}`. Reload the guest page once after upgrading. On the laptop, use [device approval](../../AGENT.md#one-device-approval-across-projects) or **Allow Dispatch only**. Leave the browser open.
 4. Watch the run on the laptop or run `node tools/dispatch-monitor.mjs` on the developer PC. Open the printed loopback URL. Add `?ko` for Korean. The monitor shows live test counts and phase timings without device names, addresses or credentials. It cannot submit jobs.
 5. Call `shares_dispatch_status` again. A successful run shows `verified` and pass counts of 1/96, 96/96 and 4096/4096. Ask for another run. Check for `priorApproval: true` and a new request ID. Each trial intentionally starts from the broken fixture so the regression is repeatable.
 
-To stop a job call `shares_dispatch_cancel` with its `id`, or use **Stop this run** on the laptop. To withdraw the saved permission, choose **Revoke approval**. Removing the registration or disabling its AI permission also removes this approval. A new project or different pinned build requires new consent. The offer expires after an hour. Once started, a job has three minutes and stops on disconnect.
+To stop a job call `shares_dispatch_cancel` with its `id`, or use **Stop this run** on the laptop. To withdraw the saved permission, revoke device approval or the Dispatch-only grant. Removing the registration or disabling its AI permission also removes this approval. The Dispatch-only grant is specific to the reviewed project builds. Device approval covers all supported browser projects within the same capability. The offer expires after an hour. Once started, a job has three minutes and stops on disconnect.
 
 ## How the host checks a fix
 
