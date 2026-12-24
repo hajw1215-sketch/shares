@@ -4,6 +4,16 @@
 
 Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest devices need no model, API key, VPN client or screen sharing permission.
 
+### v2.3 preview · Can a browser catch a broken checkout?
+
+Two lattes, one toast and a coupon should cost **₩11,000**. The cart showed **₩6,500**, and the mobile layout overflowed by 100 pixels. In a recorded local Chromium run, the host model selected two constrained changes. The browser rebuilt the TypeScript shop and went from **32/36 to 36/36** checks passing.
+
+[![Moru pickup shop with two lattes, one toast and a coupon](assets/moru-preview.png)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/moru-qa-en.mp4)
+
+**[Watch the local test and checkout](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/moru-qa-en.mp4)** · [한국어 영상](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/moru-qa-ko.mp4) · [Run the shop or connect a laptop](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/cafe) · [Test results](MILESTONES.md)
+
+This source preview uses a sample order API with no payments. The video shows a local integration test followed by the working storefront. The stable download and public demo remain on v1.8.0.
+
 ### v2.2 preview · One approval, three runs on two PCs
 
 A laptop found **95 failing schedules** in a delivery planner. The host AI chose two policy edits. ShareS recompiled three AssemblyScript files and sent the new WebAssembly build to the same browser. **96/96 retests and 4,096/4,096 new schedules passed** in each of three runs.

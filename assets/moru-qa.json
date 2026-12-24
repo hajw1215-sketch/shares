@@ -1,0 +1,91 @@
+{
+  "version": "2.3.0",
+  "scope": "local Chromium integration run",
+  "project": "Moru",
+  "notes": "Sizes in CSS px. Total in KRW before decrement. Checks 5 and 6 are pricing and overflow. No screen recording of the guest.",
+  "runs": [
+    {
+      "priorApproval": false,
+      "method": "local-model",
+      "elapsedMs": {
+        "build": 0,
+        "test": 549,
+        "repairing": 6320,
+        "rebuild": 10826,
+        "retest": 11524,
+        "verified": 17054
+      },
+      "results": [
+        {
+          "hash": "Mbcm5CHJdeXvHh8c/LavzTJ7Gbf8CSTuv+H3idxxpO4=",
+          "screens": [
+            {
+              "width": 360,
+              "content": 460,
+              "total": 6500,
+              "failed": [
+                5,
+                6
+              ]
+            },
+            {
+              "width": 768,
+              "content": 768,
+              "total": 6500,
+              "failed": [
+                5
+              ]
+            },
+            {
+              "width": 1080,
+              "content": 1080,
+              "total": 6500,
+              "failed": [
+                5
+              ]
+            }
+          ],
+          "passed": 32,
+          "api": {
+            "menus": 3,
+            "placed": 3,
+            "duplicates": 3,
+            "lookups": 3,
+            "rejected": 0
+          }
+        },
+        {
+          "hash": "v3M67JemZB0a7JdN6yLJYtD17rjmna1WIac9Ak5Lz1Y=",
+          "screens": [
+            {
+              "width": 360,
+              "content": 360,
+              "total": 11000,
+              "failed": []
+            },
+            {
+              "width": 768,
+              "content": 768,
+              "total": 11000,
+              "failed": []
+            },
+            {
+              "width": 1080,
+              "content": 1080,
+              "total": 11000,
+              "failed": []
+            }
+          ],
+          "passed": 36,
+          "api": {
+            "menus": 3,
+            "placed": 3,
+            "duplicates": 3,
+            "lookups": 3,
+            "rejected": 0
+          }
+        }
+      ]
+    }
+  ]
+}
