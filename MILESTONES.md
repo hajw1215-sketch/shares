@@ -2,6 +2,26 @@
 
 The goal is to let one AI work on a second computer, see what happened there, and use that evidence to improve the next attempt. A laptop should be able to participate without its own AI model or API key.
 
+## v2.3 preview · Moru coffee pickup
+
+Moru has a TypeScript storefront, an order service and a browser test. The recorded integration trial ran in a local Chromium browser on the host. It exercises the same browser worker and guest API used for a registered laptop. The video concludes with a separate checkout in the standalone shop.
+
+| Rendered width | Initial checks | Recheck | What changed |
+| --- | ---: | ---: | --- |
+| 360 px | 10/12 | 12/12 | The cart total and a 100 px horizontal overflow |
+| 768 px | 11/12 | 12/12 | The cart total |
+| 1080 px | 11/12 | 12/12 | The cart total |
+
+The two initial defects were deliberate. The local model selected quantity pricing and a flexible minimum width from four allowed combinations. ShareS verified both build hashes. The recorded local trial took 17.054 seconds from the first build through verification. A separate fallback run passed the same checks using bounded search.
+
+Each build produced three orders, three duplicate retries with no new order and three receipt lookups. The test checked the discounted cart at ₩11,000, then removed one latte before placing a ₩6,500 order. The standalone checkout kept both lattes and confirmed ₩11,000 at nine widths from 360 to 1440 px.
+
+During integration we also found an unintended issue. The three browser frames reused one order key, so the server treated distinct orders as retries. Scoping keys to each frame fixed this while preserving duplicate protection within a frame.
+
+The browser measures rendered content width and checks the hit target at the center of the checkout button. It returns test results without sending desktop images. The reviewed task is limited to the sample application and its two build variants.
+
+[Source and instructions](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/cafe) · [Local run data](assets/moru-qa.json) · [English video](assets/moru-qa-en.mp4) · [한국어 영상](assets/moru-qa-ko.mp4)
+
 ## v2.2 preview · The laptop found 95 failures. The host rebuilt the project.
 
 One vehicle must choose among overlapping deliveries. The test project contains two intentional defects. It adds operating costs to revenue and rejects a delivery that starts exactly when the vehicle is ready. These bugs interact when a profitable combination includes two consecutive trips.
