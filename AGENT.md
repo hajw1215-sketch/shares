@@ -1,6 +1,6 @@
-# ShareS Agent v2.1.0 development build
+# ShareS Agent v2.2.0 development build
 
-The host offers one of two named tasks to one registered device. The receiver performs the calculation locally. A laptop with no model or AI account can do this work. No terminal, remote script, screen sharing or general filesystem tool is exposed.
+The host offers named tasks to a registered device. See [Dispatch](projects/dispatch/README.md) for the v2.2 project build, repeat approval and stress test. The receiver performs the calculation locally. A laptop with no model or AI account can do this work. No terminal, remote script, screen sharing or general filesystem tool is exposed.
 
 ## Host setup
 
@@ -23,7 +23,7 @@ Choose the actual laptop label in place of Test laptop. An attached Windows Inbo
 These steps add a local stdio server to the current user's Codex configuration. Use a reviewed copy of the two files. Install only once. If the server already exists, inspect its path with `codex mcp get shares-report` first.
 
 ```powershell
-$adapter = Join-Path $env:LOCALAPPDATA 'ShareS\Codex-2.1.0'
+$adapter = Join-Path $env:LOCALAPPDATA 'ShareS\Codex-2.2.0'
 New-Item -ItemType Directory -Path $adapter -ErrorAction Stop
 Copy-Item developer/codex-mcp.mjs,developer/report-agent.mjs -Destination $adapter
 codex mcp add shares-report -- (Get-Command node).Source (Join-Path $adapter 'codex-mcp.mjs')
