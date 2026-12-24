@@ -4,6 +4,14 @@
 
 Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest devices need no model, API key, VPN client or screen sharing permission.
 
+### From one AI to two working PCs
+
+**Agent preview** · The host requested a sales report. A second laptop calculated the totals, saved the file after approval and confirmed that it could read the file back. Next, we want the host AI to fix a failing project test and verify the change on that same laptop.
+
+[See the two-PC test and next milestone](MILESTONES.md) · [Explore the preview code](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) · [Run the report test](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md)
+
+### Try the public demo
+
 Try **Replay 3 tasks**. Name a café in chat, summarize a team memo, then save a landscape illustration. The public page simulates three devices with saved outputs from a local Qwen run. It never connects to your host.
 
 | On the guest | On the host |
