@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareS · Moru</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b251f;color:#e7f6f2;font-family:"Segoe UI","Malgun Gothic",sans-serif;font-size:18px}
+main{margin:auto;width:1280px;height:720px;padding:30px 54px 24px;background:radial-gradient(ellipse at 75% -10%,#325a41,transparent 58%),#0b251f;display:flex;flex-direction:column}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header{padding-bottom:22px;border-bottom:1px solid #315055}
+header span{font:600 28px 'Segoe UI';letter-spacing:-1px}
+em{font-style:normal;color:#ff883e}
+header b,.live,footer,small,label,.eyebrow{font:15px Consolas,monospace;letter-spacing:.07em;color:#a9c7c9}
+header b{margin-left:14px}
+.live{display:flex;align-items:center;gap:11px;color:#81ebc4}
+.live:before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 0 6px #8cedbb18}
+.eyebrow{margin-top:28px;color:#ffb46f}
+h1{font-size:44px;letter-spacing:-.04em;line-height:1.2;margin:9px 0 24px}
+.grid{display:grid;grid-template-columns:427px 1fr;gap:24px;flex:1}
+article{border-radius:20px;border:1px solid #295057;background:#10392f;padding:25px 28px}
+#steps{margin:18px 0 0;padding:0;list-style:none}
+li{display:flex;align-items:center;gap:15px;height:59px;color:#8aa8af;font-size:19px}
+li b{width:30px;line-height:30px;border-radius:50%;background:#1d4148;color:#b4cbd2;text-align:center;font:15px/30px Consolas}
+li.done{color:#d2efe6}li.done b{color:#7bf0c2;background:#114e43}
+li.current{color:white;font-weight:600}li.current b{color:#002d28;background:#75f0be}
+li i{font:15px Consolas;margin-left:auto;color:#9eb8ba}
+#clock{font:19px Consolas;color:#b8f8e0}
+.result{display:grid;grid-template-columns:1fr 1fr 1.13fr;gap:18px;margin-top:24px}
+.result section{min-width:0}
+.result span{font-size:17px;color:#b1cbce}
+strong{display:block;letter-spacing:-.05em;font-size:34px;margin:6px 0 14px;white-space:nowrap;font-weight:600;color:#84f5cd;font-variant-numeric:tabular-nums}
+.result section:first-child strong{color:#ffc391}
+track{display:block;background:#284850;height:6px;border-radius:4px;overflow:hidden}
+trackbar{display:block;height:6px;background:#75f2bd;border-radius:4px;width:0;transition:width .4s}
+#bar0{background:#ffb980}
+#log{margin-top:26px;border-radius:12px;background:#08251f;padding:16px 20px;font:17px/1.95 Consolas,"Malgun Gothic",monospace;color:#c3e3e0;white-space:pre-wrap;min-height:196px}
+footer{font-size:14px;padding-top:23px}
+#scope{font-family:"Segoe UI","Malgun Gothic";letter-spacing:0;color:#a7cec8}
+@media(max-width:1279px){main{transform:scale(calc(100vw / 1280px));transform-origin:top left}}
+</style>
+<main>
+<header><div><span>Share<em>S</em></span><b>/　PROJECT LAB　 2.3</b></div><div id="live" class="live">CONNECTING</div></header>
+<div class="eyebrow">MORU COFFEE　 /　 TYPESCRIPT　 +　 CSS　 /　 PICKUP ORDERS</div>
+<h1 id="headline">Moru</h1>
+<div class="grid">
+<article><div class="row"><label>BUILD &amp; TEST</label><div id="clock">00.0 s</div></div><ul id="steps"></ul></article>
+<article><div class="row"><label>TEST RESULTS</label><small>HOST　⇄　LAPTOP</small></div>
+<div class="result">
+<section><span id="name0"></span><strong id="val0">—</strong><div style="background:#25484e;border-radius:5px"><trackbar id="bar0"></trackbar></div></section>
+<section><span id="name1"></span><strong id="val1">—</strong><div style="background:#25484e;border-radius:5px"><trackbar id="bar1"></trackbar></div></section>
+<section><span id="name2"></span><strong id="val2">—</strong><div style="background:#25484e;border-radius:5px"><trackbar id="bar2"></trackbar></div></section>
+</div>
+<div id="log"></div></article>
+</div>
+<footer><span id="scope"></span><span>360 PX　 /　 768 PX　 /　 1080 PX</span></footer>
+</main><script src="/monitor.js"></script></html>

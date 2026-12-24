@@ -186,8 +186,13 @@ export async function createCafe({dir,device,eligible,approval,saveApproval,engi
       return {ok:true,cafe:view(r)}
     })
   }
+  // A browser must not observe a new job before the corresponding host
+  // mailbox is published and the submitting command has been consumed.
+  function snapshot(r){
+    return serial(()=>structuredClone(view(r)))
+  }
   await tick()
   const timer=setInterval(()=>void tick().catch(()=>{}),500)
   timer.unref()
-  return {tick,view,handle,close(){closed=true;controller?.abort();clearInterval(timer)}}
+  return {tick,snapshot,handle,close(){closed=true;controller?.abort();clearInterval(timer)}}
 }

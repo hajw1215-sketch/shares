@@ -20,6 +20,7 @@
     "trial": "node developer/trial.mjs",
     "pilot": "node tools/pilot.mjs",
     "soak": "node tools/soak.mjs",
+    "cafe": "node projects/cafe/serve.mjs",
     "dispatch:build": "node projects/dispatch/build.mjs",
     "test": "node --test"
   },

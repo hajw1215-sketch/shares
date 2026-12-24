@@ -82,6 +82,7 @@ test('café integration, automatic run across restart, device scope and revocati
   await assert.rejects(guest({decision:'source',stage:'revoked',id:next.id}))
   const third=await tool()
   await until('waiting',third.id)
+  assert.equal((await tool('cafe_status')).job.id,third.id)
   await tool('cafe_cancel',{id:third.id})
   await until('cancelled',third.id)
 })

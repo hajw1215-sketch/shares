@@ -12,9 +12,13 @@ export function editSources(src,choice){
   return out
 }
 const hash=v=>createHash('sha256').update(v).digest('base64')
-export async function build(src){
+export async function compile(src){
   const {default:ts}=await import('typescript')
   const result=ts.transpileModule(src.slice(2).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.None,newLine:ts.NewLineKind.LineFeed,removeComments:true},reportDiagnostics:true})
   if(result.diagnostics?.length)throw Error('Build failed')
-  return {script:hash(result.outputText),style:hash(src[1]),source:hash(JSON.stringify(src)),output:hash(JSON.stringify([src[0],src[1],result.outputText]))}
+  return result.outputText
+}
+export async function build(src){
+  const script=await compile(src)
+  return {script:hash(script),style:hash(src[1]),source:hash(JSON.stringify(src)),output:hash(JSON.stringify([src[0],src[1],script]))}
 }
