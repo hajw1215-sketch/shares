@@ -1,0 +1,27 @@
+[
+  {
+    "project": "cafe",
+    "passed": [
+      32,
+      36
+    ],
+    "method": "bounded-search"
+  },
+  {
+    "project": "dispatch",
+    "passed": [
+      1,
+      96,
+      4096
+    ],
+    "method": "local-model"
+  },
+  {
+    "project": "checkout",
+    "passed": [
+      2,
+      8
+    ],
+    "method": "local-model"
+  }
+]
