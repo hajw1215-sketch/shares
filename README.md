@@ -6,7 +6,7 @@ Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest
 
 ### From one AI to two working PCs
 
-**Agent preview** · The host requested a sales report. A second laptop calculated the totals, saved the file after approval and confirmed that it could read the file back. In the v2.1 preview, a local AI also fixed a checkout calculation in an isolated browser test. The same eight orders went from two passes to eight. The separate laptop run is pending.
+**Agent preview** · The host requested a sales report. A second laptop calculated the totals, saved the file after approval and confirmed that it could read the file back. In the **v2.1 two-PC trial**, the laptop ran a faulty checkout function. The host’s local AI chose two edits, and ShareS rebuilt the module and sent it back. The same laptop went from **2/8 to 8/8 orders passing** after one approval.
 
 [See both experiments and the results](MILESTONES.md) · [Explore the preview code](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) · [Run the report test](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md)
 
