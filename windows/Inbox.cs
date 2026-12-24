@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Reflection;
 using Row=System.Collections.Generic.Dictionary<string,object>;
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 [assembly: AssemblyProduct("ShareS Inbox")]
 [assembly: AssemblyTitle("ShareS Inbox")]
 internal sealed partial class Inbox : Form {
@@ -64,7 +64,7 @@ internal sealed partial class Inbox : Form {
     public Inbox(){
         profile=new Registration(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ShareS","Inbox"));
         link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"ShareS Inbox.lnk");
-        Text="ShareS Inbox   /   2.0.0";Font=new Font("Malgun Gothic",10);
+        Text="ShareS Inbox   /   2.1.0";Font=new Font("Malgun Gothic",10);
         BackColor=Color.White;ForeColor=Ink;StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(900,594);MinimumSize=Size;AutoScaleMode=AutoScaleMode.Dpi;
         Caption("ShareS   /   INBOX",25,14,338,44,18).ForeColor=Green;

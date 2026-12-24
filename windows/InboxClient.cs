@@ -133,7 +133,7 @@ internal sealed class InboxClient : IDisposable {
         http.Timeout=TimeSpan.FromSeconds(15);
         http.MaxResponseContentBufferSize=262144;
         http.DefaultRequestHeaders.Add("Origin",origin);
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ShareS-Inbox/2.0.0");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ShareS-Inbox/2.1.0");
         ServicePointManager.FindServicePoint(new Uri(origin)).ConnectionLimit=6;
     }
     public void Dispose(){http.Dispose();}

@@ -27,8 +27,25 @@ function files(dir){
   return {root,state:join(root,'state.json'),request:join(root,'request.json')}
 }
 const active=j=>j&&['waiting','offered','saving'].includes(j.state)
+export {load as loadMailbox,write as writeMailbox}
+async function checkoutTool(root,action,args){
+  const state=await load(join(root,'checkout.json'))
+  check(state&&validId(state.run)&&state.updated>Date.now()-15000)
+  const {device,connected,job}=state
+  check(args&&typeof args==='object'&&!Array.isArray(args))
+  if(action==='checkout_status'){
+    check(Object.keys(args).length===0)
+    return {device,connected,job}
+  }
+  if(action==='checkout')check(!Object.keys(args).length&&!job?.active)
+  else check(action==='checkout_cancel'&&Object.keys(args).length===1&&job?.active&&job.id===args.id)
+  const id=action==='checkout'?randomUUID():args.id
+  await write(join(root,'checkout-command.json'),{id,action,at:Date.now(),run:state.run},true)
+  return {device,id,state:'submitted'}
+}
 export async function reportTool(dir,action,args={}){
   const f=files(dir)
+  if(action.startsWith('checkout'))return checkoutTool(f.root,action,args)
   const s=await load(f.state)
   check(s&&s.version===2&&validId(s.run)&&s.updated>Date.now()-15000)
   if(action==='status'){

@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Text.RegularExpressions;
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 [assembly: AssemblyProduct("ShareS Inbox Setup")]
 [assembly: AssemblyTitle("ShareS Inbox Setup")]
 
@@ -118,7 +118,7 @@ internal sealed class SetupInbox : Form {
     SetupInbox(string url,string id){
         host=url;reference=id;
         Font=new Font("Malgun Gothic",10);ForeColor=Color.FromArgb(21,54,51);BackColor=Color.White;
-        Text="ShareS Inbox   /   Windows   ·   2.0.0.0";StartPosition=FormStartPosition.CenterScreen;
+        Text="ShareS Inbox   /   Windows   ·   2.1.0.0";StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(544,426);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;
         var title=new Label();Add(title,"ShareS   /   INBOX",22,42);title.Font=new Font(Font.FontFamily,18,FontStyle.Bold);title.ForeColor=Green;
         Add(step,L("이 PC에서 메인 PC의 글과 그림을 받습니다.","Receive text and artwork from your host."),78,35);

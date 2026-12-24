@@ -1,4 +1,4 @@
-# ShareS Agent v2.0.0 development build
+# ShareS Agent v2.1.0 development build
 
 The host offers one of two named tasks to one registered device. The receiver performs the calculation locally. A laptop with no model or AI account can do this work. No terminal, remote script, screen sharing or general filesystem tool is exposed.
 
@@ -23,7 +23,7 @@ Choose the actual laptop label in place of Test laptop. An attached Windows Inbo
 These steps add a local stdio server to the current user's Codex configuration. Use a reviewed copy of the two files. Install only once. If the server already exists, inspect its path with `codex mcp get shares-report` first.
 
 ```powershell
-$adapter = Join-Path $env:LOCALAPPDATA 'ShareS\Codex-2.0.0'
+$adapter = Join-Path $env:LOCALAPPDATA 'ShareS\Codex-2.1.0'
 New-Item -ItemType Directory -Path $adapter -ErrorAction Stop
 Copy-Item developer/codex-mcp.mjs,developer/report-agent.mjs -Destination $adapter
 codex mcp add shares-report -- (Get-Command node).Source (Join-Path $adapter 'codex-mcp.mjs')
@@ -55,6 +55,31 @@ date,item,quantity,unit_price
 2026-12-02,Latte,4,4500
 2026-12-02,Tea,1,3500
 ```
+
+## Checkout experiment
+
+This opt-in v2.1 preview uses a registered browser on the second PC. The Windows Inbox client still handles reports and does not run this experiment. Choose a registration with AI enabled and no linked native Inbox. Follow the host setup above, then enable the project in the same PowerShell session before starting the center.
+
+```powershell
+$env:SHARES_CHECKOUT = '1'
+node developer/center.mjs
+```
+
+Keep the existing local provider settings to let llama.cpp or Ollama propose the arithmetic edits. The experiment never selects a cloud provider. If you already registered an older adapter, update both reviewed adapter files on the host and restart the relevant Codex session.
+
+1. Call `shares_checkout_status` with `{}` to confirm the intended laptop. Request the test once with `shares_checkout` and `{}`.
+2. In the registered browser, reload the guest page after upgrading. Choose **Allow one test**. Leave the tab open. The test runs only in this browser session. No file picker or second approval is needed.
+3. Inspect `shares_checkout_status` again. Look for two distinct build digests, six failures on the first build, eight passes on the retry, and a final state of `verified`. Cancel an active run with `shares_checkout_cancel` and its job ID in the `id` field.
+
+### What runs
+
+The first version uses the deliberately broken [kiosk example](examples/kiosk.broken.wat). Three 500-cent items with a 250-cent discount cost 1,250 cents. The faulty function adds the discount and returns 1,750. The browser evaluates eight orders in a disposable Web Worker. Every module must match one of three fixed SHA-256 digests for its stage and must have no imports. The worker cannot open network connections. The guest does not accept scripts, local paths or project uploads.
+
+The host compares the returned values with an independent run of the same build. Only a confirmed regression starts repair. The local model can choose addition or subtraction and whether to enforce a zero minimum. The host applies those edits to the WAT source, compiles a new module and checks 72 inputs before sending it. If no local model is available or the proposed edit fails, a bounded search checks the four permitted combinations. The receipt records `local-model` or `bounded-search`.
+
+The browser reruns the same eight orders once. A rejected build or a failed retry can trigger a separate test of the known baseline. The result `restored` means the baseline passed in memory. No installed program is replaced. The offer expires in one hour. An approved run expires in two minutes and stops on disconnect or revocation.
+
+The host keeps job receipts and before/after WAT sources in the private center directory under `report-agent`. They contain only the demo's data. Browser responses are client reports and do not independently attest physical hardware. Remove the checkout environment setting and restart the center to disable the project. Run `node --test test/checkout-build.test.mjs test/checkout.test.mjs` for offline checks.
 
 ## Operation and removal
 

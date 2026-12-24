@@ -109,7 +109,7 @@
 #trialResult{white-space:pre-wrap;font-size:1.15em;font-weight:600}
 @media (display-mode:standalone){.guestMain{margin-top:22px}.guestPage h1{margin:8px 0}.guestPage #desktopInbox,.guestPage #webInstall{display:none!important}}
 
-#agentNotice,#reportPanel{border-top:5px solid #006b5c}
-#reportPreview{background:#edf7f1;color:#0c473d;border-radius:12px;padding:16px;white-space:pre-wrap;max-height:240px;overflow:auto;font:15px/1.65 ui-monospace,monospace}
+#checkout,#agentNotice,#reportPanel{border-top:5px solid #006b5c}
+#checkoutResults,#reportPreview{background:#edf7f1;color:#0c473d;border-radius:12px;padding:16px;white-space:pre-wrap;max-height:240px;overflow:auto;font:15px/1.65 ui-monospace,monospace}
 #reportPreview:empty{display:none}
 #reportState{font-weight:bold}

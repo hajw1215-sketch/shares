@@ -1,4 +1,4 @@
-// ShareS 2.0 local STDIO adapter. Local file protocol only, no listening port.
+// ShareS 2.1 local STDIO adapter. Local file protocol only, no listening port.
 import {createInterface} from 'node:readline'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
@@ -6,6 +6,9 @@ import {reportTool} from './report-agent.mjs'
 const dir=join(homedir(),'.shares','center')
 const schema=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
 const tools=[
+  {name:'shares_checkout_status',description:'Inspect the selected laptop and its latest kiosk test results.',inputSchema:schema({}),annotations:{readOnlyHint:true}},
+  {name:'shares_checkout',description:'Offer one approved kiosk discount regression, repair and retest in an isolated browser worker. No custom code or inputs.',inputSchema:schema({})},
+  {name:'shares_checkout_cancel',description:'Cancel a pending kiosk test on the selected device.',inputSchema:schema({id:{type:'string',pattern:'^[a-f0-9-]{36}$'}})},
   {name:'shares_status',description:'Read the selected ShareS device and latest local-report receipt.',inputSchema:schema({}),annotations:{readOnlyHint:true}},
   {name:'shares_request',description:'Offer a sales CSV summary to the selected ShareS device for local approval. No file contents leave that device. Always check status after submitting.',inputSchema:schema({
     mode:{type:'string',enum:['daily','product']},source:{type:'string',enum:['sample','local']}
@@ -27,7 +30,7 @@ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity}
   if(method==='initialize'){
     initialized=true
     send({protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
-      capabilities:{tools:{}},serverInfo:{name:'shares-report',version:'2.0.0'}})
+      capabilities:{tools:{}},serverInfo:{name:'shares-report',version:'2.1.0'}})
   }else if(method==='ping')send({})
   else if(!initialized)error(-32600)
   else if(method==='tools/list')send({tools})

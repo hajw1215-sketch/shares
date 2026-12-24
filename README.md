@@ -6,7 +6,7 @@ Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest
 
 ### From one AI to two working PCs
 
-**Agent preview** · The host requested a sales report. A second laptop calculated the totals, saved the file after approval and confirmed that it could read the file back. Next, we want the host AI to fix a failing project test and verify the change on that same laptop.
+**Agent preview** · The host requested a sales report. A second laptop calculated the totals, saved the file after approval and confirmed that it could read the file back. The [2.1 checkout experiment](AGENT.md#checkout-experiment) tests whether the host can use a failure from a second PC to repair a pricing rule and retest it on that same device.
 
 [See the two-PC test and next milestone](MILESTONES.md) · [Explore the preview code](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) · [Run the report test](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md)
 
@@ -22,7 +22,7 @@ Try **Replay 3 tasks**. Name a café in chat, summarize a team memo, then save a
 
 For a cross-network trial, [start a temporary HTTPS link](BROWSER.md#temporary-link-without-a-vpn) with the optional Cloudflare connector on the host. The public guest page expires in 20 minutes. A six-digit code, an administrator with two-factor sign-in and field approval are required. For recurring use, configure a dedicated HTTPS guest site. Model files and the connector are separate downloads.
 
-## Ask a second PC to make a report (v2.0.0 development build)
+## Ask a second PC to make a report (v2.1.0 development build)
 
 Ask Codex on the host for a daily or product sales report. The selected laptop can use four café sales or a CSV chosen on that laptop. The person there reviews the task and chooses a TXT destination. The agent calculates locally, reads the saved file back and returns a status receipt. The host gets no copy of the CSV or the report.
 
