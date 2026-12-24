@@ -2,6 +2,24 @@
 
 The goal is to let one AI work on a second computer, see what happened there, and use that evidence to improve the next attempt. A laptop should be able to participate without its own AI model or API key.
 
+## v2.2 preview · The laptop found 95 failures. The host rebuilt the project.
+
+One vehicle must choose among overlapping deliveries. The test project contains two intentional defects. It adds operating costs to revenue and rejects a delivery that starts exactly when the vehicle is ready. These bugs interact when a profitable combination includes two consecutive trips.
+
+The developer PC compiled three AssemblyScript files into WebAssembly. A registered laptop ran the project in an isolated browser worker and reported the failing cases. A local model selected the two edits from four permitted combinations. The host applied the edits, rebuilt the module and sent it back. No logs or patches were copied by hand.
+
+| Trial | Approval | First build | Corrected build | New schedules | Build to verification |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Approved on laptop | 1/96 | 96/96 | 4,096/4,096 | 11.520 s |
+| 2 | Reused | 1/96 | 96/96 | 4,096/4,096 | 7.380 s |
+| 3 · recorded | Reused | 1/96 | 96/96 | 4,096/4,096 | 7.807 s |
+
+Each run intentionally began with the same broken revision. The stress test checked all subsets of twelve orders across 4,096 schedules, totaling 16,777,216 subsets per run. The browser and host compared the planner with an exhaustive search. Rebuilding from the recorded policy reproduced both build digests and all three test digests. Times are measurements from this setup and exclude the initial approval.
+
+[English video](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-en.mp4) · [한국어 영상](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-ko.mp4) · [Sanitized results and timings](assets/dispatch-results.json) · [Source and instructions](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/dispatch)
+
+The screen recording shows the host's live monitor. It contains no footage of the laptop desktop. The saved grant covers this registered browser and the two pinned builds of this project. The browser needs to stay open. The user can revoke approval. No general-purpose shell or file access is granted.
+
 ## First two-PC result · A report saved on the receiving laptop
 
 **Verified with a registered browser and a separate host.** The host sent a daily sales request through the ShareS adapter for Codex. The laptop calculated a four-row café example locally. After a person approved the save, the browser wrote a TXT file, read it back and reported success to the host.

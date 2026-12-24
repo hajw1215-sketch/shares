@@ -4,11 +4,21 @@
 
 Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest devices need no model, API key, VPN client or screen sharing permission.
 
+### v2.2 preview · One approval, three runs on two PCs
+
+A laptop found **95 failing schedules** in a delivery planner. The host AI chose two policy edits. ShareS recompiled three AssemblyScript files and sent the new WebAssembly build to the same browser. **96/96 retests and 4,096/4,096 new schedules passed** in each of three runs.
+
+[![Watch a two-PC build, repair and retest in 14 seconds](assets/dispatch-preview.png)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-en.mp4)
+
+**[Watch the 14-second recording](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-en.mp4)** · [한국어 영상](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-ko.mp4) · [Reproduce the experiment](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/dispatch) · [Read the results](MILESTONES.md)
+
+The video shows the developer PC's live monitor during run three. Approval applies only to the bundled planner in a registered browser. It can be revoked on the laptop. This is a source preview. The stable v1.8.0 download and web demo do not include it.
+
 ### From one AI to two working PCs
 
 **Agent preview** · The host requested a sales report. A second laptop calculated the totals, saved the file after approval and confirmed that it could read the file back. In the **v2.1 two-PC trial**, the laptop ran a faulty checkout function. The host’s local AI chose two edits, and ShareS rebuilt the module and sent it back. The same laptop went from **2/8 to 8/8 orders passing** after one approval.
 
-[See both experiments and the results](MILESTONES.md) · [Explore the preview code](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) · [Run the report test](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md)
+[See the experiment log](MILESTONES.md) · [Explore the preview code](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) · [Run the report test](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md)
 
 ### Try the public demo
 
