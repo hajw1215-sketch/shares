@@ -45,7 +45,7 @@ async function projectTool(root,action,args,name){
 }
 export async function reportTool(dir,action,args={}){
   const f=files(dir)
-  for(const name of ['checkout','dispatch'])if(action.startsWith(name))return projectTool(f.root,action,args,name)
+  for(const name of ['checkout','dispatch','cafe'])if(action.startsWith(name))return projectTool(f.root,action,args,name)
   const s=await load(f.state)
   check(s&&s.version===2&&validId(s.run)&&s.updated>Date.now()-15000)
   if(action==='status'){

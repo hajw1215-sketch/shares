@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory(prefix='shares-build-') as work:
             out.write(ROOT/name,name)
         for folder,pattern in [('developer','*.mjs'),('shared','*.mjs'),('field','*.mjs'),
                                ('docs','*.html'),('docs','*.js'),('docs','*.css'),('docs','mark.svg'),('docs','shares-*.png'),('docs','shares.webmanifest'),
-                               ('examples','*.wat')]:
+                               ('examples','*.wat'),('projects/cafe','*.mjs')]:
             for file in sorted((ROOT/folder).glob(pattern)):
                 out.write(file,file.relative_to(ROOT).as_posix())
     compile_app(DEST,'/define:SETUP','/resource:'+str(payload)+',app')

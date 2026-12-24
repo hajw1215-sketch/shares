@@ -28,6 +28,16 @@
 <button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
 <button id="reject" data-ko="거절">Decline</button></section>
 <div id="linked" hidden>
+<section id="cafeLab" hidden>
+<span class="deskCap">SHARES　/　2.3　·　MORU PICKUP</span>
+<h2 id="cafeTitle"></h2>
+<p id="cafeNote" role="status"></p>
+<pre id="cafeResults" hidden></pre>
+<button class="primary" id="cafeGrant" data-ko="주문 웹앱 자동 실행 허용">Allow repeat runs for Moru</button>
+<button id="cafeStop" data-ko="검사 중단">Stop test</button>
+<button id="cafeRevoke" data-ko="자동 실행 해제">Revoke approval</button>
+<div id="cafeCanvas" hidden><iframe title="Moru pickup" id="cafeFrame" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>
+</section>
 <section id="dispatchLab" hidden>
 <div class="dpHead"><b>ShareS　/　DISPATCH</b><span>v2.2　·　WASM</span></div>
 <div class="dpBody">
@@ -181,4 +191,4 @@
 <button id="forget" hidden data-ko="기기 등록 해제">Unregister</button>
 </div>
 <button id="leave" hidden data-ko="연결 종료">Disconnect</button>
-</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/paint.js"></script><script src="/hostPoster.js"></script><script src="/workbench.js"></script><script src="/dispatch.js"></script><script src="/checkout.js"></script><script src="/report.js"></script><script src="/join.js"></script></body></html>
+</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/paint.js"></script><script src="/hostPoster.js"></script><script src="/workbench.js"></script><script src="/cafe.js"></script><script src="/dispatch.js"></script><script src="/checkout.js"></script><script src="/report.js"></script><script src="/join.js"></script></body></html>

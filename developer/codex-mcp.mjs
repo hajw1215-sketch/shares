@@ -1,4 +1,4 @@
-// ShareS 2.2 local STDIO adapter. Local file protocol only, no listening port.
+// ShareS 2.3 local STDIO adapter. Local file protocol only, no listening port.
 import {createInterface} from 'node:readline'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
@@ -6,6 +6,9 @@ import {reportTool} from './report-agent.mjs'
 const dir=join(homedir(),'.shares','center')
 const schema=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
 const tools=[
+  {name:'shares_cafe_status',description:'Read the pickup web service build and responsive screen test receipts.',inputSchema:schema({}),annotations:{readOnlyHint:true}},
+  {name:'shares_cafe',description:'Request the approved café web project only. Compile in the registered browser, test orders, repair and retest.',inputSchema:schema({})},
+  {name:'shares_cafe_cancel',description:'Stop an active café run.',inputSchema:schema({id:{type:'string',pattern:'^[a-f0-9-]{36}$'}})},
   {name:'shares_dispatch_status',description:'Read the dispatch project approval, build progress and verified test counts.',inputSchema:schema({}),annotations:{readOnlyHint:true}},
   {name:'shares_dispatch',description:'Build the bundled dispatch planner, run its tests and repair on the registered browser. Subsequent runs use project approval. No code or file inputs.',inputSchema:schema({})},
   {name:'shares_dispatch_cancel',description:'Stop an active dispatch run.',inputSchema:schema({id:{type:'string',pattern:'^[a-f0-9-]{36}$'}})},
@@ -33,7 +36,7 @@ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity}
   if(method==='initialize'){
     initialized=true
     send({protocolVersion:versions.includes(params?.protocolVersion)?params.protocolVersion:versions[0],
-      capabilities:{tools:{}},serverInfo:{name:'shares-report',version:'2.2.0'}})
+      capabilities:{tools:{}},serverInfo:{name:'shares-report',version:'2.3.0'}})
   }else if(method==='ping')send({})
   else if(!initialized)error(-32600)
   else if(method==='tools/list')send({tools})

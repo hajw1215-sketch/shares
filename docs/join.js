@@ -205,6 +205,7 @@
      if(token===ticket)progress.textContent=t('Download unavailable. Check your connection.','내려받을 수 없습니다. 연결 상태를 확인하세요.')
    }finally{button.disabled=false}
  }
+ const cafeLab=typeof cafePanel==='function'?cafePanel({$,api,t,show}):null
  const dispatchLab=typeof dispatchPanel==='function'?dispatchPanel({$,api,t,show}):null
  const lab=typeof checkoutPanel==='function'?checkoutPanel({$,api,t,show}):null
  const agent=typeof reportAgent==='function'?reportAgent({$,api,t,show}):null
@@ -218,7 +219,7 @@
  }
  function agentNotice(row){
    const phase=row.reportStatus
-   const visible=!!phase&&!row.dispatch?.job&&!row.checkout&&!row.report&&$('reportPanel').hidden
+   const visible=!!phase&&!row.cafe?.job&&!row.dispatch?.job&&!row.checkout&&!row.report&&$('reportPanel').hidden
    show('agentNotice',visible)
    if(!visible)return
    const disabled=phase==='disabled'
@@ -245,7 +246,7 @@
    $('viewStatus').textContent=t('Sharing stopped','공유 종료')
  }
  function reset(){
-   show('agentNotice',false);dispatchLab?.reset();lab?.reset();agent?.reset();endFeed();release();ticket=info=null
+   show('agentNotice',false);cafeLab?.reset();dispatchLab?.reset();lab?.reset();agent?.reset();endFeed();release();ticket=info=null
    reportedMode=shownSample=undefined
    show('webInstall',false);show('webInbox',false);show('webTrial',false)
    $('trialPhase').textContent=$('trialResult').textContent=''
@@ -431,7 +432,7 @@
      notice(device.label+' · '+device.owner+' · '+Math.ceil(row.remaining/60000)+t(' min left','분 남음'))
      show('forget',device.registered)
      show('autoPanel',device.registered)
-     dispatchLab?.update(row.dispatch);lab?.update(row.checkout);agent?.update(row.report,device);agentNotice(row)
+     cafeLab?.update(row.cafe);dispatchLab?.update(row.dispatch);lab?.update(row.checkout);agent?.update(row.report,device);agentNotice(row)
      desktop(row);void webState(row)
      if(device.registered){
        if(!pushed&&!row.quick)void watch()

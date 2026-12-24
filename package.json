@@ -1,6 +1,6 @@
 {
   "name": "shares-kiosk",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "A signed kiosk release and recovery loop.",

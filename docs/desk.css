@@ -131,3 +131,9 @@
 #dispatchLab button.primary{background:#86f5ca;color:#052d29;font-weight:700}
 #dispatchLab small{display:block;font-size:12px;margin-top:8px}
 @media(max-width:500px){#dispatchLab .dpBody,#dispatchLab .dpHead{padding:14px}.dpStats>div{padding:8px}.dpStats b{font-size:13px}#dispatchLab .dpEyebrow{font-size:9px}#dpHistory{font-size:12px}}
+
+#cafeLab{border-top:5px solid #ed783a}
+#cafeLab h2{margin:10px 0}
+#cafeCanvas{margin:16px 0 0;overflow:hidden;background:#edf2e9;border-radius:12px;position:relative}
+#cafeFrame{display:block;position:absolute;top:0;left:50%;border:0;transform-origin:center top;translate:-50% 0;max-width:none}
+#cafeResults{font:14px/1.85 Consolas,monospace;background:#123c32;color:#ecf8e6;white-space:pre-wrap;padding:10px 16px;border-radius:12px}

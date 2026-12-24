@@ -7,6 +7,9 @@ import {body} from './accounts.mjs'
 import {providers} from './providers.mjs'
 import {jobs} from './jobs.mjs'
 import {studio} from './studio.mjs'
+import {gzipSync} from 'node:zlib'
+import {createCafe} from './cafe.mjs'
+import {builds as cafePins} from '../projects/cafe/pins.mjs'
 import {createDispatch} from './dispatch.mjs'
 import {createCheckout} from './checkout.mjs'
 import {createReportAgent} from './report-agent.mjs'
@@ -139,6 +142,14 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       await persist(saved.map(v=>v===d?{...v,dispatchScope:value}:v))
     }
   }):null
+  const cafe=scope&&env.SHARES_CAFE==='1'?await createCafe({...scope,engine,
+    approval:()=>record(reportDevice.id)?.cafeScope,
+    async saveApproval(value){
+      const d=record(reportDevice.id)
+      check(d&&eligible()?.connected&&!writing)
+      await persist(saved.map(v=>v===d?{...v,cafeScope:value}:v))
+    }
+  }):null
   function disconnect(id){
     drop(rooms.get(id));drop(nativeRoom(id))
   }
@@ -226,7 +237,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
         await persist(saved.filter(x=>x!==d));disconnect(id)
       } else {
         check(user.name===d.owner&&current(d)&&typeof data.operators==='boolean'&&typeof data.ai==='boolean')
-        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,dispatchScope:enabled&&data.ai?x.dispatchScope:undefined,cloud:cloud&&data.ai&&data.cloud===true}:x))
+        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,cafeScope:enabled&&data.ai?x.cafeScope:undefined,dispatchScope:enabled&&data.ai?x.dispatchScope:undefined,cloud:cloud&&data.ai&&data.cloud===true}:x))
         r=rooms.get(id)
         if(r?.call?.role==='operator'&&!data.operators)stop(r,'revoked')
         if(!data.ai){r?.job?.abort();if(r)delete r.setup}
@@ -337,6 +348,10 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       }
       check(['status','display','result','shown','reportDecision'].includes(action))
     }
+    if(action==='cafe'){
+      check(cafe&&r.saved&&!r.native&&current(d)&&d.ai&&!d.paused)
+      return cafe.handle(r,data)
+    }
     if(action==='dispatch'){
       check(dispatch&&r.saved&&!r.native&&current(d)&&d.ai&&!d.paused)
       return dispatch.handle(r,data)
@@ -411,7 +426,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       const inv=r.invite,s=pending(r,d)
       const setup=s?.wait?{ref:s.ref,tag:s.tag,startup:s.startup,approved:!!s.approved}:undefined
       const status=canDownload(r,d)&&installer?{installed:!!d.inboxKey,online:!!nativeRoom(r.id),setup}:undefined
-      return {quick,aiOnly,dispatch:dispatch?.view(r),checkout:checkout?.view(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save}:undefined,
+      return {quick,aiOnly,cafe:cafe?.view(r),dispatch:dispatch?.view(r),checkout:checkout?.view(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save}:undefined,
         device:d?{label:d.label,owner:d.owner,registered:!!r.saved,auto:d.auto===true,model:d.ai?ai?.model:undefined}:undefined,
         work:d?.ai?work.status(r):undefined,
         remaining:r.end-now(),armed:Math.max(0,r.armed-now()),
@@ -457,7 +472,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     c.answer=video(data.answer,'sendonly')
     return {ok:true}
   }
-  return {guest,controller,close(){closed=true;dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
+  return {guest,controller,close(){closed=true;cafe?.close();dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
 }
 
 // The field listener never serves console APIs. Only a separately configured
@@ -466,10 +481,14 @@ export async function portal(service,env={},port=0){
   const origin=env.SHARES_JOIN_ORIGIN
   if(origin)check(new URL(origin).origin===origin&&origin.startsWith('https://'))
   const files=new Map()
-  for(const name of ['join.html','join.js','dispatch.js','dispatch-worker.js','checkout.js','checkout-worker.js','report.js','workbench.js','hostPoster.js','paint.js','poster.js','quality.js','desk.css','shares.webmanifest','shares-worker.js','shares-192.png','shares-512.png']){
+  for(const name of ['join.html','join.js','cafe.js','cafe-worker.js','dispatch.js','dispatch-worker.js','checkout.js','checkout-worker.js','report.js','workbench.js','hostPoster.js','paint.js','poster.js','quality.js','desk.css','shares.webmanifest','shares-worker.js','shares-192.png','shares-512.png']){
     const path=name==='join.html'?'/':'/'+name
     files.set(path,await readFile(new URL('../docs/'+name,import.meta.url)))
   }
+  const hashes=k=>cafePins.map(v=>"'sha256-"+v[k]+"'").join(' ')
+  const basePolicy="default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+  const cafePolicy=basePolicy+"; script-src 'self' "+hashes('script')+"; style-src 'self' "+hashes('style')
+  const compiler=env.SHARES_CAFE==='1'?gzipSync(await readFile(new URL('../node_modules/typescript/lib/typescript.js',import.meta.url)),{level:5}):null
   // One authenticated stream per ticket, only on the guest listener. End it
   // periodically so a disconnected proxy cannot maintain a session indefinitely.
   const feeds=new Set()
@@ -510,11 +529,17 @@ export async function portal(service,env={},port=0){
         'X-Content-Type-Options':'nosniff','Permissions-Policy':'microphone=(), camera=(), display-capture=(self)',
         'Content-Security-Policy':['/checkout-worker.js','/dispatch-worker.js'].includes(req.url)?
           "default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'":
-          "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+          req.url==='/cafe-worker.js'?"default-src 'none'; script-src 'self'; connect-src 'none'":
+          compiler&&req.url==='/'?cafePolicy:basePolicy,
         'Referrer-Policy':'no-referrer'})
       res.end(content)
     }
     if(!url||req.headers.host!==new URL(url).host||req.headers['sec-fetch-site']==='cross-site'&&req.method!=='GET')return send(403)
+    if(compiler&&req.method==='GET'&&req.url==='/cafe-typescript.js'){
+      res.writeHead(200,{'Content-Type':'text/javascript','Content-Encoding':'gzip','Cache-Control':'private, max-age=3600',
+        'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'})
+      return res.end(compiler)
+    }
     if(req.method==='GET'&&files.has(req.url))return send(200,files.get(req.url),
       req.url==='/'?'text/html':req.url.endsWith('.webmanifest')?'application/manifest+json':req.url.endsWith('.png')?'image/png':req.url.endsWith('.css')?'text/css':'text/javascript')
     if(req.method!=='POST'||req.url!=='/join'||req.headers.origin!==url)return send(403)

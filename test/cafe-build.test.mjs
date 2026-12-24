@@ -22,5 +22,7 @@ test('café service recalculates totals, blocks sold out lines and deduplicates 
   assert.deepEqual(call(req),receipt)
   assert.equal(call({...req,cart:{bread:1},total:2000}).error,'conflict')
   assert.deepEqual(call({op:'receipt',key:req.key}),receipt)
+  assert.equal(call(req,'tablet').number,2)
+  assert.equal(call(req,'tablet').number,2)
   assert.equal(shop().call({op:'receipt',key:req.key}).error,'missing')
 })

@@ -6,11 +6,12 @@ export const menu=[
 ]
 export function shop(){
   const orders=new Map(),stats={menus:0,placed:0,duplicates:0,lookups:0,rejected:0}
-  function call(req){
+  function call(req,namespace='demo'){
     if(!req||typeof req!=='object'||Array.isArray(req))throw Error('Bad order')
-    const {op,key,cart,coupon,total}=req
+    const {op,key:token,cart,coupon,total}=req
     if(op==='menu'){stats.menus++;return {menu}}
-    if(typeof key!=='string'||!/^order-[0-9]{1,4}$/.test(key))throw Error('Bad key')
+    if(typeof token!=='string'||!/^order-[0-9]{1,4}$/.test(token))throw Error('Bad key')
+    const key=namespace+'-'+token
     if(op==='receipt'){
       const saved=orders.get(key)
       if(!saved)return {error:'missing'}
