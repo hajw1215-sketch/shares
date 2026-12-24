@@ -6,6 +6,14 @@ The goal is to let one AI work on a second computer, see what happened there, an
 
 A registered browser can opt into repeated builds, tests and retries across reviewed ShareS projects. The host still validates the permitted artifacts. The approval excludes shell commands, personal files, screen sharing and native installations.
 
+### Registered laptop trial
+
+One device grant covered **Checkout** and **Dispatch** in the same registered browser. The two projects started with saved device approval. The host model selected the permitted fixes. Checkout went from 2/8 to 8/8. Dispatch went from 1/96 to 96/96 and passed 4,096 additional schedules. The grant survived a host restart. [Laptop results](assets/device-trial-231.json)
+
+Moru returned its 360 px measurements but timed out at the next viewport on two attempts. We changed the renderer to create a separate sandbox for each viewport so a delayed load from a previous frame cannot receive the new message port. The [renderer change](https://github.com/hajw1215-sketch/shares/commit/1049f4e) passed the local three-project test. We keep local and laptop results separate.
+
+### Local browser trial
+
 In a local Chromium integration run, one approval covered three successive tasks. We counted browser approval requests and checked the host receipts. The first job was queued before the click. The next two started with the saved grant.
 
 | Project | Before repair | Retest | Additional check |
@@ -18,7 +26,9 @@ The [three-project command](https://github.com/hajw1215-sketch/shares/blob/previ
 
 ![Local QA browser showing device approval active and all three projects checked](assets/projects-231.png)
 
-On a separately registered laptop, an existing Dispatch-only permission was reused after upgrading. The host model chose the two permitted edits. Retesting and the additional 4,096 schedules passed in 9.277 seconds from build to verification. We rebuilt the saved source and compared all result hashes. This check verifies compatibility with the earlier project grant.
+### Previous single-project permission
+
+Before device opt-in, the laptop reused its existing Dispatch-only permission after upgrading. The host model chose the two permitted edits. Retesting and the additional 4,096 schedules passed in 9.277 seconds from build to verification. We rebuilt the saved source and compared all result hashes. This check verifies compatibility with the earlier project grant.
 
 [Device approval guide](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects) · [Laptop Dispatch receipt](assets/dispatch-231.json)
 
