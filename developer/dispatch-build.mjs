@@ -36,9 +36,17 @@ export async function repairDispatch(files,observed,engine,signal){
       const input='Repair a weighted interval planner. Each order is [start,end,fee,cost]. Maximize net revenue (fee less operating cost). A next job can start exactly at end plus turnaround. '+files['policy.ts']+
         ' Failed cases: '+JSON.stringify(cases)+
         ' Return JSON only with two fields. For profit choose add or subtract. For boundary choose strict or inclusive.'
-      const {text}=await engine.prepare({provider:local.id,mode:'chat',input,lang:'en'},false)(AbortSignal.any([signal,AbortSignal.timeout(25000)]))
-      const edit=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))
-      if(Object.keys(edit).length===2)proposals.push({edit,method:'local-model'})
+      for(let attempt=0;attempt<2;attempt++){
+        try{
+          const {text}=await engine.prepare({provider:local.id,mode:'chat',input:input+(attempt?' Reply as one JSON object with keys profit and boundary only. Do not include explanations.':''),lang:'en'},false)(AbortSignal.any([signal,AbortSignal.timeout(25000)]))
+          const edit=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))
+          if(Object.keys(edit).length===2){
+            applyEdits(files,edit)
+            proposals.push({edit,method:'local-model'})
+            break
+          }
+        }catch{signal.throwIfAborted()}
+      }
     }catch{}
   }
   for(const profit of ['add','subtract'])for(const boundary of ['strict','inclusive'])

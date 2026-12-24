@@ -28,6 +28,23 @@
 <button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
 <button id="reject" data-ko="거절">Decline</button></section>
 <div id="linked" hidden>
+<section id="dispatchLab" hidden>
+<div class="dpHead"><b>ShareS　/　DISPATCH</b><span>v2.2　·　WASM</span></div>
+<div class="dpBody">
+<div class="dpEyebrow">01　/　PLANNER.TS　　 02　/　ORDERS.TS　　 03　/　POLICY.TS</div>
+<h2 id="dpTitle"></h2>
+<p id="dpNote" role="status"></p>
+<div class="dpStats">
+<div><span data-ko="첫 빌드">First build</span><b id="dpFirst">—</b></div>
+<div><span data-ko="수정 빌드">New build</span><b id="dpRetry">—</b></div>
+<div><span data-ko="추가 검증">Stress test</span><b id="dpStress">—</b></div>
+</div>
+<div id="dpHistory"></div>
+<button class="primary" id="dpGrant" data-ko="배차 프로젝트 자동 실행 허용">Allow repeat runs for Dispatch</button>
+<button id="dpStop" data-ko="이번 실행 중단">Stop this run</button>
+<button id="dpRevoke" data-ko="자동 실행 해제">Revoke approval</button>
+<small id="dpAccess"></small>
+</div></section>
 <section id="checkout" hidden>
 <span class="deskCap">SHARES LAB　/　2.1　·　CHECKOUT</span>
 <h2 id="checkoutTitle"></h2>
@@ -164,4 +181,4 @@
 <button id="forget" hidden data-ko="기기 등록 해제">Unregister</button>
 </div>
 <button id="leave" hidden data-ko="연결 종료">Disconnect</button>
-</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/paint.js"></script><script src="/hostPoster.js"></script><script src="/workbench.js"></script><script src="/checkout.js"></script><script src="/report.js"></script><script src="/join.js"></script></body></html>
+</main><script src="/quality.js"></script><script src="/poster.js"></script><script src="/paint.js"></script><script src="/hostPoster.js"></script><script src="/workbench.js"></script><script src="/dispatch.js"></script><script src="/checkout.js"></script><script src="/report.js"></script><script src="/join.js"></script></body></html>
