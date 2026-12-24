@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setTimeout as wait} from 'node:timers/promises'
 import {desk} from '../developer/desk.mjs'
-import {reportTool} from '../developer/report-agent.mjs'
+import {reportTool,loadMailbox} from '../developer/report-agent.mjs'
 const policy='browser-projects-v1'
 const admin={name:'owner',role:'admin',mfa:true}
 const grant={action:'labAccess',policy,enable:true}
@@ -47,7 +47,7 @@ async function fixture(t){
     }
     assert.fail(name+' '+stage)
   }
-  return {open,link,tool,until,records,permissions:(id,ai)=>hub.controller({action:'permissions',id,ai,operators:false},admin,async()=>true),
+  return {open,link,tool,until,records,cafeState:()=>loadMailbox(join(dir,'report-agent','cafe.json')),permissions:(id,ai)=>hub.controller({action:'permissions',id,ai,operators:false},admin,async()=>true),
     saved:async()=>JSON.parse(await readFile(join(dir,'browsers.json'),'utf8'))}
 }
 test('registration opt-in survives restart, spans three runners and stops all on revoke',async t=>{
@@ -87,6 +87,13 @@ test('narrow consent stays narrow until a device opts in and disabling AI clears
   const guest=await device.resume()
   assert.equal((await guest(status)).lab.enabled,false)
   await assert.rejects(guest({...grant,policy:'unknown'}))
+  const updated=await guest({action:'status',cafeFrames:2})
+  assert.equal(updated.lab.enabled,false)
+  for(let i=0;i<100&&!(await f.cafeState()).freshFrames;i++)await wait(40)
+  const info=await f.cafeState()
+  assert.equal(info.freshFrames,true)
+  assert.equal(info.deviceApproval,false)
+  assert.equal(info.granted,false)
   const {id}=await f.tool('dispatch')
   await f.until('dispatch','waiting',id)
   await guest({action:'dispatch',id,stage:'waiting',decision:'approve'})

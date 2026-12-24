@@ -454,7 +454,7 @@
    working=true
    const token=ticket
    try{
-     const row=pushed??await api('status')
+     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion})
      if(ticket!==token)return
      info=row;last=Date.now();attempt=0
      const {invite,device,call}=row

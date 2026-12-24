@@ -1,10 +1,11 @@
 'use strict'
 function cafePanel({$,api,t,show}){
-  const framed=$('cafeFrame'),stageBox=$('cafeCanvas')
+  const template=$('cafeFrame'),stageBox=$('cafeCanvas')
+  let framed=null
   const widths=[360,768,1080],out=['Mbcm5CHJdeXvHh8c/LavzTJ7Gbf8CSTuv+H3idxxpO4=','v3M67JemZB0a7JdN6yLJYtD17rjmna1WIac9Ak5Lz1Y=']
   let current,phase='',epoch=0,kill,port,worker,artifact,wide=0,busy=false
   function scale(){
-    if(!wide)return
+    if(!wide||!framed)return
     const ratio=Math.min(1,stageBox.clientWidth/wide)
     framed.style.transform='scale('+ratio+')'
     stageBox.style.height=Math.ceil((wide<670?985:760)*ratio)+'px'
@@ -12,7 +13,12 @@ function cafePanel({$,api,t,show}){
   addEventListener('resize',scale)
   function clear(){
     epoch++;kill?.();kill=null;worker?.terminate();port?.close()
-    worker=port=null;framed.onload=null;framed.removeAttribute('srcdoc')
+    worker=port=null
+    if(framed){
+      framed.onload=null
+      framed.remove()
+      framed=null
+    }
     show('cafeCanvas',false);wide=0
   }
   function reset(){
@@ -44,6 +50,10 @@ function cafePanel({$,api,t,show}){
       timer=setTimeout(()=>fail('timeout'),35000)
       const [markup,css,js]=artifact.bundle
       const {style,script}=artifact.hashes
+      // A prior srcdoc navigation can queue an about:blank load. Mount a
+      // fresh sandbox with srcdoc already set before transferring the port.
+      const frame=template.cloneNode(false)
+      framed=frame
       wide=width
       framed.width=String(width);framed.height=String(width<670?985:760)
       show('cafeCanvas',true);scale()
@@ -66,12 +76,13 @@ function cafePanel({$,api,t,show}){
           fail('network')
         }
       }
-      framed.onload=()=>{
-        if(epoch!==n||own!==port||!framed.hasAttribute('srcdoc'))return
-        framed.onload=null
-        framed.contentWindow.postMessage(manual?'manual':'test','*',[pair.port2])
+      frame.onload=()=>{
+        if(epoch!==n||own!==port||framed!==frame)return
+        frame.onload=null
+        frame.contentWindow.postMessage(manual?'manual':'test','*',[pair.port2])
       }
-      framed.srcdoc='<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'sha256-'+script+'\'; style-src \'sha256-'+style+'\'; form-action \'none\'; base-uri \'none\'"><style>'+css+'</style><body>'+markup+'<script>'+js+'</script></body></html>'
+      frame.srcdoc='<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'sha256-'+script+'\'; style-src \'sha256-'+style+'\'; form-action \'none\'; base-uri \'none\'"><style>'+css+'</style><body>'+markup+'<script>'+js+'</script></body></html>'
+      stageBox.replaceChildren(frame)
     })
   }
   async function run(row,n){
@@ -150,5 +161,5 @@ function cafePanel({$,api,t,show}){
     show('cafeResults',results.length>0)
     if(row.interactive||['build','rebuild','test','retest'].includes(stage))void run(row,epoch)
   }
-  return {update,reset}
+  return {update,reset,frameVersion:2}
 }

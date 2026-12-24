@@ -52,7 +52,7 @@ export async function createCafe({dir,device,eligible,trusted=()=>false,approval
     return p
   }
   async function publish(){
-    const state={run,device:device.label,connected:!!browser(),deviceApproval:trusted(),granted:granted(),job}
+    const state={run,device:device.label,connected:!!browser(),freshFrames:browser()?.cafeFrames===2,deviceApproval:trusted(),granted:granted(),job}
     const body=JSON.stringify(state)
     if(body===last&&now()-updated<4000)return
     await writeMailbox(path,{...state,updated:now()})
