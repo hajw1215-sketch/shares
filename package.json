@@ -21,8 +21,9 @@
     "pilot": "node tools/pilot.mjs",
     "soak": "node tools/soak.mjs",
     "cafe": "node projects/cafe/serve.mjs",
+    "projects:trial": "node tools/project-trial.mjs",
     "dispatch:build": "node projects/dispatch/build.mjs",
-    "test": "node --test"
+    "test": "node --test --test-concurrency=2"
   },
   "dependencies": {
     "jsqr": "1.4.0",

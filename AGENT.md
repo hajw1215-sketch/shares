@@ -16,6 +16,8 @@ In v2.3.1, an AI-enabled browser can authorize reviewed ShareS browser projects 
 3. Use `shares_cafe`, `shares_dispatch` or `shares_checkout` in any order. Their status tools expose `deviceApproval`. A queued job may show `priorApproval: false` if it was offered before opt-in. At execution, `job.deviceApproval` identifies whether the broad grant was used. A later request should show both flags true.
 4. **Stop test** ends just one run. **Stop and revoke device approval** stops all three runners and clears automatic grants, including older project permissions. Disabling AI or deleting the registration also removes the grant. Reconnecting with the same registration or restarting the host preserves it. A different registration needs its own choice.
 
+To run all three checks in sequence after opting in, enable all three host options and run `npm run projects:trial` on the host. The command checks all three runners before submitting, waits for the matching result at every step and stops on failure or revocation. It accepts no arguments and cannot grant permissions.
+
 For a narrower option, keep device approval off and authorize one checkout test, Moru only or Dispatch only. The host still checks the reviewed build digests. Increasing the capability beyond in-browser testing requires a new policy and consent.
 
 ## Host setup
