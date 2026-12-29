@@ -6,6 +6,16 @@ The goal is to let one AI work on a second computer, see what happened there, an
 
 A registered browser can opt into repeated builds, tests and retries across reviewed ShareS projects. The host still validates the permitted artifacts. The approval excludes shell commands, personal files, screen sharing and native installations.
 
+### December 29 · Local browser recovery and retest
+
+Two separate process tests on a Windows host measured **9.1 seconds** to bring back its guest tunnel and **12.2 seconds** to restore the server and tunnel together. We checked the guest script over HTTPS after each interruption. These timings describe one setup with a per-user logon task. We started the task through Task Scheduler and have yet to measure a full reboot.
+
+For a separate local Chromium test we shut down the guest API for eight seconds, recreated the service on the same port and left the browser open. The host saw the browser again **10.684 seconds** after shutdown. The browser reused its grant for Moru, Dispatch and Checkout. The test counted one approval across the entire session and revoked it at the end. It started the projects after reconnection. Resuming a partially completed build remains untested.
+
+[Watch the uninterrupted local run and the shop demo](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/projects-qa.mp4) · [Compare both local runs](assets/projects-recovery.json)
+
+All three projects used bounded search in these runs. The test compared permitted source changes without a model. In a separate storefront test the corrected order returned ₩11,000 without horizontal overflow at nine widths from 360 to 1,440 px. The second-laptop results below are from an earlier run.
+
 ### Registered laptop trial
 
 One device grant covered **Checkout** and **Dispatch** in the same registered browser. The two projects started with saved device approval. The host model selected the permitted fixes. Checkout went from 2/8 to 8/8. Dispatch went from 1/96 to 96/96 and passed 4,096 additional schedules. The grant survived a host restart. [Laptop results](assets/device-trial-231.json)

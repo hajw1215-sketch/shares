@@ -1,42 +1,45 @@
-# ShareS · One host AI, browsers and Windows Inbox
+# ShareS · One PC runs the AI. A second browser tests the fix.
+
+Share one computer’s AI with a laptop that has no model or API key. The **v2.3.1 source preview** lets an approved browser run three sample projects, return failures to the host and check a new build.
+
+**[Watch the 49-second local run](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/projects-qa.mp4)** · [Set up two PCs](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects) · [See the test evidence](MILESTONES.md)
+
+[![Local Chromium test. Moru passed 36 checks, Dispatch passed 96 and Checkout passed 8. Click to play the recording.](assets/projects-qa.png)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/projects-qa.mp4)
+
+**Why test on the other browser?** A cart that charges for one latte when you ordered two is easy to catch in a unit test. A checkout that spills 100 pixels off a phone screen needs a layout check too. Moru tests both.
+
+| Local Chromium run | Before → after | What the browser checked |
+| --- | --- | --- |
+| [Moru café](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/cafe) | 32/36 → 36/36 | Cart totals and layout at three widths |
+| [Dispatch](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/dispatch) | 1/96 → 96/96 | Scheduling rules, then 4,096 additional cases |
+| [Checkout](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#checkout-experiment) | 2/8 → 8/8 | WebAssembly order totals against the host’s results |
+
+The recording shows live host results from **one local Chromium session**, followed by a separate demo of the corrected shop. Each example starts with deliberate bugs. This run used a search over allowed fixes with the model off. [Earlier two-PC recording with a local model](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-en.mp4) · [한국어 영상](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-ko.mp4)
+
+### Try the café on one computer
+
+With Git and Node.js 22 or later, run these commands to serve the corrected shop locally.
+
+```sh
+git clone --branch preview/agent-v2 --single-branch https://github.com/hajw1215-sketch/shares.git
+cd shares
+npm ci --ignore-scripts
+npm run cafe
+```
+
+Open the printed address. Add two Sunrise lattes and one Honey toast, then apply the coupon. You should see **₩11,000**. The order is fictional. No payment is taken.
+
+### Run all three on a second computer
+
+Follow the [host and browser setup](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects). Keep the registered tab open, select **Allow projects on this device** once, then run `npm run projects:trial` on the host. You can revoke approval from the browser. The grant covers the three reviewed projects only. It gives no shell, file or desktop access.
+
+**Testing a different browser?** [Report the first failing project](https://github.com/hajw1215-sketch/shares/issues/new) with the browser version, viewport width and last stage. Leave out connection links, keys and personal data.
+
+### Stable v1.8.0 · Share AI tasks
 
 **[Replay three AI tasks](https://hajw1215-sketch.github.io/shares/?v=180#connect)** · [Host setup](BROWSER.md) · [한국어 설정](TWO-PC.ko.md#메인-pc의-ai-공유) · [Download v1.8.0](https://github.com/hajw1215-sketch/shares/releases/tag/v1.8.0)
 
-Run a model on one PC. Use it from a browser on a laptop, tablet or phone. Guest devices need no model, API key, VPN client or screen sharing permission.
-
-### v2.3.1 preview · One approval across three projects
-
-Approve a registered browser once to run the bundled **Moru**, **Dispatch** and **Checkout** projects. The host can switch projects and retry fixes while the tab stays open. A single control stops the runs and revokes the grant. Older project approvals stay limited to their original project.
-
-[Set up device approval](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects) · [See the test results](MILESTONES.md)
-
-### v2.3 preview · Can a browser catch a broken checkout?
-
-Two lattes, one toast and a coupon should cost **₩11,000**. The cart showed **₩6,500**, and the mobile layout overflowed by 100 pixels. In a recorded local Chromium run, the host model selected two constrained changes. The browser rebuilt the TypeScript shop and went from **32/36 to 36/36** checks passing.
-
-[![Moru pickup shop with two lattes, one toast and a coupon](assets/moru-preview.png)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/moru-qa-en.mp4)
-
-**[Watch the local test and checkout](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/moru-qa-en.mp4)** · [한국어 영상](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/moru-qa-ko.mp4) · [Run the shop or connect a laptop](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/cafe) · [Test results](MILESTONES.md)
-
-This source preview uses a sample order API with no payments. The video shows a local integration test followed by the working storefront. The stable download and public demo remain on v1.8.0.
-
-### v2.2 preview · One approval, three runs on two PCs
-
-A laptop found **95 failing schedules** in a delivery planner. The host AI chose two policy edits. ShareS recompiled three AssemblyScript files and sent the new WebAssembly build to the same browser. **96/96 retests and 4,096/4,096 new schedules passed** in each of three runs.
-
-[![Watch a two-PC build, repair and retest in 14 seconds](assets/dispatch-preview.png)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-en.mp4)
-
-**[Watch the 14-second recording](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-en.mp4)** · [한국어 영상](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-ko.mp4) · [Reproduce the experiment](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/dispatch) · [Read the results](MILESTONES.md)
-
-The video shows the developer PC's live monitor during run three. Approval applies only to the bundled planner in a registered browser. It can be revoked on the laptop. This is a source preview. The stable v1.8.0 download and web demo do not include it.
-
-### From one AI to two working PCs
-
-**Agent preview** · The host requested a sales report. A second laptop calculated the totals, saved the file after approval and confirmed that it could read the file back. In the **v2.1 two-PC trial**, the laptop ran a faulty checkout function. The host’s local AI chose two edits, and ShareS rebuilt the module and sent it back. The same laptop went from **2/8 to 8/8 orders passing** after one approval.
-
-[See the experiment log](MILESTONES.md) · [Explore the preview code](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) · [Run the report test](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md)
-
-### Try the public demo
+The stable release and public demo cover shared AI tasks. The three-project runner is available on the preview branch.
 
 Try **Replay 3 tasks**. Name a café in chat, summarize a team memo, then save a landscape illustration. The public page simulates three devices with saved outputs from a local Qwen run. It never connects to your host.
 
