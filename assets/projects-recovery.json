@@ -1,0 +1,74 @@
+{
+  "environment": "local Chromium",
+  "recording": "uninterrupted",
+  "uninterrupted": [
+    {
+      "project": "cafe",
+      "passed": [
+        32,
+        36
+      ],
+      "method": "bounded-search"
+    },
+    {
+      "project": "dispatch",
+      "passed": [
+        1,
+        96,
+        4096
+      ],
+      "method": "bounded-search"
+    },
+    {
+      "project": "checkout",
+      "passed": [
+        2,
+        8
+      ],
+      "method": "bounded-search"
+    }
+  ],
+  "restart": {
+    "offlineMs": 8000,
+    "connectedAfterMs": 10684,
+    "approvals": 1,
+    "projects": [
+      {
+        "project": "cafe",
+        "passed": [
+          32,
+          36
+        ],
+        "method": "bounded-search"
+      },
+      {
+        "project": "dispatch",
+        "passed": [
+          1,
+          96,
+          4096
+        ],
+        "method": "bounded-search"
+      },
+      {
+        "project": "checkout",
+        "passed": [
+          2,
+          8
+        ],
+        "method": "bounded-search"
+      }
+    ]
+  },
+  "standaloneStorefrontWidths": [
+    360,
+    390,
+    412,
+    670,
+    671,
+    768,
+    900,
+    1080,
+    1440
+  ]
+}
