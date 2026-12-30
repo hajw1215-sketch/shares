@@ -5,7 +5,7 @@ import {readFile,mkdtemp,rm,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {randomBytes} from 'node:crypto'
-import {listener,controller,descriptor} from './channel.mjs'
+import {listener,controller,descriptor,checkPublisher} from './channel.mjs'
 import {validateReport} from './native-cycle.mjs'
 import {checkoutBuild,runPrices,sales,reference} from '../../developer/checkout-build.mjs'
 
@@ -78,4 +78,11 @@ test('feed binds a single x64 Ciao package to the configured publisher and versi
  assert.ok(xml.includes('Uri="https://test.example.org/ciao-win/Ciao-'+good.version+'.msix"'))
  assert.equal(xml.match(/<MainPackage /g).length,1)
  assert.throws(()=>descriptor('https://test.example.org','CN=Demo','2.6.1.0/extra'))
+})
+
+test('host signing requires one certificate and an HTTPS timestamp authority',async()=>{
+ const id='a'.repeat(40)
+ await assert.rejects(checkPublisher('CN=Test','auto','https://example.org'),{code:'ERR_ASSERTION'})
+ for(const url of ['http://example.org','https://other@example.org','https://example.org/#test'])
+   await assert.rejects(checkPublisher('CN=Test',id,url),{code:'ERR_ASSERTION'})
 })

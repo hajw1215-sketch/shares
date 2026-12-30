@@ -1,0 +1,67 @@
+{
+  "windowsHost": [
+    {
+      "version": "2.6.1.0",
+      "exe": "260969440803e0f022731ed53bda20c01339fe26ca53940c92c384fcb7bf428c",
+      "values": [
+        1750,
+        1600,
+        900,
+        125,
+        720,
+        605,
+        0,
+        6048
+      ],
+      "passed": 2,
+      "kernel": "b93cb513811b4c0d402d41bc34d5bbdcfbc624ed16e8c787c3e34b55db04eda5",
+      "packageHash": "b0dc1560cfb95b076cd7639a64bdba2b3dfc66deb9e59c210ed4eec91c755f02",
+      "exit": 11
+    },
+    {
+      "version": "2.6.2.0",
+      "exe": "068cd1f4f3c5184b48174fb30e36bef948c909f4cd40d864970001f25687aa25",
+      "values": [
+        1250,
+        0,
+        900,
+        0,
+        0,
+        595,
+        0,
+        5928
+      ],
+      "passed": 8,
+      "kernel": "45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071",
+      "packageHash": "c276d4d8cb431451b3c295c596eaa1d475b25b5fc2c8874a9bd368672d0e5c04",
+      "exit": 0
+    }
+  ],
+  "summary": {
+    "method": "local-model",
+    "model": "Qwen2.5-1.5B-Instruct",
+    "change": {
+      "op": "sub",
+      "floor": true
+    },
+    "tests": 72,
+    "priceTests": 1836
+  },
+  "pairedBrowserMatched": true,
+  "msixInstalled": false,
+  "signatureCheck": {
+    "type": "offline self-signed test on previous fixed package",
+    "testedUnsignedHash": "b021797c899b4afe1d217d631754069ca05a2044a3f8989ccda3f1e5d3ab5abb",
+    "signedHash": "57bd2655b1012ff8c565342689d5180c67409bed7f539d9924f7d4d3eac67f39",
+    "contentMatched": true,
+    "windowsTrustAccepted": false,
+    "verifierExit": 31,
+    "published": false
+  },
+  "field": {
+    "client": "browser",
+    "previousConsent": true,
+    "installedWindowsUpdate": false,
+    "observedWindowsRestart": false
+  }
+}

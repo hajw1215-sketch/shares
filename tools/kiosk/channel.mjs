@@ -3,7 +3,7 @@
 import {createServer} from 'node:http'
 import {timingSafeEqual,createHash,randomUUID} from 'node:crypto'
 import {readFile,writeFile,mkdir,rename,stat,unlink} from 'node:fs/promises'
-import {join,resolve} from 'node:path'
+import {join,resolve,isAbsolute} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
@@ -33,7 +33,7 @@ export function descriptor(origin,publisher,version){
   <UpdateSettings><OnLaunch HoursBetweenUpdateChecks="0" ShowPrompt="false" UpdateBlocksActivation="false"/></UpdateSettings>
 </AppInstaller>`
 }
-export async function verifyCandidate(dir,signed,origin,publisher){
+export async function verifyCandidate(dir,signed,origin,publisher,packageHash){
  const meta=await json(join(dir,'build.json'))
  assert.match(meta.version,/^2\.6\.[1-9]\d{0,3}\.0$/)
  assert.equal(meta.variant,'fixed')
@@ -41,12 +41,14 @@ export async function verifyCandidate(dir,signed,origin,publisher){
  const result=await json(join(dir,'check','native-check.json'))
  assert.equal(validateReport(meta,result,ok),8)
  const name='Ciao-'+meta.version+'.msix'
+ assert.match(packageHash,/^[a-f0-9]{64}$/)
+ assert.equal(hash(await readFile(join(dir,name))),packageHash)
  const xml=descriptor(origin,publisher,meta.version)
  const bytes=await readFile(signed)
  assert.ok(bytes.length>0&&bytes.length<16000000)
  const path=join(dir,'verified-'+randomUUID()+'.msix')
  await writeFile(path,bytes,{flag:'wx'})
- try{await invoke('python',[fileURLToPath(new URL('verify-return.py',import.meta.url)),join(dir,name),path,publisher,meta.version],{windowsHide:true,timeout:40000})}finally{await unlink(path)}
+ try{await invoke('python',[fileURLToPath(new URL('verify-return.py',import.meta.url)),join(dir,name),path,publisher,meta.version,meta.exe],{windowsHide:true,timeout:40000})}finally{await unlink(path)}
  return {meta,name,xml,bytes}
 }
 export function serveFile(req,res,release){
@@ -84,6 +86,39 @@ export function listener(token,getRelease,health){
    }catch{if(!res.headersSent)res.writeHead(409);res.end()}
  })
 }
+// Local opt-in for an already authorized publisher. Only the just-built fixed
+// package from queue() is eligible. Nothing in the HTTP body selects a key or file.
+export async function checkPublisher(publisher,thumbprint,timestamp){
+ assert.match(thumbprint,/^[a-fA-F0-9]{40}$/)
+ const tsa=new URL(timestamp)
+ assert.ok(tsa.protocol==='https:'&&!tsa.username&&!tsa.password&&!tsa.hash)
+ assert.ok(process.platform==='win32')
+ const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
+ const script=fileURLToPath(new URL('check-publisher.ps1',import.meta.url))
+ const env={...process.env,CIAO_PUBLISHER:publisher,CIAO_SIGNER_THUMBPRINT:thumbprint}
+ delete env.CIAO_RECEIPT_TOKEN
+ const {stdout}=await invoke(shell,['-NoProfile','-NonInteractive','-File',script],{env,windowsHide:true,timeout:45000})
+ const tool=stdout.trim()
+ assert.ok(isAbsolute(tool)&&tool.toLowerCase().endsWith('\\signtool.exe'))
+ return tool
+}
+async function signRepair(root,bytes,fixed,publisher,signer){
+ assert.equal(fixed.exit,0)
+ assert.equal(fixed.passed,8)
+ assert.equal(fixed.kernel,'45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071')
+ assert.equal(hash(bytes),fixed.packageHash)
+ const {thumbprint,timestamp}=signer
+ const tool=await checkPublisher(publisher,thumbprint,timestamp)
+ const path=join(root,'repair-'+randomUUID()+'.msix')
+ await writeFile(path,bytes,{flag:'wx',mode:0o600})
+ try{
+   const env={...process.env}
+   delete env.CIAO_RECEIPT_TOKEN
+   await invoke(tool,['sign','/s','My','/sha1',thumbprint,'/fd','SHA256','/tr',timestamp,'/td','SHA256',path],
+                {env,windowsHide:true,timeout:90000})
+   await writeFile(join(root,'signed.msix'),await readFile(path),{flag:'wx',mode:0o600})
+ }finally{await unlink(path)}
+}
 export async function controller(cfg){
  const {origin,publisher,model,sdk}=cfg
  const root=resolve(cfg.root)
@@ -119,7 +154,7 @@ export async function controller(cfg){
    assert.equal(hash(bytes),fixed.packageHash)
    const xml=await readFile(join(dir,'Ciao.appinstaller'),'utf8')
    assert.ok(xml.includes('Uri="'+origin+prefix+'Ciao.appinstaller"'))
-   state={candidate:randomUUID(),stage:'awaiting-signature',expected:meta.exe}
+   state={candidate:randomUUID(),stage:'awaiting-signature',expected:meta.exe,packageHash:fixed.packageHash}
    await mkdir(join(candidate(),'check'),{recursive:true})
    await save(join(candidate(),name),bytes)
    await save(join(candidate(),'build.json'),JSON.stringify(meta))
@@ -140,10 +175,14 @@ export async function controller(cfg){
    state.diagnosis=summary
    const fixed=await build({root:run,sdk,publisher,origin},artifact,'fixed','2.6.'+revision+'.0')
    const name='Ciao-'+fixed.version+'.msix'
-   state.stage='awaiting-signature';state.expected=fixed.exe
+   state.stage='awaiting-signature';state.expected=fixed.exe;state.packageHash=fixed.packageHash
    await log()
-   // An independent authorized signing service consumes only the tested package.
-   await save(join(root,'sign-request.msix'),await readFile(join(candidate(),name)))
+   const bytes=await readFile(join(candidate(),name))
+   assert.equal(hash(bytes),state.packageHash)
+   if(cfg.signer){
+     try{await signRepair(root,bytes,fixed,publisher,cfg.signer)}
+     catch{state.reason='signing-failed';await log();throw Error('Signing failed')}
+   }else await save(join(root,'sign-request.msix'),bytes)
  }
  let rejected=null
  async function promote(){
@@ -157,7 +196,7 @@ export async function controller(cfg){
      const fingerprint=file.mtimeMs+':'+file.size
      if(fingerprint===rejected)return
      let active
-     try{active=await verifyCandidate(candidate(),signed,origin,publisher)}
+     try{active=await verifyCandidate(candidate(),signed,origin,publisher,state.packageHash)}
      catch(e){rejected=fingerprint;throw e}
      assert.equal(active.meta.exe,state.expected)
      release=active
@@ -177,7 +216,7 @@ export async function controller(cfg){
    validateReport(installed,row,runPrices(initial))
    if(state.stage==='waiting'){
      busy=true
-     void queue(row).catch(async error=>{state.stage='held';state.reason=String(error.code||'check-failed');await log()}).finally(()=>{busy=false})
+     void queue(row).catch(async error=>{state.stage='held';state.reason??=String(error.code||'check-failed');await log()}).finally(()=>{busy=false})
    }
    return 204
  }
@@ -187,7 +226,13 @@ if(process.argv[1]&&resolve(process.argv[1])===import.meta.filename){
  const [root,sdk,model,installed]=process.argv.slice(2)
  if(!root||!sdk||!model)throw Error('Expected CHANNEL_FOLDER WEBVIEW_NUPKG GGUF [INSTALLED_BUILD_JSON]')
  const {CIAO_ORIGIN:origin,CIAO_PUBLISHER:publisher,CIAO_RECEIPT_TOKEN:token}=process.env
- const service=await controller({root:resolve(root),origin,publisher,model,sdk,installed,initial:process.env.CIAO_INITIAL_BUILD})
+ const {CIAO_SIGNER_THUMBPRINT:thumbprint,CIAO_TIMESTAMP_URL:timestamp}=process.env
+ const signer=thumbprint||timestamp?{thumbprint,timestamp}:null
+ if(signer){
+   assert.ok(installed&&!process.env.CIAO_INITIAL_BUILD,'Local signing only applies to a repair of a known installed build')
+   await checkPublisher(publisher,thumbprint,timestamp)
+ }
+ const service=await controller({root:resolve(root),origin,publisher,model,sdk,installed,signer,initial:process.env.CIAO_INITIAL_BUILD})
  const server=listener(token,service.get,service.status)
  server.listen(8786,'127.0.0.1')
  setInterval(()=>service.promote().catch(()=>console.error('Signed candidate held for review')),10000)
