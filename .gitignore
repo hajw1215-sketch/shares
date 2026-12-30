@@ -27,3 +27,5 @@ accounts.json*
 
 shares-programs.json*
 programs.json*
+/tools/windows-studio/bin/
+/tools/windows-studio/obj/

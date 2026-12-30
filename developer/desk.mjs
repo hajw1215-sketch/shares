@@ -150,6 +150,9 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
   const workspace=scope&&env.SHARES_WORKSPACE==='1'?await (await import('../tools/workspace/host.mjs')).workspace({
     ...scope,engine:labEngine,allowed:workspaceAllowed
   }):null
+  const frame=workspace&&env.SHARES_FRAME==='1'?await (await import('../tools/kiosk/loop.mjs')).frameLoop({
+    ...scope,engine:labEngine,allowed:workspaceAllowed
+  }):null
   const checkout=scope&&env.SHARES_CHECKOUT==='1'?await createCheckout({...scope,engine:labEngine}):null
   const dispatch=scope&&env.SHARES_DISPATCH==='1'?await createDispatch({...scope,engine:labEngine,
     approval:()=>record(reportDevice.id)?.dispatchScope,
@@ -372,16 +375,20 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       // unexpectedly restore a narrower automatic grant.
       await persist(saved.map(x=>x===d?{...x,labAccess:data.enable?labPolicy:undefined,workspacePolicy:undefined,
         dispatchScope:undefined,cafeScope:undefined}:x))
-      if(!data.enable&&reportDevice?.id===r.id)await Promise.all([workspace?.revoke(),cafe?.revokeAccess(),dispatch?.revokeAccess(),checkout?.revokeAccess()])
+      if(!data.enable&&reportDevice?.id===r.id)await Promise.all([frame?.revoke(),workspace?.revoke(),cafe?.revokeAccess(),dispatch?.revokeAccess(),checkout?.revokeAccess()])
       await log(d.owner,'lab-access',d.id,data.enable?'enabled':'revoked')
       return {ok:true,enabled:record(r.id)?.labAccess===labPolicy}
+    }
+    if(action==='frame'){
+      check(frame&&workspaceAllowed()&&eligible()?.connected===r&&r.saved&&!r.native&&r.frame25)
+      return frame.handle(r,data)
     }
     if(action==='workspaceAccess'||action==='workspace'){
       check(workspace&&trusted()&&eligible()?.connected===r&&r.saved&&!r.native&&r.workspace24)
       if(action==='workspace')return workspace.handle(r,data)
       check(!writing&&Object.keys(data).length===3&&data.policy==='isolated-ts-v1'&&typeof data.enable==='boolean')
       await persist(saved.map(x=>x===d?{...x,workspacePolicy:data.enable?data.policy:undefined}:x))
-      if(!data.enable)await workspace.revoke()
+      if(!data.enable)await Promise.all([workspace.revoke(),frame?.revoke()])
       await log(d.owner,'workspace-access',d.id,data.enable?'enabled':'revoked')
       return workspace.view(r)
     }
@@ -467,13 +474,14 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     const c=r.call
     if(action==='status'){
       // Diagnostic only. Never use client capabilities to grant access.
+      if(frame&&data.frame25===true&&r.saved&&!r.native)r.frame25=true
       if(workspace&&data.workspace24===true&&r.saved&&!r.native)r.workspace24=true
       if(cafe&&r.saved&&!r.native&&data.cafeFrames===2)r.cafeFrames=2
       const inv=r.invite,s=pending(r,d)
       const setup=s?.wait?{ref:s.ref,tag:s.tag,startup:s.startup,approved:!!s.approved}:undefined
       const status=canDownload(r,d)&&installer?{installed:!!d.inboxKey,online:!!nativeRoom(r.id),setup}:undefined
       const lab=eligibleForLab(r,d)?{policy:labPolicy,enabled:d.labAccess===labPolicy}:undefined
-      return {quick,aiOnly,lab,workspace:workspace&&trusted()?workspace.view(r):undefined,cafe:await cafe?.snapshot(r),dispatch:await dispatch?.snapshot(r),checkout:await checkout?.snapshot(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save,...(labs&&inv.save&&inv.ai?{labPolicy}:{})}:undefined,
+      return {quick,aiOnly,lab,frame:frame?.view(r),workspace:workspace&&trusted()?workspace.view(r):undefined,cafe:await cafe?.snapshot(r),dispatch:await dispatch?.snapshot(r),checkout:await checkout?.snapshot(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save,...(labs&&inv.save&&inv.ai?{labPolicy}:{})}:undefined,
         device:d?{label:d.label,owner:d.owner,registered:!!r.saved,auto:d.auto===true,model:d.ai?ai?.model:undefined}:undefined,
         work:d?.ai?work.status(r):undefined,
         remaining:r.end-now(),armed:Math.max(0,r.armed-now()),
@@ -519,7 +527,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     c.answer=video(data.answer,'sendonly')
     return {ok:true}
   }
-  return {guest,controller,close(){closed=true;workspace?.close();cafe?.close();dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
+  return {guest,controller,close(){closed=true;frame?.close();workspace?.close();cafe?.close();dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
 }
 
 // The field listener never serves console APIs. Only a separately configured
@@ -538,6 +546,17 @@ export async function portal(service,env={},port=0){
     files.set('/workspace-worker.js',Buffer.from(await (await import('../tools/workspace/bundle.mjs')).worker()))
   }
   const hashes=k=>cafePins.map(v=>"'sha256-"+v[k]+"'").join(' ')
+  if(env.SHARES_WORKSPACE==='1'&&env.SHARES_FRAME==='1'){
+    for(const name of ['frame.js','frame-worker.js'])files.set('/'+name,await readFile(new URL('../docs/'+name,import.meta.url)))
+    files.set('/',Buffer.from(files.get('/').toString().replace('<script src="/join.js">','<script src="/frame.js"></script><script src="/join.js">')))
+  }
+  // Hash the served field UI, excluding host state. A connected receiver
+  // can discover a new version after a supervised restart.
+  if(env.SHARES_FRAME==='1'&&env.SHARES_WORKSPACE==='1'){
+    const release=digest(Buffer.concat([...files.values()]))
+    files.set('/ui-version.txt',Buffer.from(release))
+    files.set('/',Buffer.from(files.get('/').toString().replace('<head>','<head><meta name="shares-ui" content="'+release+'">')))
+  }
   const basePolicy="default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
   const cafePolicy=basePolicy+"; script-src 'self' "+hashes('script')+"; style-src 'self' "+hashes('style')
   const compiler=(env.SHARES_CAFE==='1'||env.SHARES_WORKSPACE==='1')?gzipSync(await readFile(new URL('../node_modules/typescript/lib/typescript.js',import.meta.url)),{level:5}):null
@@ -579,7 +598,7 @@ export async function portal(service,env={},port=0){
     const send=(status,content='',type='text/plain')=>{
       res.writeHead(status,{'Content-Type':type==='image/png'?type:type+'; charset=utf-8','Cache-Control':'no-store',
         'X-Content-Type-Options':'nosniff','Permissions-Policy':'microphone=(), camera=(), display-capture=(self)',
-        'Content-Security-Policy':['/checkout-worker.js','/dispatch-worker.js'].includes(req.url)?
+        'Content-Security-Policy':['/checkout-worker.js','/dispatch-worker.js','/frame-worker.js'].includes(req.url)?
           "default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'":
           req.url==='/workspace-worker.js'?"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'":
           req.url==='/cafe-worker.js'?"default-src 'none'; script-src 'self'; connect-src 'none'":
@@ -594,7 +613,7 @@ export async function portal(service,env={},port=0){
       return res.end(compiler)
     }
     if(req.method==='GET'&&files.has(req.url))return send(200,files.get(req.url),
-      req.url==='/'?'text/html':req.url.endsWith('.webmanifest')?'application/manifest+json':req.url.endsWith('.png')?'image/png':req.url.endsWith('.css')?'text/css':'text/javascript')
+      req.url==='/'?'text/html':req.url.endsWith('.txt')?'text/plain':req.url.endsWith('.webmanifest')?'application/manifest+json':req.url.endsWith('.png')?'image/png':req.url.endsWith('.css')?'text/css':'text/javascript')
     if(req.method!=='POST'||req.url!=='/join'||req.headers.origin!==url)return send(403)
     try{
       const input=await body(req,25000)

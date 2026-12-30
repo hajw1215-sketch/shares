@@ -29,6 +29,20 @@
 <button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
 <button id="reject" data-ko="거절">Decline</button></section>
 <div id="linked" hidden>
+<section id="frameCard" hidden>
+<span class="deskCap">SHARES　/　KIOSK　 ·　 2.5</span>
+<h2>FrameMint</h2>
+<a href="https://hajw1215-sketch.github.io/shares/ciao/" target="_blank" rel="noopener noreferrer" data-ko="젤라토 키오스크 체험하기 ↗">Try the gelato kiosk ↗</a>
+<p id="frameNote" role="status"></p>
+<canvas id="frameView" width="1920" height="1164"></canvas>
+<p id="frameSize"></p>
+<div id="frameControls" hidden>
+<label><span data-ko="첫 줄 편집 · 이 기기에만 표시">Edit first line · stays here</span><input type="text" id="frameText" maxlength="24" value="Good ideas"></label>
+<button id="frameColor" data-ko="색상 변경">Change palette</button>
+<button id="frameSave" class="primary" data-ko="PNG 저장">Save PNG</button></div>
+<button id="frameStop" data-ko="검사 중단">Stop test</button>
+<small data-ko="메인 PC에서 빌드한 화면 배치 모듈입니다. 예제의 너비·높이만 전송합니다.">Built on the host. Only sample dimensions are reported.</small>
+</section>
 <section id="wsCard" hidden>
 <span class="deskCap">SHARES　/　WORKSPACE　·　2.4.0</span>
 <h2 data-ko="TypeScript 개발 워크스페이스">TypeScript workspace</h2>

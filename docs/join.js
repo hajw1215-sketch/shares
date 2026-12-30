@@ -82,6 +82,34 @@
  }
 
  const automatic=()=>!!stored()&&flag('auto')&&!unloading
+ // The update check never issues a job or grants a permission.
+ const version=document.querySelector?.('meta[name="shares-ui"]')?.content
+ if(version){
+   let touched=Date.now(),checking=false
+   for(const event of ['pointerdown','keydown','input'])addEventListener(event,()=>{touched=Date.now()},true)
+   const dirty=()=>Array.from(document.querySelectorAll('textarea,input[type="text"],input[type="file"]')).some(el=>el.value&&el.value!==el.defaultValue)
+   const canSwap=()=>automatic()&&ticket&&info?.device?.registered&&!info.invite&&!info.call&&!sharing&&!armedUntil&&!stream&&!choosing&&!ending&&
+     !dirty()&&Date.now()-touched>30000&&!info.workspace?.job?.active&&!info.desktop?.setup&&!info.report?.active&&
+     !['building','first','repairing','retry'].includes(info.frame?.stage)&&
+     ![info.cafe?.job,info.dispatch?.job,info.checkout].some(j=>j&&!['verified','restored','failed','expired','cancelled','revoked','no-failure'].includes(j.stage))&&
+     !info.work?.jobs?.some(j=>['waiting','queued','running','offered'].includes(j.state))
+   const checkUI=async()=>{
+     if(checking||!canSwap())return
+     checking=true
+     try{
+       const req=await fetch('/ui-version.txt',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)})
+       if(!req.ok)return
+       const next=await req.text()
+       if(!/^[a-f0-9]{64}$/.test(next)||next===version||!canSwap()||sessionStorage.getItem('shares.ui.pending')===next)return
+       const fresh=await fetch('/',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
+       if(!fresh.ok||!(await fresh.text()).includes('<meta name="shares-ui" content="'+next+'">')||!canSwap())return
+       sessionStorage.setItem('shares.ui.pending',next)
+       location.reload()
+     }catch{}finally{checking=false}
+   }
+   setInterval(checkUI,45000)
+   addEventListener('online',checkUI)
+ }
  function cancelRetry(){
    clearTimeout(retry);retry=null;show('pauseRetry',false)
    if(!ticket)endFeed()
@@ -238,6 +266,7 @@
      finally{$('labAllow').disabled=$('labOff').disabled=false}
    }
  }
+ const frame=typeof framePanel==='function'?framePanel({$,api,t,show}):null
  const ws=typeof workspacePanel==='function'?workspacePanel({$,api,t,show}):null
  const cafeLab=typeof cafePanel==='function'?cafePanel({$,api,t,show}):null
  const dispatchLab=typeof dispatchPanel==='function'?dispatchPanel({$,api,t,show}):null
@@ -280,7 +309,7 @@
    $('viewStatus').textContent=t('Sharing stopped','공유 종료')
  }
  function reset(){
-   show('agentNotice',false);ws?.reset();cafeLab?.reset();dispatchLab?.reset();lab?.reset();agent?.reset();endFeed();release();ticket=info=null
+   show('agentNotice',false);frame?.reset();ws?.reset();cafeLab?.reset();dispatchLab?.reset();lab?.reset();agent?.reset();endFeed();release();ticket=info=null
    reportedMode=shownSample=undefined
    show('webInstall',false);show('webInbox',false);show('webTrial',false)
    $('trialPhase').textContent=$('trialResult').textContent=''
@@ -455,7 +484,7 @@
    working=true
    const token=ticket
    try{
-     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws})
+     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws,frame25:!!frame})
      if(ticket!==token)return
      info=row;last=Date.now();attempt=0
      const {invite,device,call}=row
@@ -469,7 +498,7 @@
      notice(device.label+' · '+device.owner+' · '+Math.ceil(row.remaining/60000)+t(' min left','분 남음'))
      show('forget',device.registered)
      show('autoPanel',device.registered)
-     displayLab(row);ws?.update(row.workspace)
+     displayLab(row);frame?.update(row.frame);ws?.update(row.workspace)
      cafeLab?.update(row.cafe);dispatchLab?.update(row.dispatch);lab?.update(row.checkout);agent?.update(row.report,device);agentNotice(row)
      desktop(row);void webState(row)
      if(device.registered){

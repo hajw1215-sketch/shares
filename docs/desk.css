@@ -146,3 +146,4 @@
 #cafeResults{font:14px/1.85 Consolas,monospace;background:#123c32;color:#ecf8e6;white-space:pre-wrap;padding:10px 16px;border-radius:12px}
 
 #wsImage{width:min(100%,320px);height:auto;border-radius:8px}#wsDiff{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+#frameView{display:block;width:100%;height:auto;border-radius:12px}#frameNote{color:#148670;font-weight:bold}#frameSize{font-size:14px}#frameControls input{display:block;width:100%;margin:.5rem 0}

@@ -1,0 +1,27 @@
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{10AB8F20-A74D-418F-9E47-73AFD470D030}</ProjectGuid>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>ShareS-Studio</AssemblyName>
+    <RootNamespace>ShareSStudio</RootNamespace>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <CodePage>65001</CodePage>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Compile Include="Studio.cs" />
+    <EmbeddedResource Include="..\..\projects\framemint\FrameMint.cs">
+      <Link>FrameMint.cs</Link>
+      <LogicalName>FrameMint.cs</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="LayoutRule.cs"><LogicalName>LayoutRule.cs</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Original.cs"><LogicalName>Original.cs</LogicalName></EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

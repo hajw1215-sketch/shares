@@ -1,0 +1,215 @@
+{
+  "name": "FrameMint",
+  "events": [
+    [
+      "validating",
+      3
+    ],
+    [
+      "offered",
+      5278
+    ],
+    [
+      "editing",
+      5867
+    ],
+    [
+      "building",
+      6707
+    ],
+    [
+      "running",
+      6862
+    ],
+    [
+      "repairing",
+      6983
+    ],
+    [
+      "patching",
+      13403
+    ],
+    [
+      "offered",
+      13836
+    ],
+    [
+      "editing",
+      15492
+    ],
+    [
+      "building",
+      16305
+    ],
+    [
+      "running",
+      16458
+    ],
+    [
+      "verified",
+      16586
+    ]
+  ],
+  "attempts": [
+    {
+      "source": "2a21ad513ef5f2f40b3f14cee5e0f0372d7dc2626883f9617bcf2f33d1cd7957",
+      "digest": "6c32d7a287c2633014e01a08ea68b04979d8d533834b8e1097d6c14f015bb4d3",
+      "passed": 3,
+      "failures": [
+        {
+          "input": [
+            1920,
+            96,
+            1600,
+            900
+          ],
+          "expected": 1164,
+          "actual": 1218
+        },
+        {
+          "input": [
+            1080,
+            60,
+            1080,
+            1080
+          ],
+          "expected": 1080,
+          "actual": 1140
+        },
+        {
+          "input": [
+            2560,
+            128,
+            1600,
+            1000
+          ],
+          "expected": 1696,
+          "actual": 1776
+        },
+        {
+          "input": [
+            720,
+            48,
+            480,
+            800
+          ],
+          "expected": 1136,
+          "actual": 1216
+        },
+        {
+          "input": [
+            1200,
+            72,
+            900,
+            1600
+          ],
+          "expected": 2021,
+          "actual": 2149
+        },
+        {
+          "input": [
+            1920,
+            96,
+            1920,
+            1080
+          ],
+          "expected": 1164,
+          "actual": 1218
+        },
+        {
+          "input": [
+            480,
+            24,
+            480,
+            640
+          ],
+          "expected": 624,
+          "actual": 656
+        },
+        {
+          "input": [
+            800,
+            40,
+            401,
+            300
+          ],
+          "expected": 618,
+          "actual": 648
+        },
+        {
+          "input": [
+            3840,
+            120,
+            1920,
+            1080
+          ],
+          "expected": 2265,
+          "actual": 2332
+        },
+        {
+          "input": [
+            1920,
+            48,
+            300,
+            300
+          ],
+          "expected": 1920,
+          "actual": 1968
+        },
+        {
+          "input": [
+            1024,
+            12,
+            1400,
+            800
+          ],
+          "expected": 595,
+          "actual": 602
+        },
+        {
+          "input": [
+            1280,
+            80,
+            960,
+            600
+          ],
+          "expected": 860,
+          "actual": 910
+        },
+        {
+          "input": [
+            1920,
+            96,
+            1280,
+            720
+          ],
+          "expected": 1164,
+          "actual": 1218
+        }
+      ]
+    },
+    {
+      "source": "d01b87008a5e75384ee96af494e4ba6c3e1c03619682fcd7f42d774b7d0b3cbd",
+      "digest": "468f6ace73696a0a844c5a8c4dbf1e7992479b6d4b4eddd65ee8a0857cb4543f",
+      "passed": 16,
+      "failures": []
+    }
+  ],
+  "rev": 1,
+  "files": [
+    "inset.ts",
+    "layout.ts"
+  ],
+  "initial": "2a21ad513ef5f2f40b3f14cee5e0f0372d7dc2626883f9617bcf2f33d1cd7957",
+  "change": null,
+  "total": 16,
+  "stage": "verified",
+  "active": false,
+  "model": "Qwen2.5-1.5B-Instruct",
+  "fix": {
+    "file": "inset.ts",
+    "line": 2,
+    "before": "  return canvas - padding",
+    "after": "  return canvas - 2 * padding"
+  }
+}

@@ -1,4 +1,8 @@
-# ShareS Agent v2.4.0 development build
+# ShareS Agent v2.5.0 development build
+
+## Host-built kiosk apps
+
+[Try Ciao! Gelato](https://hajw1215-sketch.github.io/shares/ciao/) · [Build and run the two-PC check](tools/kiosk/README.md). Build on the development PC. The kiosk receives a compiled pricing or layout module and sends sample measurements back. The Windows Studio editor is for the development PC only.
 
 ## TypeScript workspace
 
