@@ -1,4 +1,8 @@
-# ShareS Agent v2.5.0 development build
+# ShareS Agent · development builds
+
+## Windows update pilot · 2.6 preview
+
+[Windows build, repair and signing workflow](tools/kiosk/WINDOWS.md) · [Host acceptance record](assets/native-260.json). Ciao.exe passed all eight checkout cases after local AI repair. The second PC matched both builds in a browser. Windows installation and automatic restart on that PC remain unverified.
 
 ## Host-built kiosk apps
 

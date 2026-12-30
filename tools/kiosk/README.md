@@ -26,6 +26,8 @@ To test interrupted deployment and offline recovery locally, install Python Play
 
 ## Windows x64
 
+For the separate 2.6 packaged prototype, see [Windows update pilot](WINDOWS.md). The following instructions build the original 2.5 launcher.
+
 On the development PC, obtain [Microsoft.Web.WebView2 1.0.4402.50](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50). The packaging script checks the pinned package digest. With Python and the .NET Framework compiler run
 
 ```powershell

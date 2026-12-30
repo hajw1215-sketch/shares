@@ -1,0 +1,52 @@
+{
+  "windowsHost": [
+    {
+      "version": "2.6.1.0",
+      "exe": "a9dc81bbca4d5b880af0a5e023700042eb8e99137a39874e3fc52488d516856e",
+      "values": [
+        1750,
+        1600,
+        900,
+        125,
+        720,
+        605,
+        0,
+        6048
+      ],
+      "passed": 2,
+      "kernel": "b93cb513811b4c0d402d41bc34d5bbdcfbc624ed16e8c787c3e34b55db04eda5",
+      "packageHash": "815150af82d192e9f745e4dc1738fb02ae7ef7854e77d4ed1610a925d8ff6ad5",
+      "exit": 11
+    },
+    {
+      "version": "2.6.2.0",
+      "exe": "8b4db2478f8113404a12b8b47f807bf7018a94b5dd11119acf81e83c513ab9e4",
+      "values": [
+        1250,
+        0,
+        900,
+        0,
+        0,
+        595,
+        0,
+        5928
+      ],
+      "passed": 8,
+      "kernel": "45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071",
+      "packageHash": "b021797c899b4afe1d217d631754069ca05a2044a3f8989ccda3f1e5d3ab5abb",
+      "exit": 0
+    }
+  ],
+  "summary": {
+    "method": "local-model",
+    "model": "Qwen2.5-1.5B-Instruct",
+    "change": {
+      "op": "sub",
+      "floor": true
+    },
+    "tests": 72,
+    "priceTests": 1836
+  },
+  "pairedBrowserMatched": true,
+  "msixInstalled": false
+}
