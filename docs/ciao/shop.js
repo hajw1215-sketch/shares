@@ -16,7 +16,14 @@ const step=(id,o)=>'<div class="step"><button aria-label="'+t('수량 줄이기'
 const segment=(action,index,labels)=>labels.map((label,i)=>'<button data-op="'+action+'" data-i="'+i+'" aria-pressed="'+(i===index)+'">'+label+'</button>').join('')
 const mobile=()=>matchMedia('(max-width:980px)').matches
 const modal=$('modal')
+function network(){
+ $('online').textContent=navigator.onLine?t('온라인','Online'):t('오프라인','Offline')
+ $('online').className=navigator.onLine?'':'local'
+}
+addEventListener('online',network)
+addEventListener('offline',network)
 function page(){
+ network()
  document.documentElement.lang=en?'en':'ko'
  $('heading').textContent=t('오늘의 젤라토','Today’s gelato')
  $('lang').textContent=t('English','한국어')
