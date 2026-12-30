@@ -29,8 +29,19 @@
 <button id="accept" data-ko="연결 승인" class="primary">Accept connection</button>
 <button id="reject" data-ko="거절">Decline</button></section>
 <div id="linked" hidden>
+<section id="wsCard" hidden>
+<span class="deskCap">SHARES　/　WORKSPACE　·　2.4.0</span>
+<h2 data-ko="TypeScript 개발 워크스페이스">TypeScript workspace</h2>
+<p data-ko="이 기기에서 메인 PC가 보내는 TypeScript 프로젝트를 격리된 브라우저에서 수정·빌드·실행합니다. 테스트 수치와 예제 포스터만 반환합니다. 최근 소스는 이 사이트에 보관합니다. 개인 파일과 터미널은 열지 않습니다. 해제 전까지 유지됩니다.">Build and run TypeScript projects from your host in an isolated browser workspace until revoked. This site keeps the latest source. Only numeric results and the sample poster return. No personal files or shell access.</p>
+<button class="primary" id="wsOn" data-ko="개발 워크스페이스 허용">Allow development workspace</button>
+<button id="wsOff" hidden data-ko="실행 중단 및 권한 해제">Stop and revoke workspace</button>
+<p id="wsNote" role="status"></p>
+<canvas id="wsImage" hidden></canvas>
+<pre id="wsDiff"></pre>
+<button id="wsDownload" hidden data-ko="작업 소스 저장">Save working sources</button>
+</section>
 <section id="labCard" hidden>
-<span class="deskCap">SHARES　/　DEVICE　·　2.3.1</span>
+<span class="deskCap">SHARES　/　DEVICE　·　2.4.0</span>
 <h2 id="labTitle" aria-live="polite"></h2>
 <p id="labDescription" data-ko="이 브라우저에서 메인 PC가 ShareS 내장 프로젝트를 바꿔 가며 빌드·검사하고 수정본을 다시 실행합니다. 예제 결과만 전송하며 개인 파일, 바탕화면, 터미널에는 접근하지 않습니다.">The host may switch between bundled ShareS projects, build, test and retry fixes in this browser. Only sample results return. No personal files, desktop or shell access.</p>
 <p id="labSummary"></p>

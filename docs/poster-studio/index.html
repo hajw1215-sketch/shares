@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Make a festival poster in your browser. Use your own photo or the illustrated sunset, fit the title and export a PNG.">
+<title>Afterglow — Festival poster studio · ShareS</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><div><span class="mark">✳</span> Afterglow</div><a href="https://github.com/hajw1215-sketch/shares" target="_blank" rel="noopener">ShareS on GitHub ↗</a></header>
+<main>
+<section>
+<div class="cap">01　/　POSTER STUDIO</div>
+<h1>Make it yours.</h1>
+<label>Event title<input id="title" value="AFTERGLOW" maxlength="18" spellcheck="false"></label>
+<div class="fields"><label>Date<input id="date" value="AUG 21 — 23   /   2027" maxlength="32"></label><label>Location<input id="place" value="SEOUL  •  KOREA" maxlength="32"></label></div>
+<fieldset><legend>Palette</legend><div class="row palettes">
+<button data-theme="0" aria-pressed="true"><i></i>Ember</button><button data-theme="1"><i></i>Tidal</button><button data-theme="2"><i></i>Cherry</button></div></fieldset>
+<fieldset><legend>Format</legend><div class="row formats">
+<button data-height="1350" aria-pressed="true">4:5　Feed</button><button data-height="1920">9:16　Story</button><button data-height="1080">1:1　Square</button></div></fieldset>
+<div class="row"><button id="upload">＋ Use a photo</button><button id="remove" hidden>Restore sunset</button><input hidden type="file" accept="image/png,image/jpeg,image/webp" id="photo"></div>
+<p id="note" role="status">Photos stay in this tab. No account needed.</p>
+<button id="export">Download PNG <span>↓</span></button>
+<details><summary>How did ShareS fix the title?</summary>
+<p>A laptop ran the poster code and returned 7 failing layouts. A local model on the main PC wrote a new expression. After a rebuild, all 12 tests passed. This page uses the corrected function. You can compare both versions below.</p>
+<button id="compare" aria-pressed="false">Show original bug</button>
+<a href="https://github.com/hajw1215-sketch/shares/blob/main/assets/afterglow-240.json">See test results ↗</a></details>
+</section>
+<aside><div class="bar"><span class="cap">02　/　LIVE PREVIEW</span><span id="meter"></span></div>
+<div class="stage"><canvas id="poster" aria-label="Festival poster preview"></canvas></div>
+<div class="bar"><span id="size"></span><span id="state"></span></div></aside>
+</main>
+<script src="art.js"></script><script src="fit.js"></script><script src="editor.js"></script>
+</body></html>

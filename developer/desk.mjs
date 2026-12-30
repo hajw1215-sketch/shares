@@ -134,7 +134,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     if(!r?.saved||r.end<=now()||r.last+22000<=now())return {}
     return {connected:r,room:work.display(r)?r:undefined,client:r.native?'windows':r.webApp?'webapp':'browser'}
   }
-  const labs=!quick&&[env.SHARES_CAFE,env.SHARES_DISPATCH,env.SHARES_CHECKOUT].includes('1')
+  const labs=!quick&&[env.SHARES_CAFE,env.SHARES_DISPATCH,env.SHARES_CHECKOUT,env.SHARES_WORKSPACE].includes('1')
   const labEligible=d=>!!(labs&&d&&current(d)&&d.ai&&!d.paused&&!d.inboxKey)
   const trusted=()=>{
     const d=reportDevice&&record(reportDevice.id)
@@ -146,6 +146,10 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
   const reports=scope?await createReportAgent(scope):null
   // The host may supply an in-process repair model without exposing it to chat.
   const labEngine=typeof env.projectEngine?.prepare==='function'?env.projectEngine:engine
+  const workspaceAllowed=()=>trusted()&&record(reportDevice.id).workspacePolicy==='isolated-ts-v1'
+  const workspace=scope&&env.SHARES_WORKSPACE==='1'?await (await import('../tools/workspace/host.mjs')).workspace({
+    ...scope,engine:labEngine,allowed:workspaceAllowed
+  }):null
   const checkout=scope&&env.SHARES_CHECKOUT==='1'?await createCheckout({...scope,engine:labEngine}):null
   const dispatch=scope&&env.SHARES_DISPATCH==='1'?await createDispatch({...scope,engine:labEngine,
     approval:()=>record(reportDevice.id)?.dispatchScope,
@@ -250,7 +254,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
         await persist(saved.filter(x=>x!==d));disconnect(id)
       } else {
         check(user.name===d.owner&&current(d)&&typeof data.operators==='boolean'&&typeof data.ai==='boolean')
-        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,labAccess:enabled&&data.ai?x.labAccess:undefined,cafeScope:enabled&&data.ai?x.cafeScope:undefined,dispatchScope:enabled&&data.ai?x.dispatchScope:undefined,cloud:cloud&&data.ai&&data.cloud===true}:x))
+        await persist(saved.map(x=>x===d?{...x,operators:data.operators,ai:enabled&&data.ai,labAccess:enabled&&data.ai?x.labAccess:undefined,workspacePolicy:enabled&&data.ai?x.workspacePolicy:undefined,cafeScope:enabled&&data.ai?x.cafeScope:undefined,dispatchScope:enabled&&data.ai?x.dispatchScope:undefined,cloud:cloud&&data.ai&&data.cloud===true}:x))
         r=rooms.get(id)
         if(r?.call?.role==='operator'&&!data.operators)stop(r,'revoked')
         if(!data.ai){r?.job?.abort();if(r)delete r.setup}
@@ -329,7 +333,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       await log(d.owner,'inbox-link',d.id,'approved')
       check(pending(r,d)===s&&record(d.id)===d&&!closed)
       const credential=key()
-      await persist(saved.map(x=>x===d?{...x,inboxKey:digest(credential),labAccess:undefined,cafeScope:undefined,dispatchScope:undefined}:x))
+      await persist(saved.map(x=>x===d?{...x,inboxKey:digest(credential),labAccess:undefined,workspacePolicy:undefined,cafeScope:undefined,dispatchScope:undefined}:x))
       delete r.setup
       return {credential}
     }
@@ -366,11 +370,20 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       check(eligibleForLab(r,d)&&data.enable!==(d.labAccess===labPolicy))
       // Replace any earlier per-project grants. Switching off must not
       // unexpectedly restore a narrower automatic grant.
-      await persist(saved.map(x=>x===d?{...x,labAccess:data.enable?labPolicy:undefined,
+      await persist(saved.map(x=>x===d?{...x,labAccess:data.enable?labPolicy:undefined,workspacePolicy:undefined,
         dispatchScope:undefined,cafeScope:undefined}:x))
-      if(!data.enable&&reportDevice?.id===r.id)await Promise.all([cafe?.revokeAccess(),dispatch?.revokeAccess(),checkout?.revokeAccess()])
+      if(!data.enable&&reportDevice?.id===r.id)await Promise.all([workspace?.revoke(),cafe?.revokeAccess(),dispatch?.revokeAccess(),checkout?.revokeAccess()])
       await log(d.owner,'lab-access',d.id,data.enable?'enabled':'revoked')
       return {ok:true,enabled:record(r.id)?.labAccess===labPolicy}
+    }
+    if(action==='workspaceAccess'||action==='workspace'){
+      check(workspace&&trusted()&&eligible()?.connected===r&&r.saved&&!r.native&&r.workspace24)
+      if(action==='workspace')return workspace.handle(r,data)
+      check(!writing&&Object.keys(data).length===3&&data.policy==='isolated-ts-v1'&&typeof data.enable==='boolean')
+      await persist(saved.map(x=>x===d?{...x,workspacePolicy:data.enable?data.policy:undefined}:x))
+      if(!data.enable)await workspace.revoke()
+      await log(d.owner,'workspace-access',d.id,data.enable?'enabled':'revoked')
+      return workspace.view(r)
     }
     if(action==='cafe'){
       check(cafe&&r.saved&&!r.native&&current(d)&&d.ai&&!d.paused)
@@ -454,12 +467,13 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     const c=r.call
     if(action==='status'){
       // Diagnostic only. Never use client capabilities to grant access.
+      if(workspace&&data.workspace24===true&&r.saved&&!r.native)r.workspace24=true
       if(cafe&&r.saved&&!r.native&&data.cafeFrames===2)r.cafeFrames=2
       const inv=r.invite,s=pending(r,d)
       const setup=s?.wait?{ref:s.ref,tag:s.tag,startup:s.startup,approved:!!s.approved}:undefined
       const status=canDownload(r,d)&&installer?{installed:!!d.inboxKey,online:!!nativeRoom(r.id),setup}:undefined
       const lab=eligibleForLab(r,d)?{policy:labPolicy,enabled:d.labAccess===labPolicy}:undefined
-      return {quick,aiOnly,lab,cafe:await cafe?.snapshot(r),dispatch:await dispatch?.snapshot(r),checkout:await checkout?.snapshot(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save,...(labs&&inv.save&&inv.ai?{labPolicy}:{})}:undefined,
+      return {quick,aiOnly,lab,workspace:workspace&&trusted()?workspace.view(r):undefined,cafe:await cafe?.snapshot(r),dispatch:await dispatch?.snapshot(r),checkout:await checkout?.snapshot(r),report:reports?.view(r),reportStatus:reports?.status(r),sample:r.webApp&&d?.ai&&work.display(r)?r.sample:undefined,desktop:status,inbox:canDownload(r,d)&&!d.inboxKey?env.SHARES_INBOX_SHA256:undefined,invite:inv?{owner:inv.owner,label:inv.label,ai:inv.ai,save:inv.save,...(labs&&inv.save&&inv.ai?{labPolicy}:{})}:undefined,
         device:d?{label:d.label,owner:d.owner,registered:!!r.saved,auto:d.auto===true,model:d.ai?ai?.model:undefined}:undefined,
         work:d?.ai?work.status(r):undefined,
         remaining:r.end-now(),armed:Math.max(0,r.armed-now()),
@@ -505,7 +519,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     c.answer=video(data.answer,'sendonly')
     return {ok:true}
   }
-  return {guest,controller,close(){closed=true;cafe?.close();dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
+  return {guest,controller,close(){closed=true;workspace?.close();cafe?.close();dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
 }
 
 // The field listener never serves console APIs. Only a separately configured
@@ -518,10 +532,15 @@ export async function portal(service,env={},port=0){
     const path=name==='join.html'?'/':'/'+name
     files.set(path,await readFile(new URL('../docs/'+name,import.meta.url)))
   }
+  if(env.SHARES_WORKSPACE==='1'){
+    for(const name of ['workspace.js','poster-studio/art.js'])files.set('/'+name,await readFile(new URL('../docs/'+name,import.meta.url)))
+    files.set('/',Buffer.from(files.get('/').toString().replace('<script src="/join.js">','<script src="/poster-studio/art.js"></script><script src="/workspace.js"></script><script src="/join.js">')))
+    files.set('/workspace-worker.js',Buffer.from(await (await import('../tools/workspace/bundle.mjs')).worker()))
+  }
   const hashes=k=>cafePins.map(v=>"'sha256-"+v[k]+"'").join(' ')
   const basePolicy="default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
   const cafePolicy=basePolicy+"; script-src 'self' "+hashes('script')+"; style-src 'self' "+hashes('style')
-  const compiler=env.SHARES_CAFE==='1'?gzipSync(await readFile(new URL('../node_modules/typescript/lib/typescript.js',import.meta.url)),{level:5}):null
+  const compiler=(env.SHARES_CAFE==='1'||env.SHARES_WORKSPACE==='1')?gzipSync(await readFile(new URL('../node_modules/typescript/lib/typescript.js',import.meta.url)),{level:5}):null
   // One authenticated stream per ticket, only on the guest listener. End it
   // periodically so a disconnected proxy cannot maintain a session indefinitely.
   const feeds=new Set()
@@ -562,6 +581,7 @@ export async function portal(service,env={},port=0){
         'X-Content-Type-Options':'nosniff','Permissions-Policy':'microphone=(), camera=(), display-capture=(self)',
         'Content-Security-Policy':['/checkout-worker.js','/dispatch-worker.js'].includes(req.url)?
           "default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'":
+          req.url==='/workspace-worker.js'?"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'":
           req.url==='/cafe-worker.js'?"default-src 'none'; script-src 'self'; connect-src 'none'":
           compiler&&req.url==='/'?cafePolicy:basePolicy,
         'Referrer-Policy':'no-referrer'})

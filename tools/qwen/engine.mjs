@@ -2,6 +2,7 @@ import {getLlama,LlamaChatSession} from 'node-llama-cpp'
 import {createReadStream} from 'node:fs'
 import {createHash} from 'node:crypto'
 const choices=[
+ ['workspace','Repair TypeScript.',{expression:{type:'string'}}],
  ['cafe','Repair the café website.',{amount:{enum:['single','quantity']},layout:{enum:['fixed','fluid']}}],
  ['dispatch','Repair a weighted interval planner.',{profit:{enum:['add','subtract']},boundary:{enum:['strict','inclusive']}}],
  ['checkout','Repair the checkout function.',{op:{enum:['add','sub']},floor:{type:'boolean'}}]]
@@ -27,7 +28,9 @@ export async function createEngine(modelPath){
      signal.throwIfAborted()
      await seq.clearHistory()
      const grammar=await llama.createGrammarForJsonSchema({type:'object',properties,additionalProperties:false,required:Object.keys(properties)})
-     chat=new LlamaChatSession({contextSequence:seq,systemPrompt:'You are debugging a software regression. Read the intended behavior, existing source and failed cases. Choose the changes that correct both issues. Reply as a JSON object only.'})
+     chat=new LlamaChatSession({contextSequence:seq,systemPrompt:project==='workspace'?
+       'You fix TypeScript. Write a replacement return expression using the function arguments. Respond with one JSON field named expression. No return keyword, comments, backticks or semicolon.':
+       'You are debugging a software regression. Read the intended behavior, existing source and failed cases. Choose the changes that correct both issues. Reply as a JSON object only.'})
      const text=await chat.prompt(input,{grammar,temperature:0,maxTokens:85,signal})
      return {text}
    }

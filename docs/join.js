@@ -238,6 +238,7 @@
      finally{$('labAllow').disabled=$('labOff').disabled=false}
    }
  }
+ const ws=typeof workspacePanel==='function'?workspacePanel({$,api,t,show}):null
  const cafeLab=typeof cafePanel==='function'?cafePanel({$,api,t,show}):null
  const dispatchLab=typeof dispatchPanel==='function'?dispatchPanel({$,api,t,show}):null
  const lab=typeof checkoutPanel==='function'?checkoutPanel({$,api,t,show}):null
@@ -279,7 +280,7 @@
    $('viewStatus').textContent=t('Sharing stopped','공유 종료')
  }
  function reset(){
-   show('agentNotice',false);cafeLab?.reset();dispatchLab?.reset();lab?.reset();agent?.reset();endFeed();release();ticket=info=null
+   show('agentNotice',false);ws?.reset();cafeLab?.reset();dispatchLab?.reset();lab?.reset();agent?.reset();endFeed();release();ticket=info=null
    reportedMode=shownSample=undefined
    show('webInstall',false);show('webInbox',false);show('webTrial',false)
    $('trialPhase').textContent=$('trialResult').textContent=''
@@ -454,7 +455,7 @@
    working=true
    const token=ticket
    try{
-     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion})
+     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws})
      if(ticket!==token)return
      info=row;last=Date.now();attempt=0
      const {invite,device,call}=row
@@ -468,7 +469,7 @@
      notice(device.label+' · '+device.owner+' · '+Math.ceil(row.remaining/60000)+t(' min left','분 남음'))
      show('forget',device.registered)
      show('autoPanel',device.registered)
-     displayLab(row)
+     displayLab(row);ws?.update(row.workspace)
      cafeLab?.update(row.cafe);dispatchLab?.update(row.dispatch);lab?.update(row.checkout);agent?.update(row.report,device);agentNotice(row)
      desktop(row);void webState(row)
      if(device.registered){

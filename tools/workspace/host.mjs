@@ -1,0 +1,145 @@
+import {join} from 'node:path'
+import {mkdir,readFile,unlink} from 'node:fs/promises'
+import {randomUUID} from 'node:crypto'
+import {Worker} from 'node:worker_threads'
+import {setTimeout as delay} from 'node:timers/promises'
+import {writeMailbox} from '../../developer/report-agent.mjs'
+import {checkProject,propose} from './project.mjs'
+import {patch,hash} from './core.mjs'
+const check=v=>{if(!v)throw Error('Workspace unavailable')}
+async function write(path,data){
+ for(let i=0;;i++){
+  try{return await writeMailbox(path,data)}
+  catch(e){if(i>=6||!['EPERM','EBUSY','EACCES'].includes(e.code))throw e;await delay(30*(i+1))}
+ }
+}
+const read=async p=>JSON.parse(await readFile(p,'utf8'))
+export function oracle(project){
+ return new Promise((resolve,reject)=>{
+   const w=new Worker(new URL('./oracle.mjs',import.meta.url),{workerData:project,resourceLimits:{maxOldGenerationSizeMb:192},execArgv:[]})
+   const timer=setTimeout(()=>void w.terminate(),12000)
+   w.on('message',row=>row?resolve(row):reject(Error('Build failed')))
+   w.once('error',reject)
+   w.once('exit',()=>{clearTimeout(timer);reject(Error('Worker stopped'))})
+ })
+}
+export async function workspace({dir,device,eligible,allowed,engine,now=Date.now}){
+ const root=join(dir,'workspace'),nonce=randomUUID(),cmd=join(root,'submit.json')
+ await mkdir(root,{recursive:true})
+ let job,session,spec,files,base,edit,answer,controller,closed=false,busy=false,stamp=0,last=''
+ let chain=Promise.resolve()
+ const serial=fn=>{const p=chain.then(fn);chain=p.catch(()=>{});return p}
+ const room=()=>eligible()?.connected
+ const live=()=>!closed&&session&&room()===session&&allowed()&&job?.active&&now()<job.deadline
+ const path=name=>join(root,name+'.json')
+ async function publish(){
+   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,allowed:allowed(),job}
+   const str=JSON.stringify(s)
+   if(str===last&&now()-stamp<3000)return
+   stamp=now()
+   await write(path('state'),{...s,updated:stamp})
+   last=str
+ }
+ async function stage(name,active=true){
+   job.stage=name;job.active=active
+   job.events.push([name,now()-job.started])
+   if(!active){
+     controller?.abort()
+     await write(path(job.id),job)
+   }
+   await publish()
+ }
+ async function refresh(){
+   if(job?.active&&!live())await stage(!allowed()?'revoked':room()!==session?'disconnected':'expired',false)
+ }
+ async function prepare(){
+   check(live())
+   files=patch(base,edit)
+   answer=await oracle({files,entry:spec.entry,cases:spec.cases})
+   check(live())
+   await stage('offered')
+ }
+ async function tick(){
+   if(closed||busy)return
+   busy=true
+   try{
+    await refresh()
+    let row
+    try{row=await read(cmd)}catch(e){if(e.code!=='ENOENT')throw e}
+    if(row){
+      await unlink(cmd)
+      if(row.nonce!==nonce||Math.abs(now()-row.at)>15000||!allowed()||!room()?.workspace24||job?.active||!/^[a-f0-9-]{36}$/.test(row.id))return
+      checkProject(row.spec)
+      spec=row.spec
+      session=room()
+      controller=new AbortController()
+      base=spec.files;edit=spec.change
+      job={id:row.id,name:spec.name,started:now(),deadline:now()+240000,events:[],attempts:[],rev:0,
+        files:Object.keys(base),initial:await hash(base),change:edit,total:spec.cases.length}
+      await stage('validating')
+      await prepare()
+    }
+    await publish()
+   }catch{if(job?.active)await stage('failed',false)}
+   finally{busy=false}
+ }
+ const timer=setInterval(()=>{if(!busy)void serial(tick).catch(()=>{})},600)
+ const view=r=>r===room()?{allowed:allowed(),job:job&&{id:job.id,name:job.name,stage:job.stage,rev:job.rev,total:job.total,passed:job.attempts.at(-1)?.passed,active:job.active}}:undefined
+ function repair(){
+   const pending=job
+   const signal=controller.signal
+   const valid=()=>job===pending&&live()&&job.stage==='repairing'
+   void propose(engine,spec,files,answer.values,signal).then(fix=>serial(async()=>{
+     if(!valid())return
+     base=files;edit=fix
+     job.rev++;job.model=engine.list.find(e=>e.id==='llama'||e.id==='ollama')?.model
+     job.fix=fix
+     await stage('patching')
+     await prepare()
+   })).catch(()=>serial(async()=>{if(job===pending&&job.active)await stage('repair-failed',false)}))
+ }
+ async function handle(r,m){
+  return serial(async()=>{
+   await refresh()
+   check(r===session&&live()&&m.id===job.id&&m.rev===job.rev)
+   if(m.op==='cancel'){await stage('cancelled',false);return {ok:true}}
+   if(m.op==='take'){
+    check(job.stage==='offered')
+    await stage('editing')
+    return {files:job.rev?undefined:base,edit,entry:spec.entry,cases:spec.cases,base:await hash(base)}
+   }
+   if(m.op==='saved'){
+    check(job.stage==='editing'&&m.source===answer.source)
+    await stage('building')
+    return {ok:true}
+   }
+   if(m.op==='built'){
+    check(job.stage==='building'&&m.digest===answer.digest&&m.source===answer.source)
+    await stage('running')
+    return {ok:true}
+   }
+   if(m.op==='result'){
+    check(job.stage==='running'&&m.digest===answer.digest)
+    if(JSON.stringify(m.values)!==JSON.stringify(answer.values)){await stage('mismatch',false);return {ok:false}}
+    const failures=m.values.flatMap((v,i)=>v===spec.expected[i]?[]:[{input:spec.cases[i],expected:spec.expected[i],actual:v}])
+    const row={source:answer.source,digest:answer.digest,passed:m.values.length-failures.length,failures}
+    if(m.preview){
+      check(typeof m.preview==='string'&&m.preview.length<=22000&&/^data:image\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(m.preview))
+      await write(path(job.id+'-preview-'+job.rev),{preview:m.preview})
+      row.preview=true
+    }
+    job.attempts.push(row)
+    if(!failures.length){
+      await write(path(job.id+'-files'),files)
+      await stage('verified',false)
+    }else if(!job.rev){
+      await stage('repairing');repair()
+    }else await stage('failed',false)
+    return {ok:true}
+   }
+   throw Error('Invalid stage')
+  })
+ }
+ return {view,handle,revoke:()=>serial(async()=>{if(job?.active)await stage('revoked',false);await publish()}),
+   close(){closed=true;clearInterval(timer);controller?.abort()}}
+}

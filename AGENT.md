@@ -1,4 +1,10 @@
-# ShareS Agent v2.3.1 development build
+# ShareS Agent v2.4.0 development build
+
+## TypeScript workspace
+
+[Run Afterglow or bring a small TypeScript project](tools/workspace/README.md). The approved second browser edits and builds a copy, executes integer tests and can retry once with a return expression generated on the host. A separate, revocable workspace permission is required once per registration. Older approvals retain their original scope.
+
+## Built-in projects
 
 The host offers named tasks to a registered device. See [Moru](projects/cafe/README.md) for v2.3 laptop builds, browser screen tests and order verification. See [Dispatch](projects/dispatch/README.md) for the v2.2 project build, repeat approval and stress test. The receiver performs the calculation locally. A laptop with no model or AI account can do this work. No terminal, remote script, screen sharing or general filesystem tool is exposed.
 
@@ -38,7 +44,7 @@ Choose the actual laptop label in place of Test laptop. An attached Windows Inbo
 
 ## Run the three projects with embedded Qwen
 
-The December 30 trial used the CPU version of Qwen2.5-1.5B-Instruct Q4_K_M on the host. You can run the same repair choices with the optional [Node adapter](tools/qwen/engine.mjs). The laptop needs only the registered browser. This adapter handles the three reviewed repairs and does not add a general chat or network endpoint.
+The December 30 trial used the CPU version of Qwen2.5-1.5B-Instruct Q4_K_M on the host. You can run the same repair choices with the optional [Node adapter](tools/qwen/engine.mjs). The laptop needs only the registered browser. This adapter handles the three reviewed repairs and workspace expression generation and does not add a general chat or network endpoint.
 
 1. Finish [host setup](#host-setup), enable all three projects, and stop the existing center. Keep the registration, HTTPS guest configuration and target selection in the current PowerShell session. Use a machine with a supported prebuilt CPU backend. The regular setup works without these optional dependencies.
 2. Obtain [the pinned GGUF](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/blob/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf) from Qwen and review the model license. The adapter checks the file digest before loading it.

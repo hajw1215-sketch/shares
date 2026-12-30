@@ -1,0 +1,118 @@
+{
+  "name": "Afterglow",
+  "files": [
+    "event.ts",
+    "fit.ts",
+    "layout.ts"
+  ],
+  "entry": "layout.ts",
+  "change": {
+    "file": "event.ts",
+    "line": 1,
+    "before": "export const title = \"DUSK\"",
+    "after": "export const title = \"AFTERGLOW\""
+  },
+  "repair": {
+    "file": "fit.ts",
+    "line": 2,
+    "contract": "The poster title must fit its safe area. Keep the preferred letter width unless it exceeds the layout limit. In that case shrink it to the limit. Both parameters are positive pixel sizes."
+  },
+  "tests": [
+    {
+      "args": [
+        1080,
+        60,
+        176
+      ],
+      "expected": 106
+    },
+    {
+      "args": [
+        1920,
+        60,
+        176
+      ],
+      "expected": 176
+    },
+    {
+      "args": [
+        720,
+        36,
+        150
+      ],
+      "expected": 72
+    },
+    {
+      "args": [
+        1440,
+        40,
+        140
+      ],
+      "expected": 140
+    },
+    {
+      "args": [
+        640,
+        32,
+        110
+      ],
+      "expected": 64
+    },
+    {
+      "args": [
+        1200,
+        60,
+        180
+      ],
+      "expected": 120
+    },
+    {
+      "args": [
+        1080,
+        60,
+        90
+      ],
+      "expected": 90
+    },
+    {
+      "args": [
+        1600,
+        80,
+        200
+      ],
+      "expected": 160
+    },
+    {
+      "args": [
+        2048,
+        120,
+        154
+      ],
+      "expected": 154
+    },
+    {
+      "args": [
+        1080,
+        90,
+        180
+      ],
+      "expected": 100
+    },
+    {
+      "args": [
+        540,
+        30,
+        72
+      ],
+      "expected": 53
+    },
+    {
+      "args": [
+        1350,
+        72,
+        105
+      ],
+      "expected": 105
+    }
+  ]
+}

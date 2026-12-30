@@ -144,3 +144,5 @@
 #cafeCanvas{margin:16px 0 0;overflow:hidden;background:#edf2e9;border-radius:12px;position:relative}
 #cafeFrame{display:block;position:absolute;top:0;left:50%;border:0;transform-origin:center top;translate:-50% 0;max-width:none}
 #cafeResults{font:14px/1.85 Consolas,monospace;background:#123c32;color:#ecf8e6;white-space:pre-wrap;padding:10px 16px;border-radius:12px}
+
+#wsImage{width:min(100%,320px);height:auto;border-radius:8px}#wsDiff{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}

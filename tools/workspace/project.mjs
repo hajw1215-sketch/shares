@@ -1,0 +1,48 @@
+import {readFile,lstat} from 'node:fs/promises'
+import {join} from 'node:path'
+import {patch,validate} from './core.mjs'
+const check=x=>{if(!x)throw Error('Invalid workspace manifest or source')}
+export async function loadProject(dir){
+ async function read(name,max){
+  const path=join(dir,name),st=await lstat(path)
+  check(st.isFile()&&st.size<=max)
+  return (await readFile(path,'utf8')).replace(/\r\n/g,'\n')
+ }
+ const m=JSON.parse(await read('workspace.json',32768))
+ check(Array.isArray(m.files)&&m.files.length<=12&&new Set(m.files).size===m.files.length)
+ const files={}
+ for(const name of m.files){
+   check(typeof name==='string'&&/^[a-z][a-z0-9_-]{0,39}\.ts$/.test(name))
+   files[name]=await read(name,8192)
+ }
+ const cases=m.tests.map(t=>t.args),expected=m.tests.map(t=>t.expected)
+ const job={name:m.name,entry:m.entry,files,cases,expected,change:m.change??null,repair:m.repair}
+ checkProject(job)
+ return job
+}
+export function checkProject(j){
+ validate(j)
+ check(typeof j.name==='string'&&/^[a-zA-Z][a-zA-Z0-9 _-]{0,44}$/.test(j.name))
+ check(Array.isArray(j.expected)&&j.expected.length===j.cases.length&&j.expected.every(Number.isSafeInteger))
+ const files=patch(j.files,j.change)
+ validate({...j,files})
+ const {file,line,contract}=j.repair
+ check(Object.hasOwn(files,file)&&Number.isInteger(line)&&typeof contract==='string'&&contract.length>0&&contract.length<=500)
+ check(/^\s*return\s+[^;\r\n]+;?\s*$/.test(files[file].split('\n')[line-1]||''))
+}
+export async function propose(engine,j,files,values,signal){
+ const {file,line,contract}=j.repair
+ const before=files[file].split('\n')[line-1]
+ const failed=values.flatMap((actual,i)=>actual===j.expected[i]?[]:[{input:j.cases[i],actual,expected:j.expected[i]}])
+ const provider=engine?.list?.find(p=>['llama','ollama'].includes(p.id)&&!p.image&&!p.cloud)
+ if(!provider||!failed.length)throw Error('No local repair available')
+ const input='Repair TypeScript. '+contract+'\nFile '+file+'\n'+files[file].slice(0,1600)+
+   '\nFailed project-level tests: '+JSON.stringify(failed.slice(0,4))+
+   '\nReplace only the expression after return on line '+line+'. Reply with JSON {"expression":"..."} using the function parameters.'
+ const {text}=await engine.prepare({provider:provider.id,mode:'chat',lang:'en',input},false)(AbortSignal.any([signal,AbortSignal.timeout(60000)]))
+ const expr=JSON.parse(text).expression
+ check(typeof expr==='string'&&/^[A-Za-z0-9_ .,+*/%?:<>=!&|()-]{1,220}$/.test(expr)&&!expr.includes('//')&&!expr.includes('/*'))
+ const edit={file,line,before,after:before.match(/^\s*/)[0]+'return '+expr.trim()}
+ patch(files,edit)
+ return edit
+}
