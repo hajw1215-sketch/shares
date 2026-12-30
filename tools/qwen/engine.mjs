@@ -1,0 +1,37 @@
+import {getLlama,LlamaChatSession} from 'node-llama-cpp'
+import {createReadStream} from 'node:fs'
+import {createHash} from 'node:crypto'
+const choices=[
+ ['cafe','Repair the café website.',{amount:{enum:['single','quantity']},layout:{enum:['fixed','fluid']}}],
+ ['dispatch','Repair a weighted interval planner.',{profit:{enum:['add','subtract']},boundary:{enum:['strict','inclusive']}}],
+ ['checkout','Repair the checkout function.',{op:{enum:['add','sub']},floor:{type:'boolean'}}]]
+
+// Optional CPU adapter. Never accept a model path or a prompt from a guest.
+export async function createEngine(modelPath){
+ if(!modelPath) throw Error('Set SHARES_QWEN_GGUF to the local model file.')
+ const hash=createHash('sha256')
+ for await(const chunk of createReadStream(modelPath))hash.update(chunk)
+ if(hash.digest('hex')!=='6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e')
+   throw Error('Expected the reviewed Qwen2.5 1.5B Instruct Q4_K_M model.')
+ const llama=await getLlama({gpu:false,build:'never',progressLogs:false})
+ const model=await llama.loadModel({modelPath,gpuLayers:0})
+ const context=await model.createContext({contextSize:3072,threads:5,sequences:1})
+ const seq=context.getSequence()
+ let busy=false
+ async function ask(input,signal){
+   const [project,,properties]=choices.find(([,prefix])=>input.startsWith(prefix))||[]
+   if(!project||input.length>4000||busy)throw Error('Unavailable')
+   busy=true
+   let chat
+   try{
+     signal.throwIfAborted()
+     await seq.clearHistory()
+     const grammar=await llama.createGrammarForJsonSchema({type:'object',properties,additionalProperties:false,required:Object.keys(properties)})
+     chat=new LlamaChatSession({contextSequence:seq,systemPrompt:'You are debugging a software regression. Read the intended behavior, existing source and failed cases. Choose the changes that correct both issues. Reply as a JSON object only.'})
+     const text=await chat.prompt(input,{grammar,temperature:0,maxTokens:85,signal})
+     return {text}
+   }
+   finally{chat?.dispose();busy=false}
+ }
+ return {list:[{id:'llama',model:'Qwen2.5-1.5B-Instruct'}],prepare:({input})=>signal=>ask(input,signal)}
+}

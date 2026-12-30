@@ -36,6 +36,22 @@ node developer/center.mjs
 
 Choose the actual laptop label in place of Test laptop. An attached Windows Inbox takes precedence over the browser. If using the browser alone, leave the native client unlinked. The browser needs HTTPS and a file picker such as Chrome's. Do not proceed through a certificate error.
 
+## Run the three projects with embedded Qwen
+
+The December 30 trial used the CPU version of Qwen2.5-1.5B-Instruct Q4_K_M on the host. You can run the same repair choices with the optional [Node adapter](tools/qwen/engine.mjs). The laptop needs only the registered browser. This adapter handles the three reviewed repairs and does not add a general chat or network endpoint.
+
+1. Finish [host setup](#host-setup), enable all three projects, and stop the existing center. Keep the registration, HTTPS guest configuration and target selection in the current PowerShell session. Use a machine with a supported prebuilt CPU backend. The regular setup works without these optional dependencies.
+2. Obtain [the pinned GGUF](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/blob/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf) from Qwen and review the model license. The adapter checks the file digest before loading it.
+3. From the preview repository root, use your local path and start the center with the following commands.
+
+```powershell
+npm ci --prefix tools/qwen --ignore-scripts
+$env:SHARES_QWEN_GGUF = 'C:\Models\qwen2.5-1.5b-instruct-q4_k_m.gguf'
+node tools/qwen/center.mjs
+```
+
+4. Keep the approved guest tab open. Run `npm run projects:trial` from a second terminal on the host. Check the printed method for **each** project. `local-model` means the model proposal passed validation. `bounded-search` means the host searched allowed edits after a missing, late or rejected proposal. A green test alone cannot tell you which path ran.
+
 ## Codex on the host
 
 These steps add a local stdio server to the current user's Codex configuration. Use a reviewed copy of the two files. Install only once. If the server already exists, inspect its path with `codex mcp get shares-report` first.

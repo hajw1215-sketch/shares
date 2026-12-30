@@ -75,6 +75,33 @@ test('registered browser, one approval, same tests on both builds and matching r
   assert.equal(build.digest,retry.artifact.digest)
   await assert.rejects(guest(result(retry)))
 })
+test('an embedded host model can propose a fix only after the browser returns its failures',async t=>{
+  const {dir,tool}=await fixture(t)
+  const inputs=[]
+  const projectEngine={list:[{id:'llama'}],prepare:({input})=>async()=>{
+    inputs.push(input)
+    return {text:JSON.stringify({op:'sub',floor:true})}
+  }}
+  await writeFile(join(dir,'browsers.json'),JSON.stringify([{...device,fingerprint:fingerprint('c')}]))
+  const hub=await desk({dir,identity:()=>device.binding,audit,env:{
+    SHARES_REPORT_DEVICE:device.id,SHARES_CHECKOUT:'1',projectEngine
+  }})
+  t.after(()=>hub.close())
+  const {ticket}=await hub.guest({action:'resume',automatic:true},'c'.repeat(64))
+  const guest=data=>hub.guest(data,ticket)
+  const read=async()=>(await guest({action:'status'})).checkout
+  await tool('checkout')
+  const offer=await waitFor(read,'waiting')
+  const {checkout:first}=await guest(consent(offer))
+  assert.equal(inputs.length,0)
+  await guest(result(first))
+  const retry=await waitFor(read,'retry')
+  assert.equal(inputs.length,1)
+  assert.match(inputs[0],/Failed tests from the second computer/)
+  const {checkout:done}=await guest(result(retry))
+  assert.equal(done.stage,'verified')
+  assert.equal(done.repair.method,'local-model')
+})
 async function local(t){
   const {dir,tool}=await fixture(t)
   let time=Date.now(),room={}

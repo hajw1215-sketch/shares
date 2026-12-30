@@ -144,8 +144,10 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     (d.labAccess===labPolicy||(reportDevice&&d.id===reportDevice.id&&labEligible(d)&&eligible()?.connected===r)))
   const scope=!quick&&reportDevice?{dir,device:reportDevice,audit,now,eligible,trusted}:null
   const reports=scope?await createReportAgent(scope):null
-  const checkout=scope&&env.SHARES_CHECKOUT==='1'?await createCheckout({...scope,engine}):null
-  const dispatch=scope&&env.SHARES_DISPATCH==='1'?await createDispatch({...scope,engine,
+  // The host may supply an in-process repair model without exposing it to chat.
+  const labEngine=typeof env.projectEngine?.prepare==='function'?env.projectEngine:engine
+  const checkout=scope&&env.SHARES_CHECKOUT==='1'?await createCheckout({...scope,engine:labEngine}):null
+  const dispatch=scope&&env.SHARES_DISPATCH==='1'?await createDispatch({...scope,engine:labEngine,
     approval:()=>record(reportDevice.id)?.dispatchScope,
     async saveApproval(value){
       const d=record(reportDevice.id)
@@ -153,7 +155,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       await persist(saved.map(v=>v===d?{...v,dispatchScope:value}:v))
     }
   }):null
-  const cafe=scope&&env.SHARES_CAFE==='1'?await createCafe({...scope,engine,
+  const cafe=scope&&env.SHARES_CAFE==='1'?await createCafe({...scope,engine:labEngine,
     approval:()=>record(reportDevice.id)?.cafeScope,
     async saveApproval(value){
       const d=record(reportDevice.id)
