@@ -1,0 +1,156 @@
+{
+  "name": "Afterglow",
+  "events": [
+    [
+      "validating",
+      3
+    ],
+    [
+      "offered",
+      531
+    ],
+    [
+      "editing",
+      1133
+    ],
+    [
+      "building",
+      1877
+    ],
+    [
+      "running",
+      2014
+    ],
+    [
+      "repairing",
+      2552
+    ],
+    [
+      "patching",
+      7527
+    ],
+    [
+      "offered",
+      7998
+    ],
+    [
+      "editing",
+      9253
+    ],
+    [
+      "building",
+      9943
+    ],
+    [
+      "running",
+      10071
+    ],
+    [
+      "verified",
+      10421
+    ]
+  ],
+  "attempts": [
+    {
+      "source": "c9b9058a498740cbaa00cb353b64b4fbb1f1754b19814a4d6db425943421bde7",
+      "digest": "341461ea93d9c130327ce42b80978dd3839d1e7899ddac08c68d4e36959c3178",
+      "passed": 5,
+      "failures": [
+        {
+          "input": [
+            1080,
+            60,
+            176
+          ],
+          "expected": 106,
+          "actual": 176
+        },
+        {
+          "input": [
+            720,
+            36,
+            150
+          ],
+          "expected": 72,
+          "actual": 150
+        },
+        {
+          "input": [
+            640,
+            32,
+            110
+          ],
+          "expected": 64,
+          "actual": 110
+        },
+        {
+          "input": [
+            1200,
+            60,
+            180
+          ],
+          "expected": 120,
+          "actual": 180
+        },
+        {
+          "input": [
+            1600,
+            80,
+            200
+          ],
+          "expected": 160,
+          "actual": 200
+        },
+        {
+          "input": [
+            1080,
+            90,
+            180
+          ],
+          "expected": 100,
+          "actual": 180
+        },
+        {
+          "input": [
+            540,
+            30,
+            72
+          ],
+          "expected": 53,
+          "actual": 72
+        }
+      ],
+      "preview": true
+    },
+    {
+      "source": "717342461ddba7c6fa298ce26dc616c079cc07ead2fcd509a9827d9dbb0f88f0",
+      "digest": "13cb1882b2b1661dd71924f33b415d6cab476b6f3d02b8e0079021bfd27ee87c",
+      "passed": 12,
+      "failures": [],
+      "preview": true
+    }
+  ],
+  "rev": 1,
+  "files": [
+    "event.ts",
+    "fit.ts",
+    "layout.ts"
+  ],
+  "initial": "fa57388bff2267c449b0d7e379dd0565ca89b212c7a2d7ae60855d2675efe1b0",
+  "change": {
+    "file": "event.ts",
+    "line": 1,
+    "before": "export const title = \"DUSK\"",
+    "after": "export const title = \"AFTERGLOW\""
+  },
+  "total": 12,
+  "stage": "verified",
+  "active": false,
+  "model": "Qwen2.5-1.5B-Instruct",
+  "fix": {
+    "file": "fit.ts",
+    "line": 2,
+    "before": "  return preferred",
+    "after": "  return Math.min(preferred, limit)"
+  }
+}
