@@ -128,5 +128,29 @@ $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.e
 window.addEventListener('resize',cart)
 window.addEventListener('storage',e=>{if(e.key===key&&modal.open&&$('ttl')?.textContent===t('주문 현황','Orders'))board()})
 page()
-if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./offline.js',{scope:'./'}).catch(()=>{})
+// A checkout holds the current UI. Refresh only after the order or inactivity timeout.
+if(('https:'===location.protocol||location.hostname==='127.0.0.1')&&'serviceWorker' in navigator){
+ let last=Date.now(),reload=false,swapping=false,reg
+ const touched=()=>{last=Date.now()}
+ for(const name of ['pointerdown','keydown','input'])addEventListener(name,touched,true)
+ const safe=()=>!bag.length&&!modal.open&&!document.body.classList.contains('bag')&&Date.now()-last>8000
+ function apply(){
+   if(swapping||!safe())return
+   if(reload){swapping=true;location.reload();return}
+   reg?.waiting?.postMessage('activate-when-idle')
+ }
+ let controller=navigator.serviceWorker.controller
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(controller)reload=true
+   controller=navigator.serviceWorker.controller
+   apply()
+ })
+ navigator.serviceWorker.register('./offline.js',{scope:'./',updateViaCache:'none'}).then(r=>{
+   reg=r
+   const check=()=>{if(navigator.onLine)reg.update().catch(()=>{})}
+   addEventListener('online',check)
+   setInterval(check,60000)
+   setInterval(apply,1500)
+ }).catch(()=>{})
+}
 })()
