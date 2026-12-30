@@ -1,5 +1,15 @@
 # ShareS Agent · development builds
 
+## Checkout recovery on two PCs
+
+[Watch the 30-second replay](https://hajw1215-sketch.github.io/shares/replay/) · [Inspect the sample results](https://hajw1215-sketch.github.io/shares/replay/run.json)
+
+An approved browser ran eight orders. After its first receipt we stopped the ShareS host process. The supervisor restarted it and the same registration reconnected. Local Qwen chose subtraction and a zero floor. After 72 host checks the laptop returned 8/8. Elapsed time from job start was 24.495 seconds on this pair. The film illustrates the recorded events. It is not a desktop recording.
+
+Enable automatic reconnect and device approval for the built-in checkout test. Leave the tab open. A supervised host restart can resume the first test, a repair or the retry within the original 120 seconds. The restarted host verifies the registered device binding and recomputes the expected first results, then rebuilds the reviewed module from local source. The client accepts pinned builds only. A one-time grant does not carry over. Removing approval, changing registrations or missing the deadline prevents resumption. This behavior is specific to checkout. The host supervisor must already be configured to restart the process.
+
+Run `node --test test/checkout.test.mjs test/checkout-build.test.mjs` for disconnect, replay and cancellation coverage.
+
 ## Windows update pilot · 2.6 preview
 
 [Windows build, repair and signing workflow](tools/kiosk/WINDOWS.md) · [Host acceptance record](assets/native-260.json). Ciao.exe passed all eight checkout cases after local AI repair. The second PC matched both builds in a browser. Windows installation and automatic restart on that PC remain unverified.

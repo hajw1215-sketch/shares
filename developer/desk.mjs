@@ -153,7 +153,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
   const frame=workspace&&env.SHARES_FRAME==='1'?await (await import('../tools/kiosk/loop.mjs')).frameLoop({
     ...scope,engine:labEngine,allowed:workspaceAllowed
   }):null
-  const checkout=scope&&env.SHARES_CHECKOUT==='1'?await createCheckout({...scope,engine:labEngine}):null
+  const checkout=scope&&env.SHARES_CHECKOUT==='1'?await createCheckout({...scope,engine:labEngine,automatic:()=>record(reportDevice.id)?.auto===true}):null
   const dispatch=scope&&env.SHARES_DISPATCH==='1'?await createDispatch({...scope,engine:labEngine,
     approval:()=>record(reportDevice.id)?.dispatchScope,
     async saveApproval(value){

@@ -143,3 +143,70 @@ for(const scenario of ['revoked','disconnected','expired','cancelled']){
     await assert.rejects(pass(result(before)))
   })
 }
+
+for(const interruption of ['first','repairing','retry','changed device','revoked','deadline','mismatched sample','cancel']){
+  test('restart during approved checkout · '+interruption,async t=>{
+    const {dir,tool}=await fixture(t)
+    let time=Date.now(),room={},enabled=true
+    const opts={dir,device,audit,now:()=>time,eligible:()=>({connected:room}),trusted:()=>enabled,automatic:()=>true}
+    const engine={list:[{id:'llama'}],prepare:()=>async signal=>new Promise((_,reject)=>{
+      if(signal.aborted)reject(Error())
+      else signal.addEventListener('abort',()=>reject(Error()),{once:true})
+    })}
+    const before=await createCheckout({...opts,engine:interruption==='retry'?undefined:engine})
+    t.after(()=>before.close())
+    const {id}=await tool('checkout')
+    await before.tick()
+    const first=before.view(room)
+    if(interruption!=='first')await before.handle(room,result(first))
+    if(interruption==='retry')await waitFor(()=>before.view(room),'retry')
+    before.close()
+    const old=room
+    room=null
+    if(interruption==='changed device')opts.device={...device,binding:'new'}
+    if(interruption==='revoked')enabled=false
+    if(interruption==='deadline')time+=120001
+    if(interruption==='cancel')await tool('checkout_cancel',{id})
+    if(interruption==='mismatched sample'){
+      const path=join(dir,'report-agent','checkout.json')
+      const data=JSON.parse(await readFile(path))
+      data.job.results[0].values[0]++
+      await writeFile(path,JSON.stringify(data))
+    }
+    const after=await createCheckout(opts)
+    t.after(()=>after.close())
+    time+=1000;room={}
+    await after.tick()
+    assert.equal(after.view(old),undefined)
+    if(interruption==='cancel'){assert.equal((await tool()).job.stage,'cancelled');return}
+    if(!['first','repairing','retry'].includes(interruption)){
+      assert.equal(after.view(room),undefined);return
+    }
+    if(interruption==='first')await after.handle(room,result(after.view(room)))
+    const retry=await waitFor(()=>after.view(room),'retry')
+    assert.equal(retry.id,id)
+    assert.equal(retry.expires,first.expires)
+    await after.handle(room,result(retry))
+    const completed=(await tool()).job
+    assert.equal(completed.stage,'verified')
+    assert.equal(completed.reconnects,1)
+    assert.equal(completed.hostRestarts,1)
+    assert.deepEqual(completed.results.map(r=>r.passed),[2,8])
+  })
+}
+test('only the new saved browser session can submit after reconnect',async t=>{
+  const {dir,tool}=await fixture(t)
+  let room={}
+  const old=room
+  const runner=await createCheckout({dir,device,audit,eligible:()=>({connected:room}),trusted:()=>true,automatic:()=>true})
+  t.after(()=>runner.close())
+  await tool('checkout')
+  await runner.tick()
+  const first=runner.view(old)
+  room=null;await runner.tick()
+  room={};await runner.tick()
+  await assert.rejects(runner.handle(old,result(first)))
+  await runner.handle(room,result(first))
+  assert.equal((await tool()).job.reconnects,1)
+  await waitFor(()=>runner.view(room),'retry')
+})

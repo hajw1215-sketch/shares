@@ -1,17 +1,20 @@
 import {join} from 'node:path'
 import {mkdir,unlink} from 'node:fs/promises'
-import {randomUUID} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import {loadMailbox,writeMailbox} from './report-agent.mjs'
-import {checkoutBuild,runPrices,repair,sales,reference} from './checkout-build.mjs'
+import {checkoutBuild,runPrices,repair,sales,reference,patch} from './checkout-build.mjs'
 const check=x=>{if(!x)throw Error('Checkout unavailable')}
 const timed=new Set(['waiting','first','repairing','retry','baseline'])
 const stages=new Set(['first','retry','baseline'])
 const totals=sales.map(reference)
-export async function createCheckout({dir,device,eligible,trusted=()=>false,audit,engine,now=Date.now}){
+export async function createCheckout({dir,device,eligible,trusted=()=>false,automatic=()=>false,audit,engine,now=Date.now}){
   const root=join(dir,'report-agent'),run=randomUUID()
   const state=join(root,'checkout.json'),command=join(root,'checkout-command.json')
   await mkdir(root,{recursive:true,mode:0o700})
   let job=null,session,artifact,controller,closed=false,busy=false,previous='',last=0,queue=Promise.resolve()
+  const binding=createHash('sha256').update(JSON.stringify([device.id,device.binding,device.fingerprint])).digest('hex')
+  const renewable=()=>job?.deviceApproval&&trusted()&&automatic()&&!!eligible()
+  let resuming=false,previousRun
   function serial(fn){
     const next=queue.then(fn)
     queue=next.catch(()=>{})
@@ -22,7 +25,7 @@ export async function createCheckout({dir,device,eligible,trusted=()=>false,audi
     return d?.connected&&!d.connected.native?d.connected:null
   }
   async function persist(){
-    const out={run,device:device.label,connected:!!browser(),deviceApproval:trusted(),granted:trusted(),job}
+    const out={run,binding,device:device.label,connected:!!browser(),deviceApproval:trusted(),granted:trusted(),job}
     const text=JSON.stringify(out)
     if(previous===text&&now()-last<4000)return
     await writeMailbox(state,{...out,updated:now()})
@@ -40,14 +43,26 @@ export async function createCheckout({dir,device,eligible,trusted=()=>false,audi
   }
   async function refresh(){
     if(!job?.active)return
-    if(closed||!eligible()||job.deviceApproval&&!trusted())await change('revoked')
+    if(closed)return
+    if(!eligible()||job.deviceApproval&&!trusted())await change('revoked')
     else if(job.expires<=now())await change('expired')
-    else if(session&&session!==browser())await change('disconnected')
+    else if(resuming||session&&session!==browser()){
+      if(!renewable()){resuming=false;return change('disconnected')}
+      const next=browser()
+      if(!next){resuming=true;return}
+      const resumedHost=resuming&&!session
+      session=next;resuming=false
+      job.reconnects=(job.reconnects||0)+1
+      job.resumedAt=now()
+      await persist()
+      if(resumedHost&&job.stage==='repairing')correct(artifact,job.results[0].values)
+    }
   }
   async function start(r,automatic){
     session=r
     job.deviceApproval=automatic
-    job.expires=now()+120000
+    job.started=now()
+    job.expires=job.started+120000
     try{
       const first=await checkoutBuild('first')
       await refresh()
@@ -62,9 +77,10 @@ export async function createCheckout({dir,device,eligible,trusted=()=>false,audi
       const req=await loadMailbox(command)
       if(req){
         try{
-          if(req.run===run&&Math.abs(now()-req.at)<30000&&typeof req.id==='string'&&/^[a-f0-9-]{36}$/.test(req.id)){
+          const pendingCancel=previousRun&&req.run===previousRun&&req.action==='checkout_cancel'
+          if((req.run===run||pendingCancel)&&Math.abs(now()-req.at)<30000&&typeof req.id==='string'&&/^[a-f0-9-]{36}$/.test(req.id)){
             if(req.action==='checkout'&&!job?.active&&eligible()){
-              session=null
+              session=null;resuming=false;previousRun=undefined
               controller=new AbortController()
               job={id:req.id,priorApproval:trusted(),expires:now()+3600000,results:[]}
               await change('waiting')
@@ -79,6 +95,7 @@ export async function createCheckout({dir,device,eligible,trusted=()=>false,audi
   function correct(first,values){
     const id=job.id,signal=controller.signal
     void repair(first,values,engine,signal).catch(()=>null).then(fix=>serial(async()=>{
+      if(closed||signal.aborted)return
       await refresh()
       if(closed||job.id!==id||job.stage!=='repairing'||signal.aborted)return
       if(!fix)return fallback()
@@ -96,7 +113,7 @@ export async function createCheckout({dir,device,eligible,trusted=()=>false,audi
     catch{await change('failed')}
   }
   function view(r){
-    if(closed||!job||!r||r!==browser()||session&&r!==session||job.active&&job.expires<=now())return
+    if(closed||resuming||!job||!r||r!==browser()||session&&r!==session||job.active&&job.expires<=now())return
     if(job.deviceApproval&&!trusted()&&job.active)return
     const {id,stage,results,repair,expires}=job
     return {id,stage,results,repair,expires,artifact:artifact?{digest:artifact.digest,bytes:artifact.bytes}:undefined}
@@ -144,6 +161,32 @@ export async function createCheckout({dir,device,eligible,trusted=()=>false,audi
     })
   }
   const snapshot=r=>serial(()=>structuredClone(view(r)))
+  // Rebuild from the reviewed fixture. No module bytes or executable source from disk.
+  async function recover(){
+    const saved=await loadMailbox(state).catch(()=>null)
+    const j=saved?.job
+    if(!j?.active||!j.deviceApproval||saved.binding!==binding||!trusted()||!automatic()||!eligible())return
+    if(!/^[a-f0-9-]{36}$/.test(j.id)||!Number.isSafeInteger(j.started)||j.started>now()||
+       j.expires!==j.started+120000||j.expires<=now()||!['first','repairing','retry'].includes(j.stage)||
+       !Array.isArray(j.results)||j.results.length!==(j.stage==='first'?0:1))return
+    if(await loadMailbox(join(root,'checkout-'+j.id+'.json')))return
+    const first=await checkoutBuild('first')
+    let current=first
+    if(j.results.length){
+      const row=j.results[0]
+      if(row?.stage!=='first'||!row.matches||row.digest!==first.digest||row.passed!==2||
+         JSON.stringify(row.values)!==JSON.stringify(runPrices(first)))return
+    }
+    if(j.stage==='retry'){
+      if(j.repair?.edit?.op!=='sub'||j.repair.edit.floor!==true||j.repair.checks!==72)return
+      current=await patch(first.source,j.repair.edit)
+      if(!runPrices(current).every((v,i)=>v===totals[i]))return
+    }
+    previousRun=saved.run
+    job={...j,hostRestarts:(j.hostRestarts||0)+1}
+    artifact=current;controller=new AbortController();resuming=true
+  }
+  await recover()
   await poll()
   const timer=setInterval(()=>void poll().catch(()=>{}),500)
   timer.unref()
