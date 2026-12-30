@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareS • The $5 coupon bug</title>
+<meta name="description" content="One PC runs the AI. A second laptop tests the fix. Watch the 30-second replay and run the exact checkout builds in your browser.">
+<meta property="og:title" content="ShareS • What happens if the AI host stops mid-fix?">
+<meta property="og:image" content="https://hajw1215-sketch.github.io/shares/replay/poster.jpg">
+<meta property="og:description" content="Two PCs, one server restart, eight gelato orders. Replay the test and try both builds.">
+<link rel="icon" href="../ciao/scoop.svg">
+<style>
+*{box-sizing:border-box}body{background:#fff9e9;color:#131b38;font:18px/1.48 'Segoe UI',Arial,sans-serif;margin:auto;width:min(1180px,92%)}a{color:inherit;text-underline-offset:4px}header,nav,footer,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:16px}header{padding:22px 0;border-bottom:1px solid #17213d33}header>a{font-weight:900;letter-spacing:-2px;font-size:34px;text-decoration:none}nav{font-weight:650;font-size:16px}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+main{padding:54px 0 36px}section{display:grid;grid-template-columns:35% 1fr;gap:5%;align-items:center}h1,h2{font-size:clamp(42px,5vw,75px);letter-spacing:-.068em;line-height:1.01;margin:15px 0;font-weight:900}h2{font-size:clamp(40px,4.6vw,64px)}em{font-style:normal;color:#3046df}p{margin:20px 0}small,.tag{font:700 14px/1.5 Consolas,monospace;letter-spacing:.035em}.tag{background:#ffdd72;padding:7px 13px;border-radius:18px}video{width:100%;display:block;aspect-ratio:16/9;background:#131b38;border-radius:20px}figure{margin:0;min-width:0}figcaption{font-size:14px;margin-top:10px}section+section{margin-top:52px;padding-top:48px;border-top:1px solid #17213d33}button,.cta{font:700 17px 'Segoe UI',Arial;color:white;background:#3046df;border:0;cursor:pointer;padding:15px 21px;border-radius:30px;text-decoration:none;display:inline-block}button:disabled{opacity:.6}button:hover,.cta:hover{background:#17213d}article{background:#131b38;color:#fff9e9;border-radius:20px;padding:26px}article p{margin:10px 0}article .row{padding:12px 0;border-bottom:1px dashed #ffffff47;flex-wrap:wrap}article b{font-size:32px;letter-spacing:-1px}#old{color:#ff958a}#fixed{color:#85f9c7}#results{margin-top:15px;font:16px/1.6 Consolas,monospace}footer{border-top:1px solid #17213d33;padding:24px 0 40px;flex-wrap:wrap;font-size:15px}details{margin:24px 0}summary{cursor:pointer;font-weight:700}table{border-collapse:collapse;width:100%;font-size:16px;text-align:left}td,th{padding:6px;border-bottom:1px solid #17213d33}
+@media(max-width:800px){section{display:flex;flex-direction:column;gap:24px;align-items:stretch}main{padding:28px 0}section+section{padding-top:28px;margin-top:30px}h1{font-size:clamp(42px,10vw,62px)}header{padding:12px 0}nav{font-size:14px}article{padding:18px}article b{font-size:25px}p{font-size:17px}.row{gap:8px}table{font-size:14px}th,td{padding:4px}}
+</style></head>
+<body><header><a href="../">ShareS</a><nav><a href="../ciao/">Try Ciao!</a><a href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
+<main><section><div><span class="tag">TWO PCs &nbsp; / &nbsp; 30 SEC</span>
+<h1>One AI.<br><em>Two PCs.</em></h1>
+<p>A $2.50 coupon added $2.50. We stopped the server after the laptop caught the bug. Could it finish the test on its own?</p>
+<small>1 RESTART &nbsp; · &nbsp; 24.495 s TO FINISH</small></div>
+<figure><video controls playsinline preload="metadata" poster="poster.jpg" src="shares.mp4" aria-label="ShareS checkout recovery in thirty seconds"></video>
+<figcaption>Animated replay of a two-PC test with an intentional bug. <a href="shares.mp4" download>Download MP4</a></figcaption></figure></section>
+<section><div><h2>Try both builds.</h2><p>Run the same eight sample orders on this device. Your browser checks both WebAssembly files against their recorded hashes. No account or AI model required.</p><button id="run">Run 8 orders × 2 builds →</button></div>
+<article><small>ORDER 01 &nbsp; / &nbsp; THREE SCOOPS</small><div class="row"><span>3 × $5.00</span><b>$15.00</b></div><div class="row"><span>Original build</span><b id="old">—</b></div><div class="row"><span>Repaired build</span><b id="fixed">—</b></div><div id="results" role="status">Ready to run locally.</div></article></section>
+<details id="orders" hidden><summary>Compare all eight orders</summary><table><thead><tr><th>Order</th><th>Original</th><th>Repaired</th><th>Expected</th></tr></thead><tbody></tbody></table></details>
+<details><summary>How did the two PCs recover?</summary><p>The registered laptop had previously allowed the built-in browser projects and automatic reconnect. Its browser returned eight totals. We stopped the main PC’s ShareS process, and a supervisor restarted it. The same laptop reconnected 17.86 seconds after the test began. Nobody refreshed the tab.</p>
+<p>Qwen2.5-1.5B on the main PC selected two edits from a limited set of options. Subtract the coupon and keep the total at or above zero. The rebuilt module passed 72 host checks, then all eight cases on the laptop. This page reruns the recorded builds locally. It does not connect you to another machine.</p></details>
+</main><footer><a href="run.json">View the run data</a><a href="https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md">Reproduce the test ↗</a><a href="https://github.com/hajw1215-sketch/shares/issues">Report a mismatch ↗</a></footer>
+<script src="replay.js"></script></body></html>

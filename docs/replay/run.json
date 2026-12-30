@@ -1,0 +1,108 @@
+{
+  "project": "ShareS checkout",
+  "test": "Deliberate pricing regression and a host process restart after the first receipt",
+  "client": "Previously approved browser on second laptop",
+  "unit": "cents",
+  "inputs": [
+    [
+      3,
+      500,
+      250
+    ],
+    [
+      1,
+      700,
+      900
+    ],
+    [
+      2,
+      450,
+      0
+    ],
+    [
+      0,
+      650,
+      125
+    ],
+    [
+      1,
+      360,
+      360
+    ],
+    [
+      5,
+      120,
+      5
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      12,
+      499,
+      60
+    ]
+  ],
+  "expected": [
+    1250,
+    0,
+    900,
+    0,
+    0,
+    595,
+    0,
+    5928
+  ],
+  "builds": [
+    {
+      "stage": "first",
+      "passed": 2,
+      "elapsedMs": 488,
+      "sha256": "b93cb513811b4c0d402d41bc34d5bbdcfbc624ed16e8c787c3e34b55db04eda5",
+      "totals": [
+        1750,
+        1600,
+        900,
+        125,
+        720,
+        605,
+        0,
+        6048
+      ],
+      "wasm": "AGFzbQEAAAABCAFgA39/fwF/AwIBAAcJAQVxdW90ZQAACgwBCgAgACABbCACags="
+    },
+    {
+      "stage": "retry",
+      "passed": 8,
+      "elapsedMs": 24495,
+      "sha256": "45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071",
+      "totals": [
+        1250,
+        0,
+        900,
+        0,
+        0,
+        595,
+        0,
+        5928
+      ],
+      "wasm": "AGFzbQEAAAABCAFgA39/fwF/AwIBAAcJAQVxdW90ZQAAChoBGAEBfyAAIAFsIAJrIQMgA0EAIANBAEobCw=="
+    }
+  ],
+  "hostRestarts": 1,
+  "reconnects": 1,
+  "resumedMs": 17860,
+  "elapsedMs": 24495,
+  "hostModel": "Qwen2.5-1.5B-Instruct",
+  "repair": {
+    "method": "local-model",
+    "checks": 72,
+    "edit": {
+      "op": "sub",
+      "floor": true
+    }
+  },
+  "stage": "verified"
+}

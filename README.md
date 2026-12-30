@@ -1,5 +1,21 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
+**[Watch the 30-second replay and run both builds](https://hajw1215-sketch.github.io/shares/replay/)** · [MP4](https://hajw1215-sketch.github.io/shares/replay/shares.mp4) · [Test data](docs/replay/run.json) · [Reproduce on two PCs](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#checkout-recovery-on-two-pcs)
+
+[![Play the 30-second replay. A coupon adds $2.50, and a second laptop tests the repair after a server restart.](docs/replay/poster.jpg)](https://hajw1215-sketch.github.io/shares/replay/)
+
+Three scoops cost $15. A deliberately broken checkout applied a $2.50 coupon and returned **$17.50**. We stopped the ShareS server after the laptop reported six failures.
+
+| Time from start | What happened |
+| --- | --- |
+| 0.488 s | The laptop browser returned **2/8** passing orders. We stopped the host process after receiving these results. |
+| 17.860 s | A supervisor had restarted the server. The previously approved browser resumed the same test without a refresh. |
+| 24.495 s | After Qwen2.5-1.5B selected subtraction and a zero floor, the rebuilt module passed 72 host checks and **8/8** orders on the laptop. The total was **$12.50**. |
+
+The film is an animated replay of one measured run. Try the original and repaired WebAssembly modules in your own browser. The replay needs no account. The recovery feature is in the [source preview](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) for the approved checkout task with an open tab. Windows installer updates are separate.
+
+### Try the gelato kiosk
+
 **[Try Ciao! Gelato](https://hajw1215-sketch.github.io/shares/ciao/)** · A touchscreen kiosk with six flavors, Korean and English menus, a coupon and a local pickup board. Try a double pistachio in a waffle cone, apply the ₩1,000 discount and check the ticket. The host built the price module and a second laptop tested the repair. Demo orders stay in this browser. No payment or store connection.
 
 [![Ciao Gelato kiosk with a basket and an applied coupon](assets/ciao.png)](https://hajw1215-sketch.github.io/shares/ciao/)
