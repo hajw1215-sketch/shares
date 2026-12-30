@@ -1,5 +1,11 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
+**[Try Ciao! Gelato](https://hajw1215-sketch.github.io/shares/ciao/)** · A touchscreen kiosk with six flavors, Korean and English menus, a coupon and a local pickup board. Try a double pistachio in a waffle cone, apply the ₩1,000 discount and check the ticket. The host built the price module and a second laptop tested the repair. Demo orders stay in this browser. No payment or store connection.
+
+[![Ciao Gelato kiosk with a basket and an applied coupon](assets/ciao.png)](https://hajw1215-sketch.github.io/shares/ciao/)
+
+### Two-PC poster experiment
+
 Change a festival name from **DUSK** to **AFTERGLOW** and the title runs off the poster. Watch a laptop with no local AI model build the broken design, test a patch written on another PC and render the result.
 
 **[Make a poster](https://hajw1215-sketch.github.io/shares/poster-studio/)** · [Watch the two-PC test · 32s](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/afterglow-240.mp4) · [한국어 자막](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/afterglow-240-ko.mp4) · [Run the source preview](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/tools/workspace)
