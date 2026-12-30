@@ -6,6 +6,20 @@ The goal is to let one AI work on a second computer, see what happened there, an
 
 A registered browser can opt into repeated builds, tests and retries across reviewed ShareS projects. The host still validates the permitted artifacts. The approval excludes shell commands, personal files, screen sharing and native installations.
 
+### December 30 · Three repairs on a second physical laptop
+
+The main PC ran Qwen2.5-1.5B-Instruct Q4_K_M locally. The laptop reconnected with its existing browser approval. The host monitored one sequential trial, from the first request to the last verified result in 51,248 ms. The [full recording](assets/laptop-ai.mp4) includes the introduction and end screen. The [JSON results](assets/laptop-ai.json) omit connection details. This is a single trial with seeded bugs and a small set of permitted source edits.
+
+| Project | Host model selection | Laptop result | Elapsed from start |
+| --- | --- | --- | ---: |
+| Moru | Multiply by quantity and use a fluid layout | 32/36 → 36/36 at 360, 768 and 1080 px | 26.976 s |
+| Dispatch | Subtract operating cost and allow an exact handoff | 1/96 → 96/96 and 4,096 extra schedules | 42.869 s |
+| Checkout | Subtract the discount and clamp the total at zero | 2/8 → 8/8 after 72 checks on the host | 51.248 s |
+
+Each job recorded both prior approval and device approval. We matched the model response times and choices to the host’s saved patches and the returned build digests. All three used the model’s proposal. No fallback search was needed. Moru completed the second and third viewports that previously timed out. Passing once does not establish a timeout rate or prove that arbitrary applications can be repaired.
+
+[Set up the optional CPU adapter](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#run-the-three-projects-with-embedded-qwen) · [한국어 자막 영상](assets/laptop-ai-ko.mp4)
+
 ### December 29 · Local browser recovery and retest
 
 Two separate process tests on a Windows host measured **9.1 seconds** to bring back its guest tunnel and **12.2 seconds** to restore the server and tunnel together. We checked the guest script over HTTPS after each interruption. These timings describe one setup with a per-user logon task. We started the task through Task Scheduler and have yet to measure a full reboot.
@@ -16,7 +30,7 @@ For a separate local Chromium test we shut down the guest API for eight seconds,
 
 All three projects used bounded search in these runs. The test compared permitted source changes without a model. In a separate storefront test the corrected order returned ₩11,000 without horizontal overflow at nine widths from 360 to 1,440 px. The second-laptop results below are from an earlier run.
 
-### Registered laptop trial
+### December 24 · Earlier registered laptop trial
 
 One device grant covered **Checkout** and **Dispatch** in the same registered browser. The two projects started with saved device approval. The host model selected the permitted fixes. Checkout went from 2/8 to 8/8. Dispatch went from 1/96 to 96/96 and passed 4,096 additional schedules. The grant survived a host restart. [Laptop results](assets/device-trial-231.json)
 

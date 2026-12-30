@@ -2,19 +2,23 @@
 
 Share one computer’s AI with a laptop that has no model or API key. The **v2.3.1 source preview** lets an approved browser run three sample projects, return failures to the host and check a new build.
 
-**[Watch the 49-second local run](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/projects-qa.mp4)** · [Set up two PCs](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects) · [See the test evidence](MILESTONES.md)
+**[Watch the two-PC run · 57 seconds](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/laptop-ai.mp4)** · [한국어 자막](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/laptop-ai-ko.mp4) · [Reproduce with Qwen](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#run-the-three-projects-with-embedded-qwen) · [Inspect the results](assets/laptop-ai.json)
 
-[![Local Chromium test. Moru passed 36 checks, Dispatch passed 96 and Checkout passed 8. Click to play the recording.](assets/projects-qa.png)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/projects-qa.mp4)
+[![Highlights from the host monitor. A local Qwen model selects fixes and a second laptop tests the new builds. Click for the full recording.](assets/laptop-ai.gif)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/laptop-ai.mp4)
 
-**Why test on the other browser?** A cart that charges for one latte when you ordered two is easy to catch in a unit test. A checkout that spills 100 pixels off a phone screen needs a layout check too. Moru tests both.
+### Two lattes, one missing charge
 
-| Local Chromium run | Before → after | What the browser checked |
+The laptop reported **₩6,500** for an **₩11,000** order. The page also spilled 100 pixels past a 360px viewport. Qwen on the main PC selected two edits to count every item and let the layout shrink. The same laptop then returned the right total at all three widths.
+
+One saved browser approval covered the café, a delivery planner and a checkout module. The three projects finished in **51.25 seconds** in this run.
+
+| Registered laptop | Before → after | What the browser checked |
 | --- | --- | --- |
 | [Moru café](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/cafe) | 32/36 → 36/36 | Cart totals and layout at three widths |
 | [Dispatch](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/dispatch) | 1/96 → 96/96 | Scheduling rules, then 4,096 additional cases |
 | [Checkout](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#checkout-experiment) | 2/8 → 8/8 | WebAssembly order totals against the host’s results |
 
-The recording shows live host results from **one local Chromium session**, followed by a separate demo of the corrected shop. Each example starts with deliberate bugs. This run used a search over allowed fixes with the model off. [Earlier two-PC recording with a local model](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-en.mp4) · [한국어 영상](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/dispatch-ko.mp4)
+**What the video shows.** The host monitor records live results from a second physical PC. Each example starts with deliberate bugs. Qwen2.5-1.5B-Instruct chooses between reviewed edits, ShareS applies and checks them, and the laptop runs the rebuilt code. All three receipts say `local-model`. The browser grants no shell access. [Timing and limitations](MILESTONES.md) · [Earlier local run without AI](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/projects-qa.mp4)
 
 ### Try the café on one computer
 

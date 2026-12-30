@@ -1,0 +1,163 @@
+{
+  "version": "2.3.1 preview",
+  "date": "2026-12-30",
+  "environment": "Windows host and a second registered laptop browser",
+  "model": "Qwen2.5-1.5B-Instruct Q4_K_M",
+  "scope": "Three bundled projects with seeded faults. The on-host model chooses constrained edits. The browser runs the reviewed builds.",
+  "elapsedMs": 51248,
+  "runs": [
+    {
+      "project": "cafe",
+      "deviceApproval": true,
+      "priorApproval": true,
+      "stage": "verified",
+      "method": "local-model",
+      "scores": [
+        32,
+        36
+      ],
+      "measurements": [
+        {
+          "passed": 32,
+          "api": {
+            "menus": 3,
+            "placed": 3,
+            "duplicates": 3,
+            "lookups": 3,
+            "rejected": 0
+          },
+          "screens": [
+            {
+              "width": 360,
+              "content": 460,
+              "total": 6500,
+              "failed": [
+                5,
+                6
+              ]
+            },
+            {
+              "width": 768,
+              "content": 768,
+              "total": 6500,
+              "failed": [
+                5
+              ]
+            },
+            {
+              "width": 1080,
+              "content": 1080,
+              "total": 6500,
+              "failed": [
+                5
+              ]
+            }
+          ],
+          "hash": "Mbcm5CHJdeXvHh8c/LavzTJ7Gbf8CSTuv+H3idxxpO4="
+        },
+        {
+          "passed": 36,
+          "api": {
+            "menus": 3,
+            "placed": 3,
+            "duplicates": 3,
+            "lookups": 3,
+            "rejected": 0
+          },
+          "screens": [
+            {
+              "width": 360,
+              "content": 360,
+              "total": 11000,
+              "failed": []
+            },
+            {
+              "width": 768,
+              "content": 768,
+              "total": 11000,
+              "failed": []
+            },
+            {
+              "width": 1080,
+              "content": 1080,
+              "total": 11000,
+              "failed": []
+            }
+          ],
+          "hash": "v3M67JemZB0a7JdN6yLJYtD17rjmna1WIac9Ak5Lz1Y="
+        }
+      ],
+      "proposal": {
+        "amount": "quantity",
+        "layout": "fluid"
+      },
+      "modelMs": 8974,
+      "verifiedAtMs": 26976
+    },
+    {
+      "project": "dispatch",
+      "deviceApproval": true,
+      "priorApproval": true,
+      "stage": "verified",
+      "method": "local-model",
+      "scores": [
+        1,
+        96,
+        4096
+      ],
+      "measurements": [
+        {
+          "passed": 1,
+          "count": 96,
+          "subsets": 22869,
+          "digest": "0365964dfdd7d85a8bd605f39752eb3e1afa6aa5cfd91ba0f2b0e9f4384d05d0"
+        },
+        {
+          "passed": 96,
+          "count": 96,
+          "subsets": 22869,
+          "digest": "e84d49ddc9d14285dd1ee745f897e0c37e4bd9594dcda84f2ca286faecfbb977"
+        },
+        {
+          "passed": 4096,
+          "count": 4096,
+          "subsets": 16777216,
+          "digest": "e84d49ddc9d14285dd1ee745f897e0c37e4bd9594dcda84f2ca286faecfbb977"
+        }
+      ],
+      "proposal": {
+        "profit": "subtract",
+        "boundary": "inclusive"
+      },
+      "modelMs": 6124,
+      "verifiedAtMs": 42869
+    },
+    {
+      "project": "checkout",
+      "deviceApproval": true,
+      "priorApproval": true,
+      "stage": "verified",
+      "method": "local-model",
+      "scores": [
+        2,
+        8
+      ],
+      "measurements": [
+        {
+          "passed": 2,
+          "digest": "b93cb513811b4c0d402d41bc34d5bbdcfbc624ed16e8c787c3e34b55db04eda5"
+        },
+        {
+          "passed": 8,
+          "digest": "45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071"
+        }
+      ],
+      "proposal": {
+        "op": "sub",
+        "floor": true
+      },
+      "modelMs": 4757,
+      "verifiedAtMs": 51248
+    }
+  ]
+}
