@@ -2,6 +2,16 @@
 
 The goal is to let one AI work on a second computer, see what happened there, and use that evidence to improve the next attempt. A laptop should be able to participate without its own AI model or API key.
 
+## v2.4.0 preview · A festival poster built on a second PC
+
+[Try the editor](https://hajw1215-sketch.github.io/shares/poster-studio/) · [Recording](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/afterglow-240.mp4) · [Receipt](assets/afterglow-240.json) · [Source and replay instructions](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/tools/workspace)
+
+Afterglow deliberately lengthens a title in one source file. On the first build, the layout used the preferred letter width even when it exceeded the available space. Seven tests caught it. On the host, Qwen2.5-1.5B-Instruct Q4_K_M wrote a single expression in a different file. The registered laptop applied it and passed all twelve tests.
+
+In this recorded trial, measured from host validation, repair began at 2.552 s, patching at 7.527 s and verification completed at 10.421 s. This excludes setup and model loading. The second browser returned two sample poster previews. The host independently compared source and compiled module digests and numeric outputs. Human review covered the two previews. The model received text and failed cases only.
+
+A project manifest declares the optional initial edit, tests, repair location and contract. The isolated browser workspace requires its own revocable permission. An existing approval for the built-in labs does not open this capability.
+
 ## v2.3.1 preview · One browser approval across projects
 
 A registered browser can opt into repeated builds, tests and retries across reviewed ShareS projects. The host still validates the permitted artifacts. The approval excludes shell commands, personal files, screen sharing and native installations.

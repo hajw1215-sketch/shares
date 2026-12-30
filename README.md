@@ -1,4 +1,23 @@
-# ShareS · One PC runs the AI. A second browser tests the fix.
+# ShareS · One PC runs the AI. A second laptop tests the fix.
+
+Change a festival name from **DUSK** to **AFTERGLOW** and the title runs off the poster. Watch a laptop with no local AI model build the broken design, test a patch written on another PC and render the result.
+
+**[Make a poster](https://hajw1215-sketch.github.io/shares/poster-studio/)** · [Watch the two-PC test · 32s](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/afterglow-240.mp4) · [한국어 자막](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/afterglow-240-ko.mp4) · [Run the source preview](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/tools/workspace)
+
+[![Before and after posters rendered on a second laptop. Click to play the recorded run.](assets/afterglow-240.png)](https://raw.githubusercontent.com/hajw1215-sketch/shares/main/assets/afterglow-240.mp4)
+
+### What happened on the two PCs
+
+1. **Laptop · 5/12 passed.** The registered browser applied a scripted rename and built three TypeScript modules. Nine letters needed 1,584 pixels in a 960-pixel space.
+2. **Main PC.** Given the failing cases, a contract and the line to edit, local Qwen2.5-1.5B generated `return Math.min(preferred, limit)`.
+3. **Same laptop · 12/12 passed.** The second build took 954 pixels. The host reproduced both builds and checked every numeric result. The [full trial](assets/afterglow-240.json) took **10.421 seconds** on this pair of machines.
+
+The video shows the live host monitor with previews returned by the laptop, followed by a separate demo of the finished editor. Try **How did ShareS fix the title? → Show original bug**. The editor uses the verified function and runs locally in your browser. Photos stay in the tab.
+
+**v2.4.0 source preview** · [Bring your own small TypeScript project](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/tools/workspace). One revocable browser approval covers subsequent workspace runs. The sandbox supports integer tests and one model-generated return expression per retry. It provides no shell, desktop or personal file access. Stable installers predate this feature.
+
+<details>
+<summary>Earlier demo · Three built-in projects on one laptop (v2.3.1)</summary>
 
 Share one computer’s AI with a laptop that has no model or API key. The **v2.3.1 source preview** lets an approved browser run three sample projects, return failures to the host and check a new build.
 
@@ -38,6 +57,8 @@ Open the printed address. Add two Sunrise lattes and one Honey toast, then apply
 Follow the [host and browser setup](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects). Keep the registered tab open, select **Allow projects on this device** once, then run `npm run projects:trial` on the host. You can revoke approval from the browser. The grant covers the three reviewed projects only. It gives no shell, file or desktop access.
 
 **Testing a different browser?** [Report the first failing project](https://github.com/hajw1215-sketch/shares/issues/new) with the browser version, viewport width and last stage. Leave out connection links, keys and personal data.
+
+</details>
 
 ### Stable v1.8.0 · Share AI tasks
 
