@@ -1,5 +1,30 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
+**[Try the screen test](https://hajw1215-sketch.github.io/shares/fit/)** · [Connect Codex or Claude Code via MCP](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md) · [Watch the 30s checkout test](https://hajw1215-sketch.github.io/shares/checkout/#film)
+
+ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
+
+[![Night Express ticket with its gate clipped off. Run the fix in your browser.](docs/fit/preview.jpg)](https://hajw1215-sketch.github.io/shares/fit/)
+
+### Can you see gate 08?
+
+The ticket passed at 1,024 pixels. A real laptop needed **2,561 pixels**. The bitmap stopped before the gate. We deliberately planted the sizing bug to see whether the second browser could catch it.
+
+| Step | Target | Bitmap | Gate edge |
+| --- | ---: | ---: | --- |
+| Control | 1,024 px | 1,024 px | Visible |
+| Laptop | 2,561 px | 1,024 px | Missing |
+| Same laptop after repair | 2,561 px | 2,561 px | Visible |
+
+**10.563 seconds** from start to verification on this pair. Local Qwen on the host chose between two sizing policies. The browser drew the ticket again and checked the edge pixel. [See the measurements](docs/fit/run.json) and [how the probe works](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md#read-the-result).
+
+* **Try it now.** Open [My screen](https://hajw1215-sketch.github.io/shares/fit/?screen=mine) on a phone or laptop and run the fix. This public demo applies the rule locally. No installation or pairing.
+* **Run it on two PCs.** The [source preview](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md) adds three MCP tools to start, check or cancel this sample. The receiver can revoke workspace access. The tools cannot open arbitrary sites or control the desktop.
+* **Help test ShareS.** [Share your result](https://github.com/hajw1215-sketch/shares/issues) and tell us which bug only shows up on your second device.
+
+<details>
+<summary>More two-PC tests · checkout video, recovery, kiosk, posters and builds</summary>
+
 **[Try the checkout](https://hajw1215-sketch.github.io/shares/checkout/)** · [Watch 30 seconds](https://hajw1215-sketch.github.io/shares/checkout/#film) · [MP4](https://hajw1215-sketch.github.io/shares/checkout/live.mp4) · [Test results](docs/checkout/field.json) · [Reproduce on two PCs](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#checkout-recovery-on-two-pcs)
 
 [![Apply a coupon and compare the two builds. The original charges $17.50 and the repair charges $12.50.](docs/checkout/cover.jpg)](https://hajw1215-sketch.github.io/shares/checkout/#film)
@@ -91,6 +116,8 @@ Open the printed address. Add two Sunrise lattes and one Honey toast, then apply
 Follow the [host and browser setup](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#one-device-approval-across-projects). Keep the registered tab open, select **Allow projects on this device** once, then run `npm run projects:trial` on the host. You can revoke approval from the browser. The grant covers the three reviewed projects only. It gives no shell, file or desktop access.
 
 **Testing a different browser?** [Report the first failing project](https://github.com/hajw1215-sketch/shares/issues/new) with the browser version, viewport width and last stage. Leave out connection links, keys and personal data.
+
+</details>
 
 </details>
 

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareS • Can you see gate 08?</title>
+<meta name="description" content="Test a boarding pass on your own display. See why a desktop check passes and the gate vanishes on another device. Run the fix and inspect the pixels.">
+<meta property="og:title" content="ShareS • My test passed. My gate disappeared.">
+<meta property="og:image" content="https://hajw1215-sketch.github.io/shares/fit/preview.jpg">
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="fit.css">
+</head>
+<body>
+<header><a href="https://github.com/hajw1215-sketch/shares" class="logo">ShareS<span>✳</span></a><nav><a href="#proof">Two-PC test</a><a href="https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md">MCP setup</a><a class="git" href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
+<main>
+<section class="intro">
+<div><small>01　/　DEVICE TEST LAB</small>
+<h1>Where did <br>gate <em>08</em> go?</h1>
+<p>A 1,024 px test passes. Change the display and the ticket can lose its gate. See what your browser draws.</p></div>
+<div><div class="modes" role="group" aria-label="Ticket bitmap size">
+<button data-size="1024">Control</button><button data-size="0">My screen</button><button data-size="1440">Wide test</button></div>
+<div class="ticket"><canvas id="ticket" width="1440" height="518" role="img" aria-label="Night Express boarding pass"></canvas></div>
+<div class="readout"><strong id="result" role="status"></strong><span id="size"></span></div>
+<button class="repair" id="run">Run auto-fix　→</button>
+<div id="msg"></div></div>
+</section>
+<section id="proof"><small>02　/　THE TWO-PC RUN</small>
+<h2>One PC runs the AI.<br>The other checks the pixels.</h2>
+<div class="story"><div><strong>1　Measure</strong><p id="one">The approved laptop checks a test canvas. Only sample measurements return.</p></div>
+<div><strong>2　Repair</strong><p id="two">The host selects a reviewed width policy for the sample.</p></div>
+<div><strong>3　Retest</strong><p id="three">The second browser renders again. A size change invalidates the comparison.</p></div></div>
+<p id="record"></p>
+</section>
+<section class="technical"><small>03　/　BRING YOUR OWN SCREEN</small>
+<h2>Did your screen catch it?</h2>
+<p>Choose <b>My screen</b> on two devices. We use browser width × pixel ratio, limited to 320–3,840 pixels. The fixed bitmap is a deliberate regression. A wider target clips the right edge. A smaller one wastes space. Try browser zoom or resize the window to explore the boundary.</p>
+<p>This page runs the same drawing code locally and automatically applies a known fix when you ask. No model runs on this page. The live MCP workflow runs on a separate, approved host and browser. No screen capture, account or install needed for this demo.</p>
+<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><a href="?screen=mine"><img src="screen.png" width="135" height="135" alt="Open My screen on a second device"></a><p style="max-width:26em">Scan to compare on a phone. This opens the public test with <b>My screen</b> selected. It never pairs your devices.</p></div>
+<div class="actions"><button id="copy">Copy test result</button><a id="feedback" href="https://github.com/hajw1215-sketch/shares/issues">Give feedback ↗</a><a href="https://github.com/hajw1215-sketch/shares">Star ShareS on GitHub ↗</a></div>
+<pre id="receipt" tabindex="0"></pre><p id="copied" role="status"></p>
+</section>
+<footer><a href="../checkout/#film">Watch the coupon test · 30 s</a><a href="../poster-studio/">Poster studio</a><a href="../">Stable dashboard</a></footer>
+</main><script src="boarding.js"></script><script src="fit.js"></script></body></html>
