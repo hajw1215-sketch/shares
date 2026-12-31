@@ -7,6 +7,41 @@ function workspacePanel({$,show,t,api}){
   const title=files['event.ts']?.match(/^export const title = "([A-Z ]{1,18})"\s*$/)?.[1]
   if(!title||!Number.isInteger(result)||result<=0||result>400)return null
   const stats=festivalPoster(canvas,{title,cell:result})
+  return capture(canvas,stats)
+ }
+ function chart(canvas,values){
+  canvas.width=416;canvas.height=520
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='#132742';ctx.fillRect(0,0,416,520)
+  ctx.fillStyle='#fff7d5';ctx.font='bold 22px Arial';ctx.fillText('ShareS   /   Layout check',24,50)
+  values.slice(0,6).forEach((n,i)=>{
+   ctx.fillStyle='#244668';ctx.fillRect(24,82+68*i,368,34)
+   ctx.fillStyle='#a5f5cb';ctx.fillRect(24,82+68*i,Math.max(-416,Math.min(n,416)),34)
+  })
+  return capture(canvas,null)
+ }
+ function layout(canvas,values,layers){
+  if(!Array.isArray(layers)||layers.length>64)throw Error('layout')
+  canvas.width=416;canvas.height=520
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,416,520)
+  const px=n=>{
+    const v=typeof n==='string'&&/^\$\d{1,3}$/.test(n)?values[Number(n.slice(1))]:n
+    if(!Number.isSafeInteger(v))throw Error('layout value')
+    return Math.max(-4096,Math.min(4096,v))
+  }
+  for(const [kind,color,x,y,w,h] of layers){
+    if(typeof color!=='string'||!/^#[a-f0-9]{6}$/i.test(color))throw Error('color')
+    ctx.fillStyle=color
+    if(kind==='rect')ctx.fillRect(px(x),px(y),px(w),px(h))
+    else if(kind==='text'&&typeof h==='string'&&h.length<=48){
+      ctx.font='bold '+Math.max(8,Math.min(96,px(w)))+'px Arial, sans-serif'
+      ctx.fillText(h,px(x),px(y))
+    }else throw Error('layout primitive')
+  }
+  return capture(canvas,null)
+ }
+ function capture(canvas,stats){
   const thumb=document.createElement('canvas')
   thumb.width=416;thumb.height=520
   const ctx=thumb.getContext('2d')
@@ -75,9 +110,9 @@ function workspacePanel({$,show,t,api}){
    valid()
    const {values}=await ask(w,{op:'run'})
    valid()
-   const poster=job.name==='Afterglow'?draw($('wsImage'),snapshot.files,values[0]):null
+   const poster=m.view==='canvas'?layout($('wsImage'),values,m.layers):m.view==='bars'?chart($('wsImage'),values):job.name==='Afterglow'?draw($('wsImage'),snapshot.files,values[0]):null
    show('wsImage',!!poster)
-   if(poster)$('wsDiff').textContent+='\n'+poster.stats.titleWidth+' px / '+poster.stats.safeWidth+' px'
+   if(poster?.stats)$('wsDiff').textContent+='\n'+poster.stats.titleWidth+' px / '+poster.stats.safeWidth+' px'
    phase='receipt'
    await send('result',{values,digest:built.digest,preview:poster?.img})
    valid()
@@ -115,5 +150,5 @@ function workspacePanel({$,show,t,api}){
   catch{say(t('Could not change permission.','권한 변경 실패'))}
   finally{active=false}
  }
- return {update,reset(){update(null)}}
+ return {canvas:true,charts:true,update,reset(){update(null)}}
 }

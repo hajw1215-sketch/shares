@@ -1,0 +1,197 @@
+{
+  "name": "Night Express",
+  "events": [
+    [
+      "validating",
+      1
+    ],
+    [
+      "offered",
+      345
+    ],
+    [
+      "editing",
+      1615
+    ],
+    [
+      "building",
+      2705
+    ],
+    [
+      "running",
+      2875
+    ],
+    [
+      "repairing",
+      3151
+    ],
+    [
+      "patching",
+      11252
+    ],
+    [
+      "offered",
+      11604
+    ],
+    [
+      "editing",
+      12890
+    ],
+    [
+      "building",
+      14019
+    ],
+    [
+      "running",
+      14158
+    ],
+    [
+      "verified",
+      14379
+    ]
+  ],
+  "attempts": [
+    {
+      "source": "e1e5ea746e36352ab3f52624425c6b919a1ca6d42e98d4f0d693d781f60adc42",
+      "digest": "ccf15e2d69baa371575c11aaf876b9067812b2747bbcb7e6ae7da808c6d494a2",
+      "passed": 2,
+      "failures": [],
+      "screen": {
+        "observations": [
+          {
+            "label": "gate background",
+            "count": 0,
+            "min": 1500,
+            "max": 1600,
+            "passed": false
+          },
+          {
+            "label": "gate ink",
+            "count": 0,
+            "min": 400,
+            "max": 5200,
+            "passed": false
+          },
+          {
+            "label": "track overshoot",
+            "count": 84,
+            "min": 0,
+            "max": 4,
+            "passed": false
+          },
+          {
+            "label": "track visible",
+            "count": 2070,
+            "min": 2000,
+            "max": 2070,
+            "passed": true
+          }
+        ],
+        "passed": false,
+        "sha256": "f8b5d683360c9a5be133710f89b43d988d3c3d35a0f1dbeff2f7c243abe10099"
+      },
+      "preview": true
+    },
+    {
+      "source": "a2ef6be0874b6db026abf99cb5651984489268e2a827ddf009fab42b4aa6c569",
+      "digest": "a2d42824b8c4debb8562b1e1b6199e6b14245f84589ea1e9b2ca7b1ea3043427",
+      "passed": 2,
+      "failures": [],
+      "screen": {
+        "observations": [
+          {
+            "label": "gate background",
+            "count": 1600,
+            "min": 1500,
+            "max": 1600,
+            "passed": true
+          },
+          {
+            "label": "gate ink",
+            "count": 1867,
+            "min": 400,
+            "max": 5200,
+            "passed": true
+          },
+          {
+            "label": "track overshoot",
+            "count": 0,
+            "min": 0,
+            "max": 4,
+            "passed": true
+          },
+          {
+            "label": "track visible",
+            "count": 2070,
+            "min": 2000,
+            "max": 2070,
+            "passed": true
+          }
+        ],
+        "passed": true,
+        "sha256": "a6695248c4730a7facfa31f6cec024c900dffe6e967bca69125055f8a9ad7aaf"
+      },
+      "preview": true
+    }
+  ],
+  "rev": 1,
+  "files": [
+    "stub.ts",
+    "track.ts",
+    "ticket.ts"
+  ],
+  "initial": "e1e5ea746e36352ab3f52624425c6b919a1ca6d42e98d4f0d693d781f60adc42",
+  "change": null,
+  "total": 2,
+  "mode": "visual",
+  "stage": "verified",
+  "active": false,
+  "progress": {
+    "target": "span",
+    "changes": 2
+  },
+  "batch": {
+    "edits": [
+      {
+        "file": "stub.ts",
+        "line": 2,
+        "before": "  return rightEdge + stubWidth",
+        "after": "  return rightEdge - stubWidth"
+      },
+      {
+        "file": "track.ts",
+        "line": 2,
+        "before": "  return canvas - padding",
+        "after": "  return canvas - padding * 2"
+      }
+    ],
+    "decisions": [
+      {
+        "target": "leftEdge",
+        "affected": [
+          0,
+          2
+        ],
+        "trigger": "screen",
+        "proposal": {
+          "expression": "rightEdge - stubWidth"
+        }
+      },
+      {
+        "target": "span",
+        "affected": [
+          1,
+          3
+        ],
+        "trigger": "screen",
+        "proposal": {
+          "expression": "canvas - padding * 2"
+        }
+      }
+    ],
+    "rejections": [],
+    "checks": 6,
+    "model": "Qwen2.5-1.5B-Instruct",
+    "source": "a2ef6be0874b6db026abf99cb5651984489268e2a827ddf009fab42b4aa6c569"
+  }
+}

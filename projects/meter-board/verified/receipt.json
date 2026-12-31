@@ -1,0 +1,213 @@
+{
+  "name": "Meter Board",
+  "events": [
+    [
+      "validating",
+      1
+    ],
+    [
+      "offered",
+      354
+    ],
+    [
+      "editing",
+      508
+    ],
+    [
+      "building",
+      1630
+    ],
+    [
+      "running",
+      1777
+    ],
+    [
+      "repairing",
+      1966
+    ],
+    [
+      "patching",
+      12305
+    ],
+    [
+      "offered",
+      12663
+    ],
+    [
+      "editing",
+      13302
+    ],
+    [
+      "building",
+      14415
+    ],
+    [
+      "running",
+      14565
+    ],
+    [
+      "verified",
+      14874
+    ]
+  ],
+  "attempts": [
+    {
+      "source": "dc8c71f16423dbca5493eceff0f4d0b02633158c3fb7c2c6ab33968a1c0dd7eb",
+      "digest": "981654e4526c57c631f6cb2f8dcaeb83451f6267b5680a40fbe881e7cf69f933",
+      "passed": 4,
+      "failures": [],
+      "screen": {
+        "observations": [
+          {
+            "label": "usage overshoot",
+            "count": 280,
+            "min": 0,
+            "max": 4,
+            "passed": false
+          },
+          {
+            "label": "usage filled",
+            "count": 280,
+            "min": 250,
+            "max": 280,
+            "passed": true
+          },
+          {
+            "label": "remaining overshoot",
+            "count": 280,
+            "min": 0,
+            "max": 4,
+            "passed": false
+          },
+          {
+            "label": "remaining filled",
+            "count": 280,
+            "min": 250,
+            "max": 280,
+            "passed": true
+          },
+          {
+            "label": "control visible",
+            "count": 280,
+            "min": 250,
+            "max": 280,
+            "passed": true
+          }
+        ],
+        "passed": false,
+        "sha256": "01e9cc5c77c25e35d3ee4b4a24ea8bcc957e8d80c90070333497014e4d1bb951"
+      },
+      "preview": true
+    },
+    {
+      "source": "3824ebaf5ed99c7a80a862bee98f8d1d4c68067cf098378f4135e126eef58f13",
+      "digest": "5c5fa6a37d4a701388bf381c0f79792ca3f54cfeceef7b6798d37a8fe99ff862",
+      "passed": 4,
+      "failures": [],
+      "screen": {
+        "observations": [
+          {
+            "label": "usage overshoot",
+            "count": 0,
+            "min": 0,
+            "max": 4,
+            "passed": true
+          },
+          {
+            "label": "usage filled",
+            "count": 280,
+            "min": 250,
+            "max": 280,
+            "passed": true
+          },
+          {
+            "label": "remaining overshoot",
+            "count": 0,
+            "min": 0,
+            "max": 4,
+            "passed": true
+          },
+          {
+            "label": "remaining filled",
+            "count": 280,
+            "min": 250,
+            "max": 280,
+            "passed": true
+          },
+          {
+            "label": "control visible",
+            "count": 280,
+            "min": 250,
+            "max": 280,
+            "passed": true
+          }
+        ],
+        "passed": true,
+        "sha256": "f81dfc6686640e77f1b172f5aa4be62215cd23d57d9572f5149d2d35fe4a6158"
+      },
+      "preview": true
+    }
+  ],
+  "rev": 1,
+  "files": [
+    "quota.ts",
+    "remaining.ts",
+    "board.ts"
+  ],
+  "initial": "dc8c71f16423dbca5493eceff0f4d0b02633158c3fb7c2c6ab33968a1c0dd7eb",
+  "change": null,
+  "total": 4,
+  "mode": "visual",
+  "stage": "verified",
+  "active": false,
+  "progress": {
+    "target": "remaining",
+    "changes": 2
+  },
+  "batch": {
+    "edits": [
+      {
+        "file": "quota.ts",
+        "line": 2,
+        "before": "  return requested",
+        "after": "  return Math.min(requested, maximum)"
+      },
+      {
+        "file": "remaining.ts",
+        "line": 2,
+        "before": "  return total + used",
+        "after": "  return total - used"
+      }
+    ],
+    "decisions": [
+      {
+        "target": "usage",
+        "affected": [
+          0,
+          2,
+          4
+        ],
+        "trigger": "screen",
+        "proposal": {
+          "expression": "Math.min(requested, maximum)"
+        }
+      },
+      {
+        "target": "remaining",
+        "affected": [
+          1,
+          3,
+          5
+        ],
+        "trigger": "screen",
+        "proposal": {
+          "expression": "total - used"
+        }
+      }
+    ],
+    "rejections": [],
+    "checks": 8,
+    "model": "Qwen2.5-1.5B-Instruct",
+    "source": "3824ebaf5ed99c7a80a862bee98f8d1d4c68067cf098378f4135e126eef58f13"
+  }
+}

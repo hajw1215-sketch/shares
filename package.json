@@ -21,6 +21,8 @@
     "pilot": "node tools/pilot.mjs",
     "soak": "node tools/soak.mjs",
     "cafe": "node projects/cafe/serve.mjs",
+    "agent:visual": "node tools/workspace/trial.mjs",
+    "test:workspace": "node --test --test-concurrency=1 tools/workspace/check.mjs tools/workspace/source-check.mjs tools/workspace/visual-check.mjs",
     "projects:trial": "node tools/project-trial.mjs",
     "dispatch:build": "node projects/dispatch/build.mjs",
     "test": "node --test --test-concurrency=2"

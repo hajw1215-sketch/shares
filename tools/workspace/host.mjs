@@ -5,6 +5,8 @@ import {Worker} from 'node:worker_threads'
 import {setTimeout as delay} from 'node:timers/promises'
 import {writeMailbox} from '../../developer/report-agent.mjs'
 import {checkProject,propose} from './project.mjs'
+import {plan,applySet,accepts} from './visual.mjs'
+import {analyze} from './screen.mjs'
 import {patch,hash} from './core.mjs'
 const check=v=>{if(!v)throw Error('Workspace unavailable')}
 async function write(path,data){
@@ -26,14 +28,14 @@ export function oracle(project){
 export async function workspace({dir,device,eligible,allowed,engine,now=Date.now}){
  const root=join(dir,'workspace'),nonce=randomUUID(),cmd=join(root,'submit.json')
  await mkdir(root,{recursive:true})
- let job,session,spec,files,base,edit,answer,controller,closed=false,busy=false,stamp=0,last=''
+ let delivery,job,session,spec,files,base,edit,answer,controller,closed=false,busy=false,stamp=0,last=''
  let chain=Promise.resolve()
  const serial=fn=>{const p=chain.then(fn);chain=p.catch(()=>{});return p}
  const room=()=>eligible()?.connected
  const live=()=>!closed&&session&&room()===session&&allowed()&&job?.active&&now()<job.deadline
  const path=name=>join(root,name+'.json')
  async function publish(){
-   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,allowed:allowed(),job}
+   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,charts:!!room()?.charts,canvas:!!room()?.canvas,allowed:allowed(),job}
    const str=JSON.stringify(s)
    if(str===last&&now()-stamp<3000)return
    stamp=now()
@@ -57,6 +59,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    files=patch(base,edit)
    answer=await oracle({files,entry:spec.entry,cases:spec.cases})
    check(live())
+   if(job.rev&&job.mode==='visual')check(answer.source===job.batch.source&&answer.values.every((v,i)=>accepts(v,spec.expected[i])))
    if(job.rev&&spec.repair.mode==='source')check(answer.values.every((v,i)=>v===spec.expected[i]))
    await stage('offered')
  }
@@ -75,8 +78,14 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       session=room()
       controller=new AbortController()
       base=spec.files;edit=spec.change
+      delivery=null
       job={id:row.id,name:spec.name,started:now(),deadline:now()+(spec.repair.mode==='source'?540000:240000),events:[],attempts:[],rev:0,
-        files:Object.keys(base),initial:await hash(base),change:edit,total:spec.cases.length}
+        files:Object.keys(base),initial:await hash(base),change:edit,total:spec.expected.filter(x=>x!==null).length}
+      if(spec.repair.mode==='visual'){
+        job.mode='visual'
+        job.deadline=job.started+900000
+        if((spec.repair.renderer==='bars'&&!session.charts)||(spec.repair.renderer==='canvas'&&!session.canvas)){await stage('unsupported-client',false);return}
+      }
       await stage('validating')
       await prepare()
     }
@@ -85,7 +94,32 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    finally{busy=false}
  }
  const timer=setInterval(()=>{if(!busy)void serial(tick).catch(()=>{})},600)
- const view=r=>r===room()?{allowed:allowed(),job:job&&{id:job.id,name:job.name,stage:job.stage,rev:job.rev,total:job.total,passed:job.attempts.at(-1)?.passed,active:job.active}}:undefined
+ const view=r=>r===room()?{allowed:allowed(),job:job&&{id:delivery??job.id,name:job.name,stage:job.stage,rev:delivery?0:job.rev,total:job.total,passed:job.attempts.at(-1)?.passed,active:job.active}}:undefined
+ // Each full snapshot uses a new delivery ID. A receiver cannot mix
+ // revisions, even when it supports only the original single-line editor.
+ function repairVisual(values,screen){
+   const pending=job,signal=controller.signal
+   const current=()=>job===pending&&job.active&&job.stage==='repairing'
+   void plan(spec,values,screen,engine,oracle,signal,progress=>serial(async()=>{
+     if(current()&&live()){job.progress=progress;await publish()}
+   })).then(batch=>serial(async()=>{
+     if(!current()||!live())return
+     const next=applySet(files,batch.edits)
+     check(await hash(next)===batch.source)
+     job.batch=batch
+     job.rev++
+     delivery=randomUUID()
+     base=next;edit=null
+     await stage('patching')
+     await prepare()
+   })).catch(error=>serial(async()=>{
+     if(job!==pending||!job.active)return
+     await refresh()
+     if(!job.active)return
+     job.failure=error.name==='TimeoutError'?'model-timeout':error.message.slice(0,140)
+     await stage('repair-failed',false)
+   }))
+ }
  function repair(observed){
    const pending=job
    const signal=controller.signal
@@ -119,12 +153,13 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
  async function handle(r,m){
   return serial(async()=>{
    await refresh()
-   check(r===session&&live()&&m.id===job.id&&m.rev===job.rev)
+   check(r===session&&live()&&m.id===(delivery??job.id)&&m.rev===(delivery?0:job.rev))
    if(m.op==='cancel'){await stage('cancelled',false);return {ok:true}}
    if(m.op==='take'){
     check(job.stage==='offered')
     await stage('editing')
-    return {files:job.rev?undefined:base,edit,entry:spec.entry,cases:spec.cases,base:await hash(base)}
+    return {files:job.rev&&!delivery?undefined:base,edit,view:job.mode==='visual'?spec.repair.renderer:undefined,
+      layers:job.mode==='visual'&&spec.repair.renderer==='canvas'?spec.repair.layers:undefined,entry:spec.entry,cases:spec.cases,base:await hash(base)}
    }
    if(m.op==='saved'){
     check(job.stage==='editing'&&m.source===answer.source)
@@ -139,19 +174,30 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    if(m.op==='result'){
     check(job.stage==='running'&&m.digest===answer.digest)
     if(JSON.stringify(m.values)!==JSON.stringify(answer.values)){await stage('mismatch',false);return {ok:false}}
-    const failures=m.values.flatMap((v,i)=>v===spec.expected[i]?[]:[{input:spec.cases[i],expected:spec.expected[i],actual:v}])
-    const row={source:answer.source,digest:answer.digest,passed:m.values.length-failures.length,failures}
+    const failures=m.values.flatMap((v,i)=>accepts(v,spec.expected[i])?[]:[{input:spec.cases[i],expected:spec.expected[i],actual:v}])
+    const row={source:answer.source,digest:answer.digest,passed:job.total-failures.length,failures}
+    if(job.mode==='visual'){
+      try{row.screen=await analyze(m.preview,spec.repair.regions)}
+      catch{await stage('invalid-screen',false);return {ok:false}}
+      await refresh()
+      check(live())
+    }
     if(m.preview){
       check(typeof m.preview==='string'&&m.preview.length<=22000&&/^data:image\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(m.preview))
       await write(path(job.id+'-preview-'+job.rev),{preview:m.preview})
       row.preview=true
     }
     job.attempts.push(row)
-    if(!failures.length){
+    if(job.mode==='visual'&&job.rev&&row.screen.sha256===job.attempts[0].screen.sha256&&!job.attempts[0].screen.passed){
+      await stage('stale-screen',false);return {ok:false}
+    }
+    if(!failures.length&&(!row.screen||row.screen.passed)){
       await write(path(job.id+'-files'),files)
       await stage('verified',false)
     }else if(!job.rev){
-      await stage('repairing');repair([...m.values])
+      await stage('repairing')
+      if(job.mode==='visual')repairVisual([...m.values],row.screen)
+      else repair([...m.values])
     }else await stage('failed',false)
     return {ok:true}
    }

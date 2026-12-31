@@ -4,6 +4,8 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {setTimeout as wait} from 'node:timers/promises'
 import {loadProject} from './project.mjs'
+import {applySet} from './visual.mjs'
+import {previewBytes} from './screen.mjs'
 import {hash,patch} from './core.mjs'
 import {writeMailbox} from '../../developer/report-agent.mjs'
 export function unifiedDiff({file,line,before,after}){
@@ -18,7 +20,7 @@ export async function submit(dir,project,expectedDevice,progress=console.log){
  await writeMailbox(join(path,'submit.json'),{spec,id,at:Date.now(),nonce:s.nonce},true)
  const start=Date.now()
  let stage
- while(Date.now()-start<(spec.repair.mode==='source'?555000:255000)){
+ while(Date.now()-start<(spec.repair.mode==='visual'?915000:spec.repair.mode==='source'?555000:255000)){
   await wait(250)
   const state=await read('state'),j=state.job
   if(state.nonce!==s.nonce||state.device!==expectedDevice)throw Error('Host or target changed.')
@@ -33,7 +35,18 @@ export async function submit(dir,project,expectedDevice,progress=console.log){
         j.attempts[1].passed!==spec.cases.length||await hash(spec.files)!==j.attempts[0].source||
         await hash(patch(spec.files,j.fix))!==j.attempts[1].source)throw Error('Repair history mismatch')
    }
-   return {files,job:j}
+   const screens=[]
+   if(j.mode==='visual'){
+     if(spec.repair.mode!=='visual'||!j.attempts.at(-1)?.screen?.passed||j.initial!==await hash(spec.files)||
+       (j.rev&&await hash(applySet(spec.files,j.batch.edits))!==j.attempts[1].source))throw Error('Visual receipt mismatch')
+     for(const [index,attempt] of j.attempts.entries()){
+       const {preview}=await read(id+'-preview-'+index)
+       const bytes=previewBytes(preview)
+       if(Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex')!==attempt.screen.sha256)throw Error('Canvas receipt mismatch')
+       screens.push(bytes)
+     }
+   }
+   return {files,job:j,screens}
   }
  }
  throw Error('Trial timed out')
@@ -42,8 +55,12 @@ if(process.argv[1]&&resolve(process.argv[1])===import.meta.filename){
  if(process.argv.length!==5)throw Error('Usage: node tools/workspace/trial.mjs PROJECT DEVICE NEW_OUTPUT_DIRECTORY')
  const [, ,project,device,out]=process.argv
  await mkdir(out)
- const {files,job}=await submit(join(homedir(),'.shares','center'),project,device)
+ const {files,job,screens}=await submit(join(homedir(),'.shares','center'),project,device)
  for(const [name,source] of Object.entries(files))await writeFile(join(out,name),source,{flag:'wx'})
+ if(job.mode==='visual'){
+   for(const [index,bytes] of screens.entries())await writeFile(join(out,'screen-'+index+'.webp'),bytes,{flag:'wx'})
+   if(job.batch)await writeFile(join(out,'repair.diff'),job.batch.edits.map(unifiedDiff).join(''),{flag:'wx'})
+ }
  if(job.mode==='source')await writeFile(join(out,'repair.diff'),unifiedDiff(job.fix),{flag:'wx'})
  const {id,started,deadline,...publicData}=job
  await writeFile(join(out,'receipt.json'),JSON.stringify(publicData,null,2),{flag:'wx'})

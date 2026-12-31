@@ -476,6 +476,8 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       // Diagnostic only. Never use client capabilities to grant access.
       if(frame&&data.boarding===true&&data.frame25===true&&r.saved&&!r.native)r.boarding=true
       if(frame&&data.frame25===true&&r.saved&&!r.native)r.frame25=true
+      if(workspace&&data.workspaceCanvas===true&&r.saved&&!r.native)r.canvas=true
+      if(workspace&&data.workspaceCharts===true&&r.saved&&!r.native)r.charts=true
       if(workspace&&data.workspace24===true&&r.saved&&!r.native)r.workspace24=true
       if(cafe&&r.saved&&!r.native&&data.cafeFrames===2)r.cafeFrames=2
       const inv=r.invite,s=pending(r,d)

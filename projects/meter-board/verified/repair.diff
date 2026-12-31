@@ -1,0 +1,10 @@
+--- a/quota.ts
++++ b/quota.ts
+@@ -2,1 +2,1 @@
+-  return requested
++  return Math.min(requested, maximum)
+--- a/remaining.ts
++++ b/remaining.ts
+@@ -2,1 +2,1 @@
+-  return total + used
++  return total - used

@@ -1,0 +1,321 @@
+{
+  "name": "Afterglow",
+  "events": [
+    [
+      "validating",
+      0
+    ],
+    [
+      "offered",
+      351
+    ],
+    [
+      "editing",
+      1760
+    ],
+    [
+      "building",
+      2838
+    ],
+    [
+      "running",
+      2999
+    ],
+    [
+      "repairing",
+      3420
+    ],
+    [
+      "patching",
+      21158
+    ],
+    [
+      "offered",
+      21505
+    ],
+    [
+      "editing",
+      22689
+    ],
+    [
+      "building",
+      23750
+    ],
+    [
+      "running",
+      23931
+    ],
+    [
+      "verified",
+      24231
+    ]
+  ],
+  "attempts": [
+    {
+      "source": "ddb6f06aa3784a6b4776517a60cfe335f982f500d7afbcc4d5ce949300cc1e46",
+      "digest": "e8a1b0d8c111566edc3530047c6b3a490762276580b6074c9422e06c4acda487",
+      "passed": 5,
+      "failures": [
+        {
+          "input": [
+            0,
+            1080,
+            60,
+            176
+          ],
+          "expected": 106,
+          "actual": 176
+        },
+        {
+          "input": [
+            0,
+            720,
+            40,
+            170
+          ],
+          "expected": 71,
+          "actual": 170
+        },
+        {
+          "input": [
+            0,
+            1920,
+            120,
+            272
+          ],
+          "expected": 186,
+          "actual": 272
+        },
+        {
+          "input": [
+            1,
+            1080,
+            60
+          ],
+          "expected": 960,
+          "actual": 1020
+        },
+        {
+          "input": [
+            1,
+            900,
+            25
+          ],
+          "expected": 850,
+          "actual": 875
+        },
+        {
+          "input": [
+            1,
+            720,
+            40
+          ],
+          "expected": 640,
+          "actual": 680
+        },
+        {
+          "input": [
+            2,
+            960,
+            9
+          ],
+          "expected": 106,
+          "actual": 107
+        },
+        {
+          "input": [
+            2,
+            100,
+            3
+          ],
+          "expected": 33,
+          "actual": 34
+        },
+        {
+          "input": [
+            2,
+            101,
+            10
+          ],
+          "expected": 10,
+          "actual": 11
+        },
+        {
+          "input": [
+            3,
+            176,
+            106
+          ],
+          "expected": 106,
+          "actual": 176
+        },
+        {
+          "input": [
+            3,
+            120,
+            84
+          ],
+          "expected": 84,
+          "actual": 120
+        }
+      ],
+      "screen": {
+        "observations": [
+          {
+            "label": "left overflow",
+            "count": 520,
+            "min": 0,
+            "max": 12,
+            "passed": false
+          },
+          {
+            "label": "right overflow",
+            "count": 979,
+            "min": 0,
+            "max": 12,
+            "passed": false
+          },
+          {
+            "label": "headline ink",
+            "count": 12991,
+            "min": 3000,
+            "max": 24000,
+            "passed": true
+          }
+        ],
+        "passed": false,
+        "sha256": "443310c71ccbec087942cbce1263a850f872f3ee5d7031a2b55998135b9ac329"
+      },
+      "preview": true
+    },
+    {
+      "source": "196aeebac227b0ba2f59be0bb2ef50cb3560b1d62293b294f5006d2124f482be",
+      "digest": "ea0d9b21ab28fc48961ead67ebe8a637c6cd35397e57cb1bceef2c16318d928f",
+      "passed": 16,
+      "failures": [],
+      "screen": {
+        "observations": [
+          {
+            "label": "left overflow",
+            "count": 0,
+            "min": 0,
+            "max": 12,
+            "passed": true
+          },
+          {
+            "label": "right overflow",
+            "count": 0,
+            "min": 0,
+            "max": 12,
+            "passed": true
+          },
+          {
+            "label": "headline ink",
+            "count": 13095,
+            "min": 3000,
+            "max": 24000,
+            "passed": true
+          }
+        ],
+        "passed": true,
+        "sha256": "cbd01eb9e2bc2cf2bfe38884120a58b7059782758b8bc528fb27e6ae2917820a"
+      },
+      "preview": true
+    }
+  ],
+  "rev": 1,
+  "files": [
+    "event.ts",
+    "layout.ts",
+    "fit.ts",
+    "poster.ts"
+  ],
+  "initial": "ddb6f06aa3784a6b4776517a60cfe335f982f500d7afbcc4d5ce949300cc1e46",
+  "change": null,
+  "total": 16,
+  "mode": "visual",
+  "stage": "verified",
+  "active": false,
+  "progress": {
+    "target": "fit",
+    "changes": 3
+  },
+  "batch": {
+    "edits": [
+      {
+        "file": "layout.ts",
+        "line": 2,
+        "before": "  return canvas - padding",
+        "after": "  return canvas - 2 * padding"
+      },
+      {
+        "file": "layout.ts",
+        "line": 6,
+        "before": "  return Math.ceil(space / letters)",
+        "after": "  return Math.floor(space / letters)"
+      },
+      {
+        "file": "fit.ts",
+        "line": 2,
+        "before": "  return preferred",
+        "after": "  return Math.min(preferred, limit)"
+      }
+    ],
+    "decisions": [
+      {
+        "target": "available",
+        "affected": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "trigger": "test",
+        "proposal": {
+          "expression": "canvas - 2 * padding",
+          "diagnosis": "The expression should be corrected to reflect the correct calculation for the available width. The original expression subtracts padding from canvas, but the problem is that padding is applied to both sides, so it should be subtracted twice. The correct expression should be `canvas - 2 * padding`."
+        }
+      },
+      {
+        "target": "capacity",
+        "affected": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "trigger": "test",
+        "proposal": {
+          "expression": "Math.floor(space / letters)"
+        }
+      },
+      {
+        "target": "fit",
+        "affected": [
+          0,
+          1,
+          2,
+          3,
+          12,
+          13,
+          14,
+          15
+        ],
+        "trigger": "test",
+        "proposal": {
+          "expression": "Math.min(preferred, limit)"
+        }
+      }
+    ],
+    "rejections": [
+      {
+        "target": "available",
+        "reason": "Provide a different valid expression in scope.",
+        "proposal": "{\n    \"expression\": \"canvas - padding\"\n}"
+      }
+    ],
+    "checks": 24,
+    "model": "Qwen2.5-1.5B-Instruct",
+    "source": "196aeebac227b0ba2f59be0bb2ef50cb3560b1d62293b294f5006d2124f482be"
+  }
+}

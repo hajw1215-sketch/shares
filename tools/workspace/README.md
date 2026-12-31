@@ -1,5 +1,7 @@
 # ShareS 2.4.0 · TypeScript workspace preview
 
+**[Visual checks and multi-file repairs](VISUAL.md)** combine failing tests and measured pixels, then ship one complete revision for a second browser build. [Compare the device runs](VISUAL.md#device-runs).
+
 **[Source repair from failing tests](SOURCE.md)** lets the local model find a statement in the project and write a new expression. Use this mode when you do not know which file or line is broken. The original line-targeted workflow below is still supported.
 
 [Edit a poster in your browser](https://hajw1215-sketch.github.io/shares/poster-studio/) · [Example project](../../projects/afterglow) · [Run receipt](../../assets/afterglow-240.json)

@@ -1,0 +1,300 @@
+{
+  "name": "Afterglow",
+  "entry": "poster.ts",
+  "files": [
+    "event.ts",
+    "layout.ts",
+    "fit.ts",
+    "poster.ts"
+  ],
+  "repair": {
+    "mode": "visual",
+    "renderer": "poster",
+    "requirements": [
+      {
+        "task": "The available width is the whole canvas minus TWO identical padding amounts, one for each side. Use the canvas and padding parameters only.",
+        "tests": [
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "task": "The letter width must be the integer part of space divided by letters. Round down with Math.floor so the title never clips.",
+        "tests": [
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      {
+        "task": "Choose the smaller of preferred and limit with Math.min so smaller titles keep their preferred size.",
+        "tests": [
+          12,
+          13,
+          14,
+          15
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "label": "left overflow",
+        "box": [
+          0,
+          52,
+          20,
+          68
+        ],
+        "color": [
+          255,
+          247,
+          213
+        ],
+        "tolerance": 44,
+        "min": 0,
+        "max": 12
+      },
+      {
+        "label": "right overflow",
+        "box": [
+          396,
+          52,
+          20,
+          68
+        ],
+        "color": [
+          255,
+          247,
+          213
+        ],
+        "tolerance": 44,
+        "min": 0,
+        "max": 12
+      },
+      {
+        "label": "headline ink",
+        "box": [
+          24,
+          52,
+          368,
+          68
+        ],
+        "color": [
+          255,
+          247,
+          213
+        ],
+        "tolerance": 44,
+        "min": 3000,
+        "max": 24000
+      }
+    ],
+    "holdout": [
+      {
+        "args": [
+          0,
+          400,
+          20,
+          85
+        ],
+        "expected": 40
+      },
+      {
+        "args": [
+          0,
+          800,
+          90,
+          78
+        ],
+        "expected": 68
+      },
+      {
+        "args": [
+          0,
+          1920,
+          10,
+          12
+        ],
+        "expected": 12
+      },
+      {
+        "args": [
+          0,
+          357,
+          15,
+          50
+        ],
+        "expected": 36
+      },
+      {
+        "args": [
+          1,
+          400,
+          43
+        ],
+        "expected": 314
+      },
+      {
+        "args": [
+          2,
+          310,
+          8
+        ],
+        "expected": 38
+      },
+      {
+        "args": [
+          3,
+          201,
+          33
+        ],
+        "expected": 33
+      },
+      {
+        "args": [
+          3,
+          20,
+          81
+        ],
+        "expected": 20
+      }
+    ]
+  },
+  "tests": [
+    {
+      "args": [
+        0,
+        1080,
+        60,
+        176
+      ],
+      "expected": 106
+    },
+    {
+      "args": [
+        0,
+        720,
+        40,
+        170
+      ],
+      "expected": 71
+    },
+    {
+      "args": [
+        0,
+        1440,
+        90,
+        95
+      ],
+      "expected": 95
+    },
+    {
+      "args": [
+        0,
+        1920,
+        120,
+        272
+      ],
+      "expected": 186
+    },
+    {
+      "args": [
+        1,
+        1080,
+        60
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        1,
+        900,
+        25
+      ],
+      "expected": 850
+    },
+    {
+      "args": [
+        1,
+        720,
+        40
+      ],
+      "expected": 640
+    },
+    {
+      "args": [
+        1,
+        300,
+        0
+      ],
+      "expected": 300
+    },
+    {
+      "args": [
+        2,
+        960,
+        9
+      ],
+      "expected": 106
+    },
+    {
+      "args": [
+        2,
+        100,
+        3
+      ],
+      "expected": 33
+    },
+    {
+      "args": [
+        2,
+        900,
+        9
+      ],
+      "expected": 100
+    },
+    {
+      "args": [
+        2,
+        101,
+        10
+      ],
+      "expected": 10
+    },
+    {
+      "args": [
+        3,
+        176,
+        106
+      ],
+      "expected": 106
+    },
+    {
+      "args": [
+        3,
+        120,
+        84
+      ],
+      "expected": 84
+    },
+    {
+      "args": [
+        3,
+        48,
+        80
+      ],
+      "expected": 48
+    },
+    {
+      "args": [
+        3,
+        50,
+        50
+      ],
+      "expected": 50
+    }
+  ]
+}

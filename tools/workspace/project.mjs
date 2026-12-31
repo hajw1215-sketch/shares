@@ -1,5 +1,6 @@
 import {readFile,lstat} from 'node:fs/promises'
 import {join} from 'node:path'
+import {checkVisual} from './visual.mjs'
 import {patch,validate} from './core.mjs'
 const check=x=>{if(!x)throw Error('Invalid workspace manifest or source')}
 export async function loadProject(dir){
@@ -23,9 +24,10 @@ export async function loadProject(dir){
 export function checkProject(j){
  validate(j)
  check(typeof j.name==='string'&&/^[a-zA-Z][a-zA-Z0-9 _-]{0,44}$/.test(j.name))
- check(Array.isArray(j.expected)&&j.expected.length===j.cases.length&&j.expected.every(Number.isSafeInteger))
+ check(Array.isArray(j.expected)&&j.expected.length===j.cases.length&&j.expected.every(v=>Number.isSafeInteger(v)||(v===null&&j.repair?.mode==='visual')))
  const files=patch(j.files,j.change)
  validate({...j,files})
+ if(j.repair?.mode==='visual')return checkVisual(j)
  if(j.repair?.mode==='source'){
    const {task,holdout=[]}=j.repair
    check(!j.change&&Object.keys(j.repair).every(k=>['mode','task','holdout'].includes(k)))

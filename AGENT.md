@@ -20,6 +20,10 @@ Run `node --test test/checkout.test.mjs test/checkout-build.test.mjs` for discon
 
 [Try Ciao! Gelato](https://hajw1215-sketch.github.io/shares/ciao/) · [Build and run the two-PC check](tools/kiosk/README.md). Build on the development PC. The kiosk receives a compiled pricing or layout module and sends sample measurements back. The Windows Studio editor is for the development PC only.
 
+## Visual repair across files
+
+[Use the visual workspace CLI](tools/workspace/VISUAL.md) to measure an approved sample canvas, stage changes across modules and verify one complete revision in the same device session.
+
 ## Source repair from test failures
 
 [Debug a TypeScript project without specifying a file, line or formula](tools/workspace/SOURCE.md). The local model identifies a statement and generates a patch. The host tests it before the same approved workspace rebuilds and retests it. No fixed repair choices are used in source mode.

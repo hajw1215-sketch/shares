@@ -1,0 +1,287 @@
+{
+  "name": "Night Express",
+  "entry": "ticket.ts",
+  "files": [
+    "stub.ts",
+    "track.ts",
+    "ticket.ts"
+  ],
+  "repair": {
+    "mode": "visual",
+    "renderer": "canvas",
+    "layers": [
+      [
+        "rect",
+        "#132742",
+        0,
+        0,
+        416,
+        520
+      ],
+      [
+        "text",
+        "#a5f5cb",
+        26,
+        43,
+        16,
+        "SHARES    /    NIGHT EXPRESS"
+      ],
+      [
+        "text",
+        "#fffaf0",
+        24,
+        104,
+        46,
+        "Seoul   →   Busan"
+      ],
+      [
+        "rect",
+        "#fffaf0",
+        24,
+        136,
+        368,
+        220
+      ],
+      [
+        "text",
+        "#45627d",
+        44,
+        169,
+        13,
+        "DEPARTURE       /       KST"
+      ],
+      [
+        "text",
+        "#132742",
+        42,
+        227,
+        55,
+        "21:05"
+      ],
+      [
+        "text",
+        "#45627d",
+        44,
+        262,
+        14,
+        "TRAIN     NX  215"
+      ],
+      [
+        "text",
+        "#132742",
+        44,
+        300,
+        23,
+        "Coach 3    18A"
+      ],
+      [
+        "rect",
+        "#a5f5cb",
+        "$0",
+        136,
+        122,
+        220
+      ],
+      [
+        "text",
+        "#132742",
+        "$0",
+        185,
+        16,
+        "     GATE"
+      ],
+      [
+        "text",
+        "#132742",
+        "$0",
+        270,
+        69,
+        " 08"
+      ],
+      [
+        "rect",
+        "#ff7449",
+        24,
+        391,
+        "$1",
+        12
+      ],
+      [
+        "text",
+        "#fffaf0",
+        24,
+        450,
+        18,
+        "SEL                                        PUS"
+      ],
+      [
+        "text",
+        "#a5f5cb",
+        24,
+        487,
+        13,
+        "PREVIEW   /   SAMPLE ONLY"
+      ]
+    ],
+    "requirements": [
+      {
+        "task": "Align the gate stub inside the ticket. The left edge is the right edge minus the stub width.",
+        "tests": [
+          0
+        ],
+        "regions": [
+          0,
+          1
+        ]
+      },
+      {
+        "task": "The available width is the whole canvas minus TWO identical padding amounts, one for each side. Use the canvas and padding parameters only.",
+        "tests": [
+          1
+        ],
+        "regions": [
+          2,
+          3
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "label": "gate background",
+        "box": [
+          286,
+          317,
+          80,
+          20
+        ],
+        "color": [
+          165,
+          245,
+          203
+        ],
+        "tolerance": 36,
+        "min": 1500,
+        "max": 1600
+      },
+      {
+        "label": "gate ink",
+        "box": [
+          277,
+          200,
+          105,
+          76
+        ],
+        "color": [
+          19,
+          39,
+          66
+        ],
+        "tolerance": 36,
+        "min": 400,
+        "max": 5200
+      },
+      {
+        "label": "track overshoot",
+        "box": [
+          398,
+          394,
+          14,
+          6
+        ],
+        "color": [
+          255,
+          116,
+          73
+        ],
+        "tolerance": 36,
+        "min": 0,
+        "max": 4
+      },
+      {
+        "label": "track visible",
+        "box": [
+          35,
+          394,
+          345,
+          6
+        ],
+        "color": [
+          255,
+          116,
+          73
+        ],
+        "tolerance": 36,
+        "min": 2000,
+        "max": 2070
+      }
+    ],
+    "holdout": [
+      {
+        "args": [
+          1,
+          390,
+          110
+        ],
+        "expected": 280
+      },
+      {
+        "args": [
+          1,
+          100,
+          99
+        ],
+        "expected": 1
+      },
+      {
+        "args": [
+          2,
+          380,
+          20
+        ],
+        "expected": 340
+      },
+      {
+        "args": [
+          2,
+          400,
+          100
+        ],
+        "expected": 200
+      }
+    ]
+  },
+  "tests": [
+    {
+      "args": [
+        1,
+        392,
+        122
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        2,
+        416,
+        24
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        1,
+        370,
+        0
+      ],
+      "expected": 370
+    },
+    {
+      "args": [
+        2,
+        416,
+        0
+      ],
+      "expected": 416
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+--- a/stub.ts
++++ b/stub.ts
+@@ -2,1 +2,1 @@
+-  return rightEdge + stubWidth
++  return rightEdge - stubWidth
+--- a/track.ts
++++ b/track.ts
+@@ -2,1 +2,1 @@
+-  return canvas - padding
++  return canvas - padding * 2

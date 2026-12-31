@@ -1,5 +1,7 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
+**[Visual repair agent · Run locally](tools/workspace/VISUAL.md)** · [Three edits in one deployment](projects/afterglow/visual/verified/repair.diff) · [A screen failure with green numeric tests](projects/meter-board/verified/receipt.json)
+
 **[Source repair · Run the two-PC workflow](tools/workspace/SOURCE.md)** · [Poster Studio 7 → 16](projects/poster-width/) · [FrameMint 3 → 16](projects/framemint/source/)
 
 **[Night Express · Test an actual browser with Codex or Claude Code via MCP](tools/kiosk/FIT.md)** · [Try the screen test](https://hajw1215-sketch.github.io/shares/fit/)

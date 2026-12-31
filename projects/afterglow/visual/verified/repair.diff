@@ -1,0 +1,15 @@
+--- a/layout.ts
++++ b/layout.ts
+@@ -2,1 +2,1 @@
+-  return canvas - padding
++  return canvas - 2 * padding
+--- a/layout.ts
++++ b/layout.ts
+@@ -6,1 +6,1 @@
+-  return Math.ceil(space / letters)
++  return Math.floor(space / letters)
+--- a/fit.ts
++++ b/fit.ts
+@@ -2,1 +2,1 @@
+-  return preferred
++  return Math.min(preferred, limit)

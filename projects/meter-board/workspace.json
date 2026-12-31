@@ -1,0 +1,206 @@
+{
+  "name": "Meter Board",
+  "entry": "board.ts",
+  "files": [
+    "quota.ts",
+    "remaining.ts",
+    "board.ts"
+  ],
+  "repair": {
+    "mode": "visual",
+    "renderer": "bars",
+    "requirements": [
+      {
+        "task": "Keep the requested width unless it exceeds the maximum. The meter must use the smaller of requested and maximum.",
+        "tests": [
+          0
+        ],
+        "regions": [
+          0,
+          1
+        ]
+      },
+      {
+        "task": "The remaining quota is the total minus the used amount. The used amount is always between zero and the total.",
+        "tests": [
+          1
+        ],
+        "regions": [
+          2,
+          3
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "label": "usage overshoot",
+        "box": [
+          397,
+          89,
+          14,
+          20
+        ],
+        "color": [
+          165,
+          245,
+          203
+        ],
+        "tolerance": 38,
+        "min": 0,
+        "max": 4
+      },
+      {
+        "label": "usage filled",
+        "box": [
+          361,
+          89,
+          14,
+          20
+        ],
+        "color": [
+          165,
+          245,
+          203
+        ],
+        "tolerance": 38,
+        "min": 250,
+        "max": 280
+      },
+      {
+        "label": "remaining overshoot",
+        "box": [
+          230,
+          157,
+          14,
+          20
+        ],
+        "color": [
+          165,
+          245,
+          203
+        ],
+        "tolerance": 38,
+        "min": 0,
+        "max": 4
+      },
+      {
+        "label": "remaining filled",
+        "box": [
+          174,
+          157,
+          14,
+          20
+        ],
+        "color": [
+          165,
+          245,
+          203
+        ],
+        "tolerance": 38,
+        "min": 250,
+        "max": 280
+      },
+      {
+        "label": "control visible",
+        "box": [
+          95,
+          225,
+          14,
+          20
+        ],
+        "color": [
+          165,
+          245,
+          203
+        ],
+        "tolerance": 38,
+        "min": 250,
+        "max": 280
+      }
+    ],
+    "holdout": [
+      {
+        "args": [
+          1,
+          390,
+          300
+        ],
+        "expected": 300
+      },
+      {
+        "args": [
+          1,
+          40,
+          90
+        ],
+        "expected": 40
+      },
+      {
+        "args": [
+          2,
+          300,
+          70
+        ],
+        "expected": 230
+      },
+      {
+        "args": [
+          2,
+          230,
+          230
+        ],
+        "expected": 0
+      }
+    ]
+  },
+  "tests": [
+    {
+      "args": [
+        1,
+        430,
+        368
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        2,
+        260,
+        90
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        1,
+        125,
+        368
+      ],
+      "expected": 125
+    },
+    {
+      "args": [
+        2,
+        230,
+        0
+      ],
+      "expected": 230
+    },
+    {
+      "args": [
+        1,
+        368,
+        368
+      ],
+      "expected": 368
+    },
+    {
+      "args": [
+        2,
+        90,
+        0
+      ],
+      "expected": 90
+    }
+  ]
+}
