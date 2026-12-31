@@ -20,6 +20,10 @@ Run `node --test test/checkout.test.mjs test/checkout-build.test.mjs` for discon
 
 [Try Ciao! Gelato](https://hajw1215-sketch.github.io/shares/ciao/) · [Build and run the two-PC check](tools/kiosk/README.md). Build on the development PC. The kiosk receives a compiled pricing or layout module and sends sample measurements back. The Windows Studio editor is for the development PC only.
 
+## Source repair from test failures
+
+[Debug a TypeScript project without specifying a file, line or formula](tools/workspace/SOURCE.md). The local model identifies a statement and generates a patch. The host tests it before the same approved workspace rebuilds and retests it. No fixed repair choices are used in source mode.
+
 ## TypeScript workspace
 
 [Run Afterglow or bring a small TypeScript project](tools/workspace/README.md). The approved second browser edits and builds a copy, executes integer tests and can retry once with a return expression generated on the host. A separate, revocable workspace permission is required once per registration. Older approvals retain their original scope.

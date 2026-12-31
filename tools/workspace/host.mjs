@@ -57,6 +57,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    files=patch(base,edit)
    answer=await oracle({files,entry:spec.entry,cases:spec.cases})
    check(live())
+   if(job.rev&&spec.repair.mode==='source')check(answer.values.every((v,i)=>v===spec.expected[i]))
    await stage('offered')
  }
  async function tick(){
@@ -74,7 +75,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       session=room()
       controller=new AbortController()
       base=spec.files;edit=spec.change
-      job={id:row.id,name:spec.name,started:now(),deadline:now()+240000,events:[],attempts:[],rev:0,
+      job={id:row.id,name:spec.name,started:now(),deadline:now()+(spec.repair.mode==='source'?540000:240000),events:[],attempts:[],rev:0,
         files:Object.keys(base),initial:await hash(base),change:edit,total:spec.cases.length}
       await stage('validating')
       await prepare()
@@ -85,18 +86,35 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
  }
  const timer=setInterval(()=>{if(!busy)void serial(tick).catch(()=>{})},600)
  const view=r=>r===room()?{allowed:allowed(),job:job&&{id:job.id,name:job.name,stage:job.stage,rev:job.rev,total:job.total,passed:job.attempts.at(-1)?.passed,active:job.active}}:undefined
- function repair(){
+ function repair(observed){
    const pending=job
    const signal=controller.signal
    const valid=()=>job===pending&&live()&&job.stage==='repairing'
-   void propose(engine,spec,files,answer.values,signal).then(fix=>serial(async()=>{
+   const source=spec.repair.mode==='source'
+   const request=source?import('./source.mjs').then(({generateRepair})=>
+     generateRepair(engine,spec,files,observed,signal,oracle,info=>serial(async()=>{
+       if(!valid())return
+       job.rejections??=[]
+       job.rejections.push(info)
+       await publish()
+     }))):
+     propose(engine,spec,files,observed,signal).then(edit=>({edit}))
+   void request.then(({edit:fix,diagnosis,model,checks,rejected})=>serial(async()=>{
      if(!valid())return
      base=files;edit=fix
      job.rev++;job.model=engine.list.find(e=>e.id==='llama'||e.id==='ollama')?.model
+     if(source)Object.assign(job,{mode:'source',diagnosis,model,checks,rejected})
      job.fix=fix
      await stage('patching')
      await prepare()
-   })).catch(()=>serial(async()=>{if(job===pending&&job.active)await stage('repair-failed',false)}))
+   })).catch(error=>serial(async()=>{
+     if(job!==pending||!job.active)return
+     await refresh()
+     if(!job.active)return
+     if(source)job.failure=error?.name==='TimeoutError'?'model-timeout':
+       job.rejections?.length===3?'no-valid-patch':'inference-or-validation'
+     await stage('repair-failed',false)
+   }))
  }
  async function handle(r,m){
   return serial(async()=>{
@@ -133,7 +151,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       await write(path(job.id+'-files'),files)
       await stage('verified',false)
     }else if(!job.rev){
-      await stage('repairing');repair()
+      await stage('repairing');repair([...m.values])
     }else await stage('failed',false)
     return {ok:true}
    }

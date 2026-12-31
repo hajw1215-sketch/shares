@@ -1,0 +1,257 @@
+{
+  "name": "Poster Width",
+  "entry": "poster.ts",
+  "files": [
+    "poster.ts",
+    "measure.ts"
+  ],
+  "repair": {
+    "mode": "source",
+    "task": "Emoji bug. For a single rocket 🚀 the editor counts one Unicode code point but the poster outputs twice the expected width. A single A works. Both modules must use the same Unicode counting operation as the editor. Compare both files and correct the inconsistent calculation.",
+    "holdout": [
+      {
+        "args": [
+          93,
+          66560,
+          81
+        ],
+        "expected": 186
+      },
+      {
+        "args": [
+          42,
+          127925
+        ],
+        "expected": 42
+      },
+      {
+        "args": [
+          88,
+          65,
+          66,
+          67,
+          128640
+        ],
+        "expected": 352
+      },
+      {
+        "args": [
+          120,
+          54620,
+          44544,
+          128515,
+          128513
+        ],
+        "expected": 480
+      },
+      {
+        "args": [
+          63,
+          129417,
+          129417,
+          129417
+        ],
+        "expected": 189
+      },
+      {
+        "args": [
+          179,
+          55
+        ],
+        "expected": 179
+      },
+      {
+        "args": [
+          57,
+          26481,
+          20140
+        ],
+        "expected": 114
+      },
+      {
+        "args": [
+          83,
+          11088,
+          9729,
+          65039
+        ],
+        "expected": 249
+      }
+    ]
+  },
+  "tests": [
+    {
+      "args": [
+        176,
+        86,
+        73,
+        80,
+        127903,
+        127903,
+        127903
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        176,
+        127769,
+        127769,
+        127769,
+        127769,
+        127769,
+        127769
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        176,
+        77,
+        79,
+        79,
+        78,
+        127769,
+        76,
+        73,
+        71,
+        72,
+        84
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        176,
+        65,
+        70,
+        84,
+        69,
+        82,
+        71,
+        76,
+        79,
+        87
+      ],
+      "expected": 954
+    },
+    {
+      "args": [
+        176,
+        49436,
+        50872,
+        51032,
+        50668,
+        47492,
+        48164
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        176,
+        65
+      ],
+      "expected": 176
+    },
+    {
+      "args": [
+        176,
+        65,
+        66,
+        67,
+        49,
+        50,
+        51
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        176,
+        128640
+      ],
+      "expected": 176
+    },
+    {
+      "args": [
+        176,
+        127829,
+        52,
+        50
+      ],
+      "expected": 528
+    },
+    {
+      "args": [
+        176,
+        49436,
+        50872,
+        127769,
+        48164
+      ],
+      "expected": 704
+    },
+    {
+      "args": [
+        176,
+        9978
+      ],
+      "expected": 176
+    },
+    {
+      "args": [
+        176,
+        127927,
+        127908,
+        127926
+      ],
+      "expected": 528
+    },
+    {
+      "args": [
+        176,
+        87,
+        73,
+        78,
+        84,
+        69,
+        82
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        176,
+        22812,
+        31354
+      ],
+      "expected": 352
+    },
+    {
+      "args": [
+        176,
+        127914,
+        68,
+        65,
+        89,
+        127909,
+        78,
+        73,
+        71,
+        72,
+        84
+      ],
+      "expected": 960
+    },
+    {
+      "args": [
+        176,
+        88,
+        127823,
+        127873
+      ],
+      "expected": 528
+    }
+  ]
+}

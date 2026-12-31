@@ -4,8 +4,11 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {setTimeout as wait} from 'node:timers/promises'
 import {loadProject} from './project.mjs'
-import {hash} from './core.mjs'
+import {hash,patch} from './core.mjs'
 import {writeMailbox} from '../../developer/report-agent.mjs'
+export function unifiedDiff({file,line,before,after}){
+ return ['--- a/'+file,'+++ b/'+file,'@@ -'+line+',1 +'+line+',1 @@','-'+before,'+'+after,''].join('\n')
+}
 export async function submit(dir,project,expectedDevice,progress=console.log){
  const path=join(dir,'workspace'),id=randomUUID(),spec=await loadProject(project)
  const read=async file=>JSON.parse(await readFile(join(path,file+'.json'),'utf8'))
@@ -15,16 +18,21 @@ export async function submit(dir,project,expectedDevice,progress=console.log){
  await writeMailbox(join(path,'submit.json'),{spec,id,at:Date.now(),nonce:s.nonce},true)
  const start=Date.now()
  let stage
- while(Date.now()-start<255000){
+ while(Date.now()-start<(spec.repair.mode==='source'?555000:255000)){
   await wait(250)
   const state=await read('state'),j=state.job
   if(state.nonce!==s.nonce||state.device!==expectedDevice)throw Error('Host or target changed.')
   if(j?.id!==id){if(Date.now()-start>16000)throw Error('No matching job');continue}
   if(j.stage!==stage){stage=j.stage;progress(j.name+' / '+stage+' / '+(j.attempts.at(-1)?.passed??'-')+' of '+j.total)}
   if(!j.active){
-   if(stage!=='verified')throw Error('Trial stopped at '+stage)
+   if(stage!=='verified')throw Error('Trial stopped at '+stage+(j.failure?' ('+j.failure+')':''))
    const files=await read(id+'-files')
    if(await hash(files)!==j.attempts.at(-1).source)throw Error('Source receipt mismatch')
+   if(j.mode==='source'){
+     if(spec.repair.mode!=='source'||j.attempts.length!==2||!j.attempts[0].failures.length||
+        j.attempts[1].passed!==spec.cases.length||await hash(spec.files)!==j.attempts[0].source||
+        await hash(patch(spec.files,j.fix))!==j.attempts[1].source)throw Error('Repair history mismatch')
+   }
    return {files,job:j}
   }
  }
@@ -36,6 +44,7 @@ if(process.argv[1]&&resolve(process.argv[1])===import.meta.filename){
  await mkdir(out)
  const {files,job}=await submit(join(homedir(),'.shares','center'),project,device)
  for(const [name,source] of Object.entries(files))await writeFile(join(out,name),source,{flag:'wx'})
+ if(job.mode==='source')await writeFile(join(out,'repair.diff'),unifiedDiff(job.fix),{flag:'wx'})
  const {id,started,deadline,...publicData}=job
  await writeFile(join(out,'receipt.json'),JSON.stringify(publicData,null,2),{flag:'wx'})
 }

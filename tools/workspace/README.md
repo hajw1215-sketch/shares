@@ -1,5 +1,7 @@
 # ShareS 2.4.0 · TypeScript workspace preview
 
+**[Source repair from failing tests](SOURCE.md)** lets the local model find a statement in the project and write a new expression. Use this mode when you do not know which file or line is broken. The original line-targeted workflow below is still supported.
+
 [Edit a poster in your browser](https://hajw1215-sketch.github.io/shares/poster-studio/) · [Example project](../../projects/afterglow) · [Run receipt](../../assets/afterglow-240.json)
 
 A four-letter festival name fits. Nine letters run off the page. In our two-PC test the laptop built three TypeScript files, applied the requested rename and reported seven failures. A local Qwen model on the host proposed one expression. The laptop applied the second edit and passed all twelve checks. The host independently rebuilt both versions and compared source digests, build digests and numeric results. The returned thumbnails show the sample canvas only. The public poster editor uses the reviewed result offline once loaded.

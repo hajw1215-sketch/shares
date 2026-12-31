@@ -26,6 +26,14 @@ export function checkProject(j){
  check(Array.isArray(j.expected)&&j.expected.length===j.cases.length&&j.expected.every(Number.isSafeInteger))
  const files=patch(j.files,j.change)
  validate({...j,files})
+ if(j.repair?.mode==='source'){
+   const {task,holdout=[]}=j.repair
+   check(!j.change&&Object.keys(j.repair).every(k=>['mode','task','holdout'].includes(k)))
+   check(typeof task==='string'&&task.trim()&&task.length<=400&&JSON.stringify(files).length<=2000)
+   check(Array.isArray(holdout)&&holdout.every(t=>Number.isSafeInteger(t.expected)))
+   validate({...j,cases:[...j.cases,...holdout.map(t=>t.args)]})
+   return
+ }
  const {file,line,contract}=j.repair
  check(Object.hasOwn(files,file)&&Number.isInteger(line)&&typeof contract==='string'&&contract.length>0&&contract.length<=500)
  check(/^\s*return\s+[^;\r\n]+;?\s*$/.test(files[file].split('\n')[line-1]||''))

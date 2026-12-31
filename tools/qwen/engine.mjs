@@ -2,6 +2,7 @@ import {getLlama,LlamaChatSession} from 'node-llama-cpp'
 import {createReadStream} from 'node:fs'
 import {createHash} from 'node:crypto'
 const choices=[
+ ['source','Debug TypeScript.',{diagnosis:{type:'string'},before:{type:'string'},after:{type:'string'}}],
  ['boarding','Repair the boarding pass.',{mode:{enum:['fit','fixed']}}],
  ['workspace','Repair TypeScript.',{expression:{type:'string'}}],
  ['cafe','Repair the café website.',{amount:{enum:['single','quantity']},layout:{enum:['fixed','fluid']}}],
@@ -17,7 +18,7 @@ export async function createEngine(modelPath){
    throw Error('Expected the reviewed Qwen2.5 1.5B Instruct Q4_K_M model.')
  const llama=await getLlama({gpu:false,build:'never',progressLogs:false})
  const model=await llama.loadModel({modelPath,gpuLayers:0})
- const context=await model.createContext({contextSize:3072,threads:5,sequences:1})
+ const context=await model.createContext({contextSize:3072,batchSize:256,threads:5,sequences:1})
  const seq=context.getSequence()
  let busy=false
  async function ask(input,signal){
@@ -29,10 +30,12 @@ export async function createEngine(modelPath){
      signal.throwIfAborted()
      await seq.clearHistory()
      const grammar=await llama.createGrammarForJsonSchema({type:'object',properties,additionalProperties:false,required:Object.keys(properties)})
-     chat=new LlamaChatSession({contextSequence:seq,systemPrompt:project==='workspace'?
+     chat=new LlamaChatSession({contextSequence:seq,systemPrompt:project==='source'?
+       'Fix TypeScript. JSON: diagnosis (under 10 words), before (exact faulty statement), after (corrected statement). Keep the same declaration. No comments.':
+       project==='workspace'?
        'You fix TypeScript. Write a replacement return expression using the function arguments. Respond with one JSON field named expression. No return keyword, comments, backticks or semicolon.':
        'You are debugging a software regression. Read the intended behavior, existing source and failed cases. Choose the changes that correct both issues. Reply as a JSON object only.'})
-     const text=await chat.prompt(input,{grammar,temperature:0,maxTokens:85,signal})
+     const text=await chat.prompt(input,{grammar,temperature:0,maxTokens:project==='source'?170:85,signal})
      return {text}
    }
    finally{chat?.dispose();busy=false}
