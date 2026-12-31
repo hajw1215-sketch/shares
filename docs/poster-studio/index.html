@@ -18,7 +18,10 @@
 <div class="row"><button id="upload">＋ Use a photo</button><button id="remove" hidden>Restore sunset</button><input hidden type="file" accept="image/png,image/jpeg,image/webp" id="photo"></div>
 <p id="note" role="status">Photos stay in this tab. No account needed.</p>
 <button id="export">Download PNG <span>↓</span></button>
-<details><summary>How did ShareS fix the title?</summary>
+<details><summary>Why did emoji titles overflow?</summary>
+<p>MOON🌙LIGHT used 1,056 pixels in a 960 pixel layout. The editor counted the moon once, while the renderer counted it twice. After the repair the laptop passed all 16 width tests.</p>
+<a href="?case=emoji">Try the moon title</a> · <a href="https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/poster-width">See the source change ↗</a></details>
+<details><summary>Earlier experiment · Long titles</summary>
 <p>A laptop ran the poster code and returned 7 failing layouts. A local model on the main PC wrote a new expression. After a rebuild, all 12 tests passed. This page uses the corrected function. You can compare both versions below.</p>
 <button id="compare" aria-pressed="false">Show original bug</button>
 <a href="https://github.com/hajw1215-sketch/shares/blob/main/assets/afterglow-240.json">See test results ↗</a></details>
@@ -27,5 +30,5 @@
 <div class="stage"><canvas id="poster" aria-label="Festival poster preview"></canvas></div>
 <div class="bar"><span id="size"></span><span id="state"></span></div></aside>
 </main>
-<script src="art.js"></script><script src="fit.js"></script><script src="editor.js"></script>
+<script src="art.js?v=unicode1"></script><script src="fit.js"></script><script src="editor.js?v=unicode1"></script>
 </body></html>

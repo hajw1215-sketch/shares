@@ -2,6 +2,7 @@
 const get=id=>document.getElementById(id)
 let photo,theme=0,height=1350,broken=false
 const canvas=get('poster')
+if(new URLSearchParams(location.search).get('case')==='emoji')get('title').value='MOON🌙LIGHT'
 function render(){
  const title=Array.from(get('title').value.trim().toUpperCase()||'AFTERGLOW').slice(0,18).join('')
  const cell=broken?176:PosterFit.fit(176,Math.floor(960/Array.from(title).length))

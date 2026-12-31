@@ -1,0 +1,196 @@
+{
+  "name": "FrameMint",
+  "entry": "layout.ts",
+  "files": [
+    "inset.ts",
+    "layout.ts"
+  ],
+  "repair": {
+    "mode": "source",
+    "task": "An image must fit the canvas width with equal padding on the left, right, top and bottom. The output is total height including both vertical margins. Padded photos are too tall.",
+    "holdout": [
+      {
+        "args": [
+          600,
+          10,
+          1,
+          1
+        ],
+        "expected": 600
+      },
+      {
+        "args": [
+          512,
+          33,
+          4,
+          3
+        ],
+        "expected": 400
+      },
+      {
+        "args": [
+          1600,
+          70,
+          9,
+          16
+        ],
+        "expected": 2735
+      },
+      {
+        "args": [
+          720,
+          0,
+          3,
+          2
+        ],
+        "expected": 480
+      }
+    ]
+  },
+  "tests": [
+    {
+      "args": [
+        1920,
+        96,
+        1600,
+        900
+      ],
+      "expected": 1164
+    },
+    {
+      "args": [
+        1080,
+        60,
+        1080,
+        1080
+      ],
+      "expected": 1080
+    },
+    {
+      "args": [
+        1200,
+        0,
+        1600,
+        900
+      ],
+      "expected": 675
+    },
+    {
+      "args": [
+        2560,
+        128,
+        1600,
+        1000
+      ],
+      "expected": 1696
+    },
+    {
+      "args": [
+        720,
+        48,
+        480,
+        800
+      ],
+      "expected": 1136
+    },
+    {
+      "args": [
+        1200,
+        72,
+        900,
+        1600
+      ],
+      "expected": 2021
+    },
+    {
+      "args": [
+        1920,
+        96,
+        1920,
+        1080
+      ],
+      "expected": 1164
+    },
+    {
+      "args": [
+        480,
+        24,
+        480,
+        640
+      ],
+      "expected": 624
+    },
+    {
+      "args": [
+        1080,
+        0,
+        720,
+        1280
+      ],
+      "expected": 1920
+    },
+    {
+      "args": [
+        800,
+        40,
+        401,
+        300
+      ],
+      "expected": 618
+    },
+    {
+      "args": [
+        3840,
+        120,
+        1920,
+        1080
+      ],
+      "expected": 2265
+    },
+    {
+      "args": [
+        1920,
+        48,
+        300,
+        300
+      ],
+      "expected": 1920
+    },
+    {
+      "args": [
+        1024,
+        12,
+        1400,
+        800
+      ],
+      "expected": 595
+    },
+    {
+      "args": [
+        1920,
+        0,
+        350,
+        200
+      ],
+      "expected": 1097
+    },
+    {
+      "args": [
+        1280,
+        80,
+        960,
+        600
+      ],
+      "expected": 860
+    },
+    {
+      "args": [
+        1920,
+        96,
+        1280,
+        720
+      ],
+      "expected": 1164
+    }
+  ]
+}

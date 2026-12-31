@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {loadProject} from './project.mjs'
 import {oracle} from './host.mjs'
 import {patch} from './core.mjs'
-import {sourceEdit} from './source.mjs'
+import {locate,normalizeProposal} from './source.mjs'
 import {unifiedDiff} from './trial.mjs'
 
 // Reproduce the two builds without connecting to a browser or loading a model.
@@ -19,8 +19,9 @@ export async function replay(projectPath,output){
  assert.equal(r.name,j.name)
  assert.equal(r.attempts.length,2)
  assert.equal(r.total,j.cases.length)
- const {before,after}=r.fix
- const {edit}=sourceEdit(j.files,{before,after,diagnosis:r.diagnosis})
+ assert.deepEqual(normalizeProposal(j.files,r.raw),r.proposal)
+ const {edit,diagnosis}=locate(j.files,r.proposal)
+ assert.equal(diagnosis,r.diagnosis)
  assert.deepEqual(edit,r.fix)
  assert.equal(await read('repair.diff'),unifiedDiff(edit))
  const fixed=patch(j.files,edit)

@@ -99,11 +99,11 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
        await publish()
      }))):
      propose(engine,spec,files,observed,signal).then(edit=>({edit}))
-   void request.then(({edit:fix,diagnosis,model,checks,rejected})=>serial(async()=>{
+   void request.then(({edit:fix,diagnosis,proposal,raw,model,checks,rejected})=>serial(async()=>{
      if(!valid())return
      base=files;edit=fix
      job.rev++;job.model=engine.list.find(e=>e.id==='llama'||e.id==='ollama')?.model
-     if(source)Object.assign(job,{mode:'source',diagnosis,model,checks,rejected})
+     if(source)Object.assign(job,{mode:'source',diagnosis,proposal,raw,model,checks,rejected})
      job.fix=fix
      await stage('patching')
      await prepare()

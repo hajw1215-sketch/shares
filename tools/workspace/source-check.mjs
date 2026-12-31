@@ -8,7 +8,7 @@ import {randomUUID} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {workspace} from './host.mjs'
 import {writeMailbox} from '../../developer/report-agent.mjs'
-import {sourceEdit,promptFor,generateRepair} from './source.mjs'
+import {locate,normalizeProposal,sourceEdit,promptFor,generateRepair} from './source.mjs'
 import {checkProject,loadProject} from './project.mjs'
 import {oracle} from './host.mjs'
 import {patch} from './core.mjs'
@@ -21,6 +21,7 @@ const arithmetic={files:{
  name:'Calculation',entry:'bill.ts',change:null,cases:[[8,3],[6,5]],expected:[5,1],
  repair:{mode:'source',task:'Deduct a charge without a negative balance.',holdout:[{args:[2,57],expected:0}]}}
 const fix={before:'const total=n+x;',after:'const total = Math.max(0, n - x)',diagnosis:'Adds the charge.'}
+const generated={target:'total',expression:'Math.max(0, n - x)',diagnosis:fix.diagnosis}
 const model=callback=>({list:[{id:'llama',model:'stub'}],prepare:({input})=>async()=>({text:JSON.stringify(callback(input))})})
 
 test('the task names no target, nor does the model see private cases',()=>{
@@ -50,9 +51,9 @@ test('retry uses failed checks without disclosing their inputs and keeps source 
  const engine=model(input=>{
    assert.ok(!input.includes('57'))
    count++
-   if(count===1)return {...fix,after:'const total = n - x'}
+   if(count===1)return {...generated,expression:'n - x'}
    assert.match(input,/independent tests/)
-   return fix
+   return generated
  })
  const result=await generateRepair(engine,arithmetic,arithmetic.files,outputs.values,new AbortController().signal,oracle)
  assert.equal(count,2)
@@ -68,7 +69,7 @@ test('stop on cancellation, exhausted retries or missing local model, with no re
  assert.equal(tries,3)
  await assert.rejects(attempt(null),/local model/)
  const ctrl=new AbortController()
- await assert.rejects(attempt(model(()=>{ctrl.abort();return fix}),ctrl.signal),/abort/i)
+ await assert.rejects(attempt(model(()=>{ctrl.abort();return generated}),ctrl.signal),/abort/i)
 })
 test('reproduce the original poster bug from committed source',async()=>{
  const {values}=await oracle(project)
@@ -81,7 +82,7 @@ test('only the approved session gets a patch after matching numeric results',asy
  const r={workspace24:true}
  let inference=0
  const hub=await workspace({dir,device:{label:'test'},eligible:()=>({connected:r}),allowed:()=>true,
-    engine:model(()=>{inference++;return fix})})
+    engine:model(()=>{inference++;return generated})})
  t.after(async()=>{hub.close();await delay(100);await rm(dir,{force:true,recursive:true,maxRetries:4})})
  async function waitFor(fn){
   for(let n=0;n<180;n++){
@@ -121,4 +122,54 @@ test('only the approved session gets a patch after matching numeric results',asy
  assert.notEqual(job.attempts[0].digest,job.attempts[1].digest)
  assert.equal(job.checks,3)
  assert.equal(job.mode,'source')
+})
+
+test('whitespace-only edits trigger specific feedback before another model attempt',async()=>{
+ const engine=model(input=>{
+   if(!input.includes('rejected'))return {...generated,expression:'n+x'}
+   assert.match(input,/identical code/)
+   return generated
+ })
+ const result=await generateRepair(engine,arithmetic,arithmetic.files,[11,11],new AbortController().signal,oracle)
+ assert.match(result.rejected[0],/identical code/)
+})
+
+test('resolve another file or a return by name while refusing missing and ambiguous targets',()=>{
+ const modules={'unit.ts':'export function cost(x:number){\n return x + 2\n}'}
+ const answer={target:'cost',expression:'x * 3',diagnosis:'Incorrect unit conversion.'}
+ const {edit}=locate(modules,answer)
+ assert.equal(edit.after,' return x * 3')
+ assert.throws(()=>locate(modules,{...answer,target:'other'}))
+ assert.throws(()=>locate({...modules,'other.ts':modules['unit.ts']},answer))
+ assert.throws(()=>locate(modules,{...answer,expression:'x; throw 1'}))
+})
+
+test('a single explicit model substitution must match one complete expression and still pass syntax checks',()=>{
+ const raw={target:'total',expression:'return n + x;',diagnosis:'Use `n - x` instead of `n + x`.'}
+ const change=diagnosis=>normalizeProposal(arithmetic.files,{...raw,diagnosis})
+ assert.equal(change(raw.diagnosis).expression,'n - x')
+ assert.equal(change(raw.diagnosis+raw.diagnosis).expression,'n + x')
+ assert.equal(change('Use `9` instead of `unknown`.').expression,'n + x')
+ assert.throws(()=>locate(arithmetic.files,change('Use `other()` instead of `x`.')))
+ assert.throws(()=>locate(arithmetic.files,change('Use `123; const x=0` instead of `x`.')))
+})
+
+test('the two-PC receipt replays and the shipped poster uses the verified expression',async()=>{
+ const {replay}=await import('./replay-source.mjs')
+ const output=join(dir,'verified')
+ assert.deepEqual(await replay(dir,output),{before:7,after:16,tests:16,independent:8})
+ const receipt=JSON.parse(await readFile(join(output,'receipt.json'),'utf8'))
+ const art=await readFile(new URL('../../docs/poster-studio/art.js',import.meta.url),'utf8')
+ assert.ok(art.includes('const tw = '+receipt.proposal.expression+'\n')||art.includes('const tw = '+receipt.proposal.expression+'\r\n'))
+})
+
+test('FrameMint uses the original modules and a direct model expression with no specified line',async()=>{
+ const {replay}=await import('./replay-source.mjs')
+ const path=join(dir,'../framemint/source')
+ const spec=await loadProject(path)
+ for(const [name,source] of Object.entries(spec.files))
+   assert.equal(source,(await readFile(join(path,'..',name),'utf8')).replace(/\r\n/g,'\n'))
+ const receipt=JSON.parse(await readFile(join(path,'verified','receipt.json'),'utf8'))
+ assert.deepEqual(receipt.proposal,receipt.raw)
+ assert.deepEqual(await replay(path,join(path,'verified')),{before:3,after:16,tests:16,independent:4})
 })

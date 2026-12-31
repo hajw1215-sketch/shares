@@ -63,7 +63,7 @@ function festivalPoster(canvas,{title='AFTERGLOW',cell=106,height=1350,theme=0,p
  label('S O L A R    /    S O U N D',60,73,25)
  label('OPEN AIR     +     03 DAYS',1020,73,25,cream,'right')
  fill(cream,60,101,960,2)
- const tw=cell*title.length
+ const tw = cell * Array.from(title).length
  c.save();c.font='900 238px Arial, sans-serif';c.textAlign='center'
  c.translate(540,Math.min(310,h*.255));c.scale(tw/c.measureText(title).width,Math.min(1,h/1350))
  c.fillStyle=cream;c.fillText(title,0,0);c.restore()

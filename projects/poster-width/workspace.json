@@ -7,7 +7,7 @@
   ],
   "repair": {
     "mode": "source",
-    "task": "Emoji bug. For a single rocket 🚀 the editor counts one Unicode code point but the poster outputs twice the expected width. A single A works. Both modules must use the same Unicode counting operation as the editor. Compare both files and correct the inconsistent calculation.",
+    "task": "Emoji titles overflow. Use Array.from to count Unicode characters, not UTF-16 string length. Multiply the measured character count by the existing cell size. The editor already uses Array.from. Match its result for all characters.",
     "holdout": [
       {
         "args": [

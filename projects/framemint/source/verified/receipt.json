@@ -1,0 +1,237 @@
+{
+  "name": "FrameMint",
+  "events": [
+    [
+      "validating",
+      0
+    ],
+    [
+      "offered",
+      406
+    ],
+    [
+      "editing",
+      571
+    ],
+    [
+      "building",
+      1784
+    ],
+    [
+      "running",
+      1972
+    ],
+    [
+      "repairing",
+      2108
+    ],
+    [
+      "patching",
+      14913
+    ],
+    [
+      "offered",
+      15381
+    ],
+    [
+      "editing",
+      16638
+    ],
+    [
+      "building",
+      17683
+    ],
+    [
+      "running",
+      17853
+    ],
+    [
+      "verified",
+      18005
+    ]
+  ],
+  "attempts": [
+    {
+      "source": "2a21ad513ef5f2f40b3f14cee5e0f0372d7dc2626883f9617bcf2f33d1cd7957",
+      "digest": "6c32d7a287c2633014e01a08ea68b04979d8d533834b8e1097d6c14f015bb4d3",
+      "passed": 3,
+      "failures": [
+        {
+          "input": [
+            1920,
+            96,
+            1600,
+            900
+          ],
+          "expected": 1164,
+          "actual": 1218
+        },
+        {
+          "input": [
+            1080,
+            60,
+            1080,
+            1080
+          ],
+          "expected": 1080,
+          "actual": 1140
+        },
+        {
+          "input": [
+            2560,
+            128,
+            1600,
+            1000
+          ],
+          "expected": 1696,
+          "actual": 1776
+        },
+        {
+          "input": [
+            720,
+            48,
+            480,
+            800
+          ],
+          "expected": 1136,
+          "actual": 1216
+        },
+        {
+          "input": [
+            1200,
+            72,
+            900,
+            1600
+          ],
+          "expected": 2021,
+          "actual": 2149
+        },
+        {
+          "input": [
+            1920,
+            96,
+            1920,
+            1080
+          ],
+          "expected": 1164,
+          "actual": 1218
+        },
+        {
+          "input": [
+            480,
+            24,
+            480,
+            640
+          ],
+          "expected": 624,
+          "actual": 656
+        },
+        {
+          "input": [
+            800,
+            40,
+            401,
+            300
+          ],
+          "expected": 618,
+          "actual": 648
+        },
+        {
+          "input": [
+            3840,
+            120,
+            1920,
+            1080
+          ],
+          "expected": 2265,
+          "actual": 2332
+        },
+        {
+          "input": [
+            1920,
+            48,
+            300,
+            300
+          ],
+          "expected": 1920,
+          "actual": 1968
+        },
+        {
+          "input": [
+            1024,
+            12,
+            1400,
+            800
+          ],
+          "expected": 595,
+          "actual": 602
+        },
+        {
+          "input": [
+            1280,
+            80,
+            960,
+            600
+          ],
+          "expected": 860,
+          "actual": 910
+        },
+        {
+          "input": [
+            1920,
+            96,
+            1280,
+            720
+          ],
+          "expected": 1164,
+          "actual": 1218
+        }
+      ]
+    },
+    {
+      "source": "baf02a4a122339e2319af9b58118e49e5cd8bd7200c9d615f3da6b372639161f",
+      "digest": "3e2f77ecce1284f2144b4fc74c389c62eed711e99e01f767980e82058be610a4",
+      "passed": 16,
+      "failures": []
+    }
+  ],
+  "rev": 1,
+  "files": [
+    "inset.ts",
+    "layout.ts"
+  ],
+  "initial": "2a21ad513ef5f2f40b3f14cee5e0f0372d7dc2626883f9617bcf2f33d1cd7957",
+  "change": null,
+  "total": 16,
+  "stage": "verified",
+  "active": false,
+  "rejections": [
+    {
+      "reason": "Choose an existing unique variable name and supply only a valid replacement expression with in-scope variables.",
+      "proposal": "{ \"target\": \"content\", \"expression\": \"return canvas - padding\", \"diagnosis\": \"The expression should return the total height including both vertical margins.\" }"
+    }
+  ],
+  "model": "Qwen2.5-1.5B-Instruct",
+  "mode": "source",
+  "diagnosis": "The original function subtracted the padding from the canvas width, but the padding was applied only once on the top and bottom, which resulted in an incorrect total height. The corrected expression subtracts the padding twice (once for the top and once for the bottom) to ensure the correct total height including both vertical margins.",
+  "proposal": {
+    "expression": "canvas - (padding * 2)",
+    "diagnosis": "The original function subtracted the padding from the canvas width, but the padding was applied only once on the top and bottom, which resulted in an incorrect total height. The corrected expression subtracts the padding twice (once for the top and once for the bottom) to ensure the correct total height including both vertical margins.",
+    "target": "content"
+  },
+  "raw": {
+    "expression": "canvas - (padding * 2)",
+    "diagnosis": "The original function subtracted the padding from the canvas width, but the padding was applied only once on the top and bottom, which resulted in an incorrect total height. The corrected expression subtracts the padding twice (once for the top and once for the bottom) to ensure the correct total height including both vertical margins.",
+    "target": "content"
+  },
+  "checks": 20,
+  "rejected": [
+    "Choose an existing unique variable name and supply only a valid replacement expression with in-scope variables."
+  ],
+  "fix": {
+    "file": "inset.ts",
+    "line": 2,
+    "before": "  return canvas - padding",
+    "after": "  return canvas - (padding * 2)"
+  }
+}

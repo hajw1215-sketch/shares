@@ -1,0 +1,5 @@
+--- a/measure.ts
++++ b/measure.ts
+@@ -2,1 +2,1 @@
+- return cell * title.length
++ return cell * Array.from(title).length

@@ -1,0 +1,216 @@
+{
+  "name": "Poster Width",
+  "events": [
+    [
+      "validating",
+      1
+    ],
+    [
+      "offered",
+      408
+    ],
+    [
+      "editing",
+      1749
+    ],
+    [
+      "building",
+      2914
+    ],
+    [
+      "running",
+      3065
+    ],
+    [
+      "repairing",
+      3202
+    ],
+    [
+      "patching",
+      25450
+    ],
+    [
+      "offered",
+      25936
+    ],
+    [
+      "editing",
+      27348
+    ],
+    [
+      "building",
+      28499
+    ],
+    [
+      "running",
+      28665
+    ],
+    [
+      "verified",
+      28818
+    ]
+  ],
+  "attempts": [
+    {
+      "source": "790a38d057a7598e1a84cd82ec3863094d025193533d8346689ac53d0187cee0",
+      "digest": "f838ba8c3963c926040d48a014bccf1e747b58a71f8dd35f01985141db1842f1",
+      "passed": 7,
+      "failures": [
+        {
+          "input": [
+            176,
+            86,
+            73,
+            80,
+            127903,
+            127903,
+            127903
+          ],
+          "expected": 960,
+          "actual": 1440
+        },
+        {
+          "input": [
+            176,
+            127769,
+            127769,
+            127769,
+            127769,
+            127769,
+            127769
+          ],
+          "expected": 960,
+          "actual": 1920
+        },
+        {
+          "input": [
+            176,
+            77,
+            79,
+            79,
+            78,
+            127769,
+            76,
+            73,
+            71,
+            72,
+            84
+          ],
+          "expected": 960,
+          "actual": 1056
+        },
+        {
+          "input": [
+            176,
+            128640
+          ],
+          "expected": 176,
+          "actual": 352
+        },
+        {
+          "input": [
+            176,
+            127829,
+            52,
+            50
+          ],
+          "expected": 528,
+          "actual": 704
+        },
+        {
+          "input": [
+            176,
+            49436,
+            50872,
+            127769,
+            48164
+          ],
+          "expected": 704,
+          "actual": 880
+        },
+        {
+          "input": [
+            176,
+            127927,
+            127908,
+            127926
+          ],
+          "expected": 528,
+          "actual": 1056
+        },
+        {
+          "input": [
+            176,
+            127914,
+            68,
+            65,
+            89,
+            127909,
+            78,
+            73,
+            71,
+            72,
+            84
+          ],
+          "expected": 960,
+          "actual": 1152
+        },
+        {
+          "input": [
+            176,
+            88,
+            127823,
+            127873
+          ],
+          "expected": 528,
+          "actual": 880
+        }
+      ]
+    },
+    {
+      "source": "ff7ea5028d2128324ed3dc2bdf7e2a283addb2edd70084563d22d7c2d287825a",
+      "digest": "f56e96177b7fc8c53080c5c6375a2bfeb4d58ed0644466ade39b60449799cd26",
+      "passed": 16,
+      "failures": []
+    }
+  ],
+  "rev": 1,
+  "files": [
+    "poster.ts",
+    "measure.ts"
+  ],
+  "initial": "790a38d057a7598e1a84cd82ec3863094d025193533d8346689ac53d0187cee0",
+  "change": null,
+  "total": 16,
+  "stage": "verified",
+  "active": false,
+  "rejections": [
+    {
+      "reason": "Choose an existing unique variable name and supply only a valid replacement expression with in-scope variables.",
+      "proposal": "{ \"target\": \"measure\", \"expression\": \"return cell * title.length\", \"diagnosis\": \"The measure function should return the total number of characters in the title, not just the length of the title.\" }"
+    }
+  ],
+  "model": "Qwen2.5-1.5B-Instruct",
+  "mode": "source",
+  "diagnosis": "The expression `cell * title.length` was used to calculate the length of the title and then multiply it by the cell size. However, the input provided was an array of Unicode characters, not a UTF-16 string. The editor already uses `Array.from` to count Unicode characters, so the correct approach is to use `Array.from(title).length` instead of `title.length`. This will correctly measure the length of the title in Unicode characters.",
+  "proposal": {
+    "expression": "cell * Array.from(title).length",
+    "diagnosis": "The expression `cell * title.length` was used to calculate the length of the title and then multiply it by the cell size. However, the input provided was an array of Unicode characters, not a UTF-16 string. The editor already uses `Array.from` to count Unicode characters, so the correct approach is to use `Array.from(title).length` instead of `title.length`. This will correctly measure the length of the title in Unicode characters.",
+    "target": "measure"
+  },
+  "raw": {
+    "expression": "cell * title.length",
+    "diagnosis": "The expression `cell * title.length` was used to calculate the length of the title and then multiply it by the cell size. However, the input provided was an array of Unicode characters, not a UTF-16 string. The editor already uses `Array.from` to count Unicode characters, so the correct approach is to use `Array.from(title).length` instead of `title.length`. This will correctly measure the length of the title in Unicode characters.",
+    "target": "measure"
+  },
+  "checks": 24,
+  "rejected": [
+    "Choose an existing unique variable name and supply only a valid replacement expression with in-scope variables."
+  ],
+  "fix": {
+    "file": "measure.ts",
+    "line": 2,
+    "before": " return cell * title.length",
+    "after": " return cell * Array.from(title).length"
+  }
+}

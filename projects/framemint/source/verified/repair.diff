@@ -1,0 +1,5 @@
+--- a/inset.ts
++++ b/inset.ts
+@@ -2,1 +2,1 @@
+-  return canvas - padding
++  return canvas - (padding * 2)

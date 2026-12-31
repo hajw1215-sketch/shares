@@ -2,7 +2,8 @@ import {getLlama,LlamaChatSession} from 'node-llama-cpp'
 import {createReadStream} from 'node:fs'
 import {createHash} from 'node:crypto'
 const choices=[
- ['source','Debug TypeScript.',{diagnosis:{type:'string'},before:{type:'string'},after:{type:'string'}}],
+ ['calculation','Repair calculation.',{expression:{type:'string'},diagnosis:{type:'string'}}],
+ ['source','Debug TypeScript.',{target:{type:'string'},expression:{type:'string'},diagnosis:{type:'string'}}],
  ['boarding','Repair the boarding pass.',{mode:{enum:['fit','fixed']}}],
  ['workspace','Repair TypeScript.',{expression:{type:'string'}}],
  ['cafe','Repair the café website.',{amount:{enum:['single','quantity']},layout:{enum:['fixed','fluid']}}],
@@ -30,12 +31,14 @@ export async function createEngine(modelPath){
      signal.throwIfAborted()
      await seq.clearHistory()
      const grammar=await llama.createGrammarForJsonSchema({type:'object',properties,additionalProperties:false,required:Object.keys(properties)})
-     chat=new LlamaChatSession({contextSequence:seq,systemPrompt:project==='source'?
-       'Fix TypeScript. JSON: diagnosis (under 10 words), before (exact faulty statement), after (corrected statement). Keep the same declaration. No comments.':
+     chat=new LlamaChatSession({contextSequence:seq,systemPrompt:project==='calculation'?
+       'Write a corrected TypeScript expression. No return keyword, variable declaration or semicolon. Explain why in the diagnosis field.':
+       project==='source'?
+       'Debug TypeScript. Output JSON: target is the faulty local variable name or function name for a return. expression is only the corrected right-hand side using variables in scope. No assignment, no return keyword, no semicolon. diagnosis is one short sentence.':
        project==='workspace'?
        'You fix TypeScript. Write a replacement return expression using the function arguments. Respond with one JSON field named expression. No return keyword, comments, backticks or semicolon.':
        'You are debugging a software regression. Read the intended behavior, existing source and failed cases. Choose the changes that correct both issues. Reply as a JSON object only.'})
-     const text=await chat.prompt(input,{grammar,temperature:0,maxTokens:project==='source'?170:85,signal})
+     const text=await chat.prompt(input,{grammar,temperature:0,maxTokens:['source','calculation'].includes(project)?280:85,signal})
      return {text}
    }
    finally{chat?.dispose();busy=false}
