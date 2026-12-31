@@ -4,6 +4,34 @@
 
 ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
 
+### Can a local AI spot a broken screen without a test rectangle?
+
+The second laptop showed **COLD BRI**. The order was for **COLD BREW**. The numeric test passed both times.
+
+| First render on the laptop | Same laptop after the repair |
+| --- | --- |
+| ![Coffee order with a clipped title](assets/vision-sunrise-before.webp) | ![Full COLD BREW title after a TypeScript repair](assets/vision-sunrise-after.webp) |
+
+**59.3 seconds in this run.** The first Qwen3-VL call saw only the app canvas and a general review prompt. After the model spotted clipping, the host checked the transcription and estimated a font limit. The model wrote a TypeScript change. The laptop rebuilt it and sent a fresh frame for another blind review.
+
+**[Run the vision preview](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISION.md)** · [한국어 사용법](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISION.ko.md) · [Inspect the patch](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/projects/sunrise/verified/repair-0.diff)
+
+<details>
+<summary>A case the model missed · two labels printed over each other</summary>
+
+| Before | After |
+| --- | --- |
+| ![Overlapping film title and subtitle](assets/vision-atlas-before.webp) | ![Subtitle moved below the title](assets/vision-atlas-after.webp) |
+
+The model called the first image clean. ShareS checked pairs of text masks and found both ink colors near an intersection. The host traced the subtitle's vertical position and prompted the model to increase the baseline by the gap. The second build had zero collisions. [Inspect the recorded run](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/atlas/verified).
+
+</details>
+
+Both examples have intentional faults. The preview supports isolated TypeScript layouts, generated arithmetic expressions and app canvases. It requires an approved browser workspace. The public screen test and MCP demo above use an earlier workflow.
+
+<details>
+<summary>Earlier experiments with explicit screen checks</summary>
+
 ### What happens when all the numeric tests pass but the gate is missing?
 
 A second laptop rendered the ticket below. Both numeric checks passed. Three of four screen regions failed. The host measured pixels on the application canvas and sent the counts, test results and relevant code to local Qwen. The model wrote changes to two TypeScript files. The host tested the combined revision and sent it back in one deployment.
@@ -23,6 +51,8 @@ A second laptop rendered the ticket below. Both numeric checks passed. Three of 
 | [Night Express](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISUAL.md#night-express) | 2 / 2 | 1/4 → 4/4 | 14.379 s |
 
 These reproducible examples have intentional faults and project-specific checks. The CLI preview supports isolated TypeScript calculations with sample canvas layouts. The public screen test and its MCP tools below run a separate fixed-policy demo.
+
+</details>
 
 <details>
 <summary>Earlier source repairs · Unicode titles and frame margins</summary>
