@@ -20,7 +20,7 @@ The ticket passed at 1,024 pixels. A real laptop needed **2,561 pixels**. The bi
 
 * **Try it now.** Open [My screen](https://hajw1215-sketch.github.io/shares/fit/?screen=mine) on a phone or laptop and run the fix. This public demo applies the rule locally. No installation or pairing.
 * **Run it on two PCs.** The [source preview](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md) adds three MCP tools to start, check or cancel this sample. The receiver can revoke workspace access. The tools cannot open arbitrary sites or control the desktop.
-* **Help test ShareS.** [Share your result](https://github.com/hajw1215-sketch/shares/issues) and tell us which bug only shows up on your second device.
+* **Help test ShareS.** [Share your result](https://github.com/hajw1215-sketch/shares/issues/3) and tell us which bug only shows up on your second device.
 
 <details>
 <summary>More two-PC tests · checkout video, recovery, kiosk, posters and builds</summary>
