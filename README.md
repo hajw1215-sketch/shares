@@ -1,8 +1,20 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
-**[Try the screen test](https://hajw1215-sketch.github.io/shares/fit/)** · [Connect Codex or Claude Code via MCP](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md) · [Watch the 30s checkout test](https://hajw1215-sketch.github.io/shares/checkout/#film)
+**[Try the React booking app](https://hajw1215-sketch.github.io/shares/orbit/)** · [Screen test](https://hajw1215-sketch.github.io/shares/fit/) · [Connect Codex or Claude Code via MCP](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md) · [Watch the 30s checkout test](https://hajw1215-sketch.github.io/shares/checkout/#film)
 
 ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
+
+### Two $12 tickets. Why did the laptop show $14?
+
+A local vision model picked **Duo** from the rendered React app. The laptop clicked the button and returned the first screen below. The host blocked confirmation, traced the wrong amount to a TypeScript function and asked the model for a new expression. It replaced `ticketPrice + guests` with `ticketPrice * guests`.
+
+| First review · $14 | After redeploy · $24 | Confirmed · $24 |
+| --- | --- | --- |
+| ![Incorrect two-person price](docs/orbit/frame-1.webp) | ![Corrected total on the same laptop](docs/orbit/frame-3.webp) | ![Sample pass after the Confirm click](docs/orbit/frame-4.webp) |
+
+**84.9 seconds** in this recorded two-PC run. The fix passed 11 price checks. The model chose Duo again, read $24, selected Confirm and verified the final pass. The example has an intentional bug and a defined price rule. Clicks stay inside the sample app. No payment or desktop control is involved.
+
+**[Step through the five renders and try the fixed app](https://hajw1215-sketch.github.io/shares/orbit/)** · [Run it on two PCs](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/orbit) · [한국어 사용법](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/projects/orbit/README.ko.md) · [Check the model output](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/projects/orbit/verified/receipt.json)
 
 ### Can a local AI spot a broken screen without a test rectangle?
 
