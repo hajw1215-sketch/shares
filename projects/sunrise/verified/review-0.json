@@ -1,0 +1,18 @@
+{
+  "source": "0fff74a93b62b805e2df7ac33f71e7871df14e129ed84f735b6b48f040e6d612",
+  "digest": "ea9cd3aa3ab9752c254f5c3036abea24b215a12917e40e2fdcb139970c310f2f",
+  "passed": 1,
+  "failures": [],
+  "canvas": "17dd6703df205b50096473c04f57ea01822453ae0f71e234244e4104ef719500",
+  "preview": true,
+  "review": {
+    "largest": "COLD BRI",
+    "evidence": "The largest text is 'COLD BRI' which appears to be cut off by the right edge of the screen. The text is not fully visible, and there is no clear,",
+    "status": "defect"
+  },
+  "decision": {
+    "status": "defect",
+    "reason": "Partial transcription: COLD BRI vs COLD BREW"
+  },
+  "elapsed": 23824
+}

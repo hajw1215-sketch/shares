@@ -1,5 +1,7 @@
 # ShareS 2.4.0 · TypeScript workspace preview
 
+**[Screenshot-first repairs](VISION.md)** send the application canvas to a local vision model. Start with [the two-PC example](../../projects/sunrise/verified/) or [한국어 안내](VISION.ko.md).
+
 **[Visual checks and multi-file repairs](VISUAL.md)** combine failing tests and measured pixels, then ship one complete revision for a second browser build. [Compare the device runs](VISUAL.md#device-runs).
 
 **[Source repair from failing tests](SOURCE.md)** lets the local model find a statement in the project and write a new expression. Use this mode when you do not know which file or line is broken. The original line-targeted workflow below is still supported.

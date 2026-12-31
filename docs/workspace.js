@@ -137,7 +137,7 @@ function workspacePanel({$,show,t,api}){
   const j=row.job
   if(!approved){stop();say(t('Waiting for workspace permission.','워크스페이스 허용 대기 중'));show('wsImage',false);show('wsDownload',false);$('wsDiff').textContent='';return}
   if(!j){say(t('Ready for a TypeScript project.','TypeScript 프로젝트 수신 대기 중'));return}
-  const step={offered:'프로젝트 수신',editing:'소스 수정',building:'빌드',running:'실행',repairing:'메인 PC의 AI가 수정 중',patching:'수정안 검증',verified:'재검증 통과',failed:'실패',cancelled:'중단'}
+  const step={offered:'프로젝트 수신',editing:'소스 수정',building:'빌드',running:'실행',repairing:'메인 PC의 AI가 수정 중',patching:'수정안 검증',captured:'화면 전달 완료',verified:'재검증 통과',failed:'실패',cancelled:'중단'}
   say(j.name+' · '+t(j.stage,step[j.stage]||j.stage)+(j.passed!=null?' · '+j.passed+' / '+j.total:''))
   if(j.stage==='offered'&&seen!==j.id+'-'+j.rev)void execute(j)
   if(!j.active)stop()

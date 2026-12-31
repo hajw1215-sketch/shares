@@ -1,0 +1,5 @@
+--- a/type.ts
++++ b/type.ts
+@@ -2,1 +2,1 @@
+-  return designSize * zoom
++  return Math.min(61, Math.max(0, designSize * zoom))

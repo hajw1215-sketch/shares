@@ -1,0 +1,67 @@
+{
+  "project": "Sunrise",
+  "contract": "6fc1628e237c49a8658a44837fd7b626a76341ecd917cd823105ff11b2a3f43b",
+  "attempts": [
+    {
+      "source": "0fff74a93b62b805e2df7ac33f71e7871df14e129ed84f735b6b48f040e6d612",
+      "digest": "ea9cd3aa3ab9752c254f5c3036abea24b215a12917e40e2fdcb139970c310f2f",
+      "passed": 1,
+      "failures": [],
+      "canvas": "17dd6703df205b50096473c04f57ea01822453ae0f71e234244e4104ef719500",
+      "preview": true,
+      "review": {
+        "largest": "COLD BRI",
+        "evidence": "The largest text is 'COLD BRI' which appears to be cut off by the right edge of the screen. The text is not fully visible, and there is no clear,",
+        "status": "defect"
+      },
+      "decision": {
+        "status": "defect",
+        "reason": "Partial transcription: COLD BRI vs COLD BREW"
+      },
+      "elapsed": 23824
+    },
+    {
+      "source": "7d24390a10318a38ddcb9c75cfb121f2967c8b834dc4578f5721eea2e222b06b",
+      "digest": "1f8fab56529bd6e962ad89103c773b06142ae4373790ad59945f31b86b4fdea5",
+      "passed": 1,
+      "failures": [],
+      "canvas": "dc6805a8d3b70a71adbcf8292c2454f5bc8bb42b1ce9b4b86afa4019d4474265",
+      "preview": true,
+      "review": {
+        "largest": "COLD BREW",
+        "evidence": "The largest text 'COLD BREW' is fully visible and correctly displayed. The text is centered and appears to be the most prominent element on the页面",
+        "status": "clean"
+      },
+      "decision": {
+        "status": "clean",
+        "reason": "The largest text 'COLD BREW' is fully visible and correctly displayed. The text is centered and appears to be the most prominent element on the页面"
+      },
+      "elapsed": 59281
+    }
+  ],
+  "batches": [
+    {
+      "reply": {
+        "edits": [
+          {
+            "target": "headingSize",
+            "expression": "Math.min(61, Math.max(0, designSize * zoom))"
+          }
+        ],
+        "diagnosis": "The text 'COLD BREW' is rendered at size 84, which exceeds the maximum font size of 61. The function should cap the size using Math.min(61, "
+      },
+      "edits": [
+        {
+          "file": "type.ts",
+          "line": 2,
+          "before": "  return designSize * zoom",
+          "after": "  return Math.min(61, Math.max(0, designSize * zoom))"
+        }
+      ],
+      "rejected": [],
+      "source": "7d24390a10318a38ddcb9c75cfb121f2967c8b834dc4578f5721eea2e222b06b"
+    }
+  ],
+  "status": "rechecked",
+  "model": "Qwen3-VL-2B-Instruct Q4_K_M"
+}

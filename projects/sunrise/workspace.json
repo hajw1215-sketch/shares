@@ -1,0 +1,117 @@
+{
+  "name": "Sunrise",
+  "entry": "card.ts",
+  "files": [
+    "card.ts",
+    "type.ts"
+  ],
+  "repair": {
+    "mode": "vision",
+    "layers": [
+      [
+        "rect",
+        "#ffedca",
+        0,
+        0,
+        416,
+        520
+      ],
+      [
+        "rect",
+        "#153c32",
+        0,
+        0,
+        416,
+        68
+      ],
+      [
+        "text",
+        "#ffedca",
+        24,
+        43,
+        20,
+        "SUNRISE    /    ROASTERS"
+      ],
+      [
+        "text",
+        "#99401e",
+        22,
+        119,
+        16,
+        "SPECIALTY COFFEE     +     BAKERY"
+      ],
+      [
+        "text",
+        "#153c32",
+        18,
+        214,
+        "$0",
+        "COLD BREW"
+      ],
+      [
+        "rect",
+        "#ed6630",
+        24,
+        242,
+        368,
+        5
+      ],
+      [
+        "text",
+        "#153c32",
+        23,
+        301,
+        30,
+        "Orange & vanilla"
+      ],
+      [
+        "text",
+        "#153c32",
+        24,
+        338,
+        18,
+        "Single origin     /     12 oz"
+      ],
+      [
+        "text",
+        "#153c32",
+        22,
+        397,
+        38,
+        "$4.50"
+      ],
+      [
+        "rect",
+        "#153c32",
+        24,
+        425,
+        368,
+        68
+      ],
+      [
+        "text",
+        "#ffedca",
+        120,
+        469,
+        24,
+        "Add to order"
+      ]
+    ]
+  },
+  "tests": [
+    {
+      "args": [
+        28,
+        3
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        32,
+        1
+      ],
+      "expected": 32
+    }
+  ]
+}

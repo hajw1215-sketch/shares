@@ -1,0 +1,19 @@
+{
+  "source": "d88b01324e278151e8e6e41e8e0e9c2ef3c35beb647706003aefa73b25684364",
+  "digest": "1263ff10d3440aff0c1613952fdec6a4f6c8f78b9e5a247677b9a0d50b1f8897",
+  "passed": 1,
+  "failures": [],
+  "canvas": "5e15fcde87d774af22fb8abe35a0a76b526bda2e05707f6d2ad704d30889c653",
+  "preview": true,
+  "review": {
+    "largest": "ATLAS",
+    "evidence": "The largest text in the image is 'ATLAS' in white, with 'World premiere' in orange below it. The showtime is listed as 'Friday 20:30' and there's",
+    "status": "clean"
+  },
+  "overlaps": [],
+  "decision": {
+    "status": "clean",
+    "reason": "The largest text in the image is 'ATLAS' in white, with 'World premiere' in orange below it. The showtime is listed as 'Friday 20:30' and there's"
+  },
+  "elapsed": 52147
+}

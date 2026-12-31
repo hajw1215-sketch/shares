@@ -1,0 +1,33 @@
+{
+  "source": "36032fbe9c310e6f8790f86d344e84dc93cd49e75f41ec52d1b17d0c878108b9",
+  "digest": "016597250070d1aac969ff7645ef1c9cc30522ba11638d77f41cd127233a690b",
+  "passed": 1,
+  "failures": [],
+  "canvas": "1b277fe1964117d95004ccabcc21fa7f81cff07cbd7bd05863355698642d0aea",
+  "preview": true,
+  "review": {
+    "largest": "ATLAS",
+    "evidence": "The largest text 'ATLAS' is fully visible and appears to be correctly displayed. The text is not cut off, and there are no visible defects suchas",
+    "status": "clean"
+  },
+  "overlaps": [
+    {
+      "labels": [
+        "ATLAS",
+        "World premiere"
+      ],
+      "box": [
+        42,
+        128,
+        253,
+        148
+      ],
+      "sharedInk": 630
+    }
+  ],
+  "decision": {
+    "status": "defect",
+    "reason": "Overlapping text: ATLAS and World premiere"
+  },
+  "elapsed": 22486
+}

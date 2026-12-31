@@ -1,0 +1,109 @@
+{
+  "name": "Atlas",
+  "entry": "poster.ts",
+  "files": [
+    "layout.ts",
+    "poster.ts"
+  ],
+  "repair": {
+    "mode": "vision",
+    "layers": [
+      [
+        "rect",
+        "#211d3e",
+        0,
+        0,
+        416,
+        520
+      ],
+      [
+        "rect",
+        "#9be5f3",
+        26,
+        25,
+        38,
+        13
+      ],
+      [
+        "text",
+        "#d5eafa",
+        26,
+        78,
+        16,
+        "CITY FILM CLUB     /     SCREEN 02"
+      ],
+      [
+        "text",
+        "#fffaf2",
+        22,
+        181,
+        72,
+        "ATLAS"
+      ],
+      [
+        "text",
+        "#ffb645",
+        26,
+        "$0",
+        31,
+        "World premiere"
+      ],
+      [
+        "rect",
+        "#958bad",
+        26,
+        266,
+        364,
+        2
+      ],
+      [
+        "text",
+        "#bbb7d5",
+        26,
+        311,
+        16,
+        "SHOWTIME"
+      ],
+      [
+        "text",
+        "#fffaf2",
+        24,
+        360,
+        34,
+        "Friday    20:30"
+      ],
+      [
+        "rect",
+        "#9be5f3",
+        26,
+        406,
+        364,
+        80
+      ],
+      [
+        "text",
+        "#211d3e",
+        135,
+        456,
+        24,
+        "Book seats"
+      ]
+    ]
+  },
+  "tests": [
+    {
+      "args": [
+        181,
+        39
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        80,
+        0
+      ],
+      "expected": 80
+    }
+  ]
+}

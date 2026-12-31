@@ -1,0 +1,18 @@
+{
+  "source": "7d24390a10318a38ddcb9c75cfb121f2967c8b834dc4578f5721eea2e222b06b",
+  "digest": "1f8fab56529bd6e962ad89103c773b06142ae4373790ad59945f31b86b4fdea5",
+  "passed": 1,
+  "failures": [],
+  "canvas": "dc6805a8d3b70a71adbcf8292c2454f5bc8bb42b1ce9b4b86afa4019d4474265",
+  "preview": true,
+  "review": {
+    "largest": "COLD BREW",
+    "evidence": "The largest text 'COLD BREW' is fully visible and correctly displayed. The text is centered and appears to be the most prominent element on the页面",
+    "status": "clean"
+  },
+  "decision": {
+    "status": "clean",
+    "reason": "The largest text 'COLD BREW' is fully visible and correctly displayed. The text is centered and appears to be the most prominent element on the页面"
+  },
+  "elapsed": 59281
+}

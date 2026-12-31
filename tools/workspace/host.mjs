@@ -1,12 +1,12 @@
 import {join} from 'node:path'
 import {mkdir,readFile,unlink} from 'node:fs/promises'
-import {randomUUID} from 'node:crypto'
+import {randomUUID,createHash} from 'node:crypto'
 import {Worker} from 'node:worker_threads'
 import {setTimeout as delay} from 'node:timers/promises'
 import {writeMailbox} from '../../developer/report-agent.mjs'
 import {checkProject,propose} from './project.mjs'
 import {plan,applySet,accepts} from './visual.mjs'
-import {analyze} from './screen.mjs'
+import {analyze,previewBytes} from './screen.mjs'
 import {patch,hash} from './core.mjs'
 const check=v=>{if(!v)throw Error('Workspace unavailable')}
 async function write(path,data){
@@ -73,6 +73,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
     if(row){
       await unlink(cmd)
       if(row.nonce!==nonce||Math.abs(now()-row.at)>15000||!allowed()||!room()?.workspace24||job?.active||!/^[a-f0-9-]{36}$/.test(row.id))return
+      if(row.parent&&(row.parent!==job?.id||session!==room()||job?.stage!=='captured'||job.mode!=='vision'))return
       checkProject(row.spec)
       spec=row.spec
       session=room()
@@ -81,6 +82,10 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       delivery=null
       job={id:row.id,name:spec.name,started:now(),deadline:now()+(spec.repair.mode==='source'?540000:240000),events:[],attempts:[],rev:0,
         files:Object.keys(base),initial:await hash(base),change:edit,total:spec.expected.filter(x=>x!==null).length}
+      if(spec.repair.mode==='vision'){
+        job.mode='vision'
+        if(!session.canvas){await stage('unsupported-client',false);return}
+      }
       if(spec.repair.mode==='visual'){
         job.mode='visual'
         job.deadline=job.started+900000
@@ -158,8 +163,8 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    if(m.op==='take'){
     check(job.stage==='offered')
     await stage('editing')
-    return {files:job.rev&&!delivery?undefined:base,edit,view:job.mode==='visual'?spec.repair.renderer:undefined,
-      layers:job.mode==='visual'&&spec.repair.renderer==='canvas'?spec.repair.layers:undefined,entry:spec.entry,cases:spec.cases,base:await hash(base)}
+    return {files:job.rev&&!delivery?undefined:base,edit,view:job.mode==='vision'?'canvas':job.mode==='visual'?spec.repair.renderer:undefined,
+      layers:job.mode==='vision'||(job.mode==='visual'&&spec.repair.renderer==='canvas')?spec.repair.layers:undefined,entry:spec.entry,cases:spec.cases,base:await hash(base)}
    }
    if(m.op==='saved'){
     check(job.stage==='editing'&&m.source===answer.source)
@@ -182,12 +187,23 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       await refresh()
       check(live())
     }
+    if(job.mode==='vision'){
+      try{row.canvas=createHash('sha256').update(previewBytes(m.preview)).digest('hex')}
+      catch{await stage('invalid-screen',false);return {ok:false}}
+    }
     if(m.preview){
       check(typeof m.preview==='string'&&m.preview.length<=22000&&/^data:image\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(m.preview))
       await write(path(job.id+'-preview-'+job.rev),{preview:m.preview})
       row.preview=true
     }
     job.attempts.push(row)
+    // A capture proves execution only. The host-side vision client owns the review.
+    if(job.mode==='vision'){
+      await refresh()
+      check(live())
+      await stage(failures.length?'failed':'captured',false)
+      return {ok:!failures.length}
+    }
     if(job.mode==='visual'&&job.rev&&row.screen.sha256===job.attempts[0].screen.sha256&&!job.attempts[0].screen.passed){
       await stage('stale-screen',false);return {ok:false}
     }

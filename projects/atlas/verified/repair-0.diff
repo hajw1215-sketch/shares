@@ -1,0 +1,5 @@
+--- a/layout.ts
++++ b/layout.ts
+@@ -2,1 +2,1 @@
+-  return titleBaseline - gap
++  return titleBaseline + gap
