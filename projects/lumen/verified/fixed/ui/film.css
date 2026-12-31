@@ -1,0 +1,7 @@
+article { background: #f6ede0; color: #302a28; height: 520px; padding: 32px; }
+header { font-weight: 700; letter-spacing: 2px; color: #a23921; }
+h1 { font-size: 38px; margin: 20px 0 32px; }
+p { font-weight: 700; letter-spacing: 2px; }
+output { display: block; font-size: 108px; line-height: 148px; }
+button { display: block; font-size: 22px; width: 100%; height: 62px; color: #ffffff; background: #ac3e1a; border-radius: 32px; }
+.clear { margin-top: 12px; background: #302a28; }

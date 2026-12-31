@@ -1,0 +1,14 @@
+[
+  {
+    "file": "src/game/score.ts",
+    "offset": 72,
+    "before": "score - points",
+    "after": "score + points"
+  },
+  {
+    "file": "src/court.css",
+    "offset": 396,
+    "before": "510px",
+    "after": "100%"
+  }
+]

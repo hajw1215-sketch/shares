@@ -1,0 +1,282 @@
+{
+  "entry": "src/App.jsx",
+  "goal": "The score starts at zero. Each Goal adds one point to the current score. Reset clears the score to zero. All controls must fit the panel.",
+  "planHash": "f60bd81f8b13c6a4da8c52755b46e71f41992158105a2c8c65fb46fbc481feeb",
+  "plan": [
+    {
+      "button": "Goal",
+      "expected": 1
+    },
+    {
+      "button": "Goal",
+      "expected": 2
+    },
+    {
+      "button": "Reset",
+      "expected": 0
+    }
+  ],
+  "rounds": [
+    {
+      "source": "1c5d098ea59fc088abe03eb667e76955b81bf011abb05f20a999ef8cbb70d2ae",
+      "digest": "3e7ae54d961646ac481ac149f0cd374cd63f456149f59e3f263c156acee9c7c6",
+      "interaction": {
+        "states": [
+          {
+            "tree": "bf2e4ed0ce385052be5bc8705575d441266147beffe1c03ad5cedb94820171ac",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "0"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          }
+        ]
+      },
+      "canvas": "2ac5470dede7a8a18963b3475e0306aaeabf0d99bc6327da6a3b5552fbc1461c"
+    },
+    {
+      "source": "1c5d098ea59fc088abe03eb667e76955b81bf011abb05f20a999ef8cbb70d2ae",
+      "digest": "3e7ae54d961646ac481ac149f0cd374cd63f456149f59e3f263c156acee9c7c6",
+      "interaction": {
+        "states": [
+          {
+            "tree": "bf2e4ed0ce385052be5bc8705575d441266147beffe1c03ad5cedb94820171ac",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "0"
+          },
+          {
+            "tree": "7601ed44fdfaf8bbc0d6324fc2b9b0f8bfac8c97f7be9e26af6f1524b4e25e1c",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "-1"
+          },
+          {
+            "tree": "da477d4a09295e68c2fcd4f17cc5fa9f4980039034845ba7afff98f3682fbf36",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "-2"
+          },
+          {
+            "tree": "06c17f410839b5ef5dc07ccf3840c8941d044ab9a1c7933304d2605947afbeff",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "1"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          },
+          {
+            "tag": "button",
+            "width": 510,
+            "available": 416
+          }
+        ]
+      },
+      "canvas": "56ae5030d1546bfc623a5041f1d1b7e20640deb340d899a14d1bce43266afe38",
+      "edits": [
+        {
+          "file": "src/game/score.ts",
+          "offset": 72,
+          "before": "score - points",
+          "after": "score + points"
+        },
+        {
+          "file": "src/court.css",
+          "offset": 396,
+          "before": "510px",
+          "after": "100%"
+        }
+      ]
+    },
+    {
+      "source": "20dcda1f77641ecc03c042fd3d819289719d53d2cd0c74aaf0a0bf9c2ee905e4",
+      "digest": "2f3d7bfda85fca75293f1a69f8f2e9b1e52302beb20fe11a38722fb56f01c814",
+      "interaction": {
+        "states": [
+          {
+            "tree": "bf2e4ed0ce385052be5bc8705575d441266147beffe1c03ad5cedb94820171ac",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "0"
+          },
+          {
+            "tree": "06c17f410839b5ef5dc07ccf3840c8941d044ab9a1c7933304d2605947afbeff",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "1"
+          },
+          {
+            "tree": "668e9655a31504eb04903f00e9a3ded9e6546eb18ffc56c2f5f9298d0eda1e75",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "2"
+          },
+          {
+            "tree": "06c17f410839b5ef5dc07ccf3840c8941d044ab9a1c7933304d2605947afbeff",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "1"
+          }
+        ],
+        "overflow": []
+      },
+      "canvas": "b3c39842b19c3bd696c61c419e0f3c2cfbb659810d6aa20e09533427a1ddb74a",
+      "edits": [
+        {
+          "file": "src/App.jsx",
+          "offset": 459,
+          "before": "1",
+          "after": "0"
+        }
+      ]
+    },
+    {
+      "source": "8832a55746b1156fcc5c63072702efdad0231ec6ce5f18e882d8b9da11980d7b",
+      "digest": "a4442d672acdc4434a823e2d98fc76e02a86caccb35e4e4bceac245ea88a6058",
+      "interaction": {
+        "states": [
+          {
+            "tree": "bf2e4ed0ce385052be5bc8705575d441266147beffe1c03ad5cedb94820171ac",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "0"
+          },
+          {
+            "tree": "06c17f410839b5ef5dc07ccf3840c8941d044ab9a1c7933304d2605947afbeff",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "1"
+          },
+          {
+            "tree": "668e9655a31504eb04903f00e9a3ded9e6546eb18ffc56c2f5f9298d0eda1e75",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "2"
+          },
+          {
+            "tree": "bf2e4ed0ce385052be5bc8705575d441266147beffe1c03ad5cedb94820171ac",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "0"
+          }
+        ],
+        "overflow": []
+      },
+      "canvas": "a420ebef3fc307b8b5e7b19669969cb3a8824a59fbf1e39f9828c2f61507c05c"
+    },
+    {
+      "source": "8832a55746b1156fcc5c63072702efdad0231ec6ce5f18e882d8b9da11980d7b",
+      "digest": "a4442d672acdc4434a823e2d98fc76e02a86caccb35e4e4bceac245ea88a6058",
+      "interaction": {
+        "states": [
+          {
+            "tree": "bf2e4ed0ce385052be5bc8705575d441266147beffe1c03ad5cedb94820171ac",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "0"
+          },
+          {
+            "tree": "06c17f410839b5ef5dc07ccf3840c8941d044ab9a1c7933304d2605947afbeff",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "1"
+          },
+          {
+            "tree": "668e9655a31504eb04903f00e9a3ded9e6546eb18ffc56c2f5f9298d0eda1e75",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "2"
+          },
+          {
+            "tree": "bf2e4ed0ce385052be5bc8705575d441266147beffe1c03ad5cedb94820171ac",
+            "labels": [
+              "Goal",
+              "Reset"
+            ],
+            "output": "0"
+          }
+        ],
+        "overflow": []
+      },
+      "canvas": "a420ebef3fc307b8b5e7b19669969cb3a8824a59fbf1e39f9828c2f61507c05c"
+    }
+  ],
+  "elapsedMs": 73020
+}

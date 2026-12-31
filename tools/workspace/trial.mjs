@@ -28,7 +28,7 @@ export async function submit(dir,project,expectedDevice,progress=console.log,par
   if(j?.id!==id){if(Date.now()-start>16000)throw Error('No matching job');continue}
   if(j.stage!==stage){stage=j.stage;progress(j.name+' / '+stage+' / '+(j.attempts.at(-1)?.passed??'-')+' of '+j.total)}
   if(!j.active){
-   if(stage==='captured'&&['vision','react'].includes(j.mode)&&spec.repair.mode===j.mode){
+   if(stage==='captured'&&['vision','react','lab'].includes(j.mode)&&spec.repair.mode===j.mode){
      const {preview}=await read(id+'-preview-0')
      const bytes=previewBytes(preview),[row]=j.attempts
      if(j.attempts.length!==1||row.source!==await hash(spec.files)||row.failures.length||

@@ -1,5 +1,7 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
+**[React project import](projects/rally/)** · [Generated click test](projects/rally/verified/plan.json) · [Three repaired files](projects/rally/verified/fixed/src/) · [Second project in TSX](projects/lumen/) · [한국어 안내](projects/rally/README.ko.md)
+
 **[React booking test · Orbit](projects/orbit/)** · [Try it in your browser](https://hajw1215-sketch.github.io/shares/orbit/) · [한국어 사용법](projects/orbit/README.ko.md) · [Inspect the AI patch](projects/orbit/verified/repair.diff)
 
 **[Visual repair agent · Run locally](tools/workspace/VISUAL.md)** · [Three edits in one deployment](projects/afterglow/visual/verified/repair.diff) · [A screen failure with green numeric tests](projects/meter-board/verified/receipt.json)

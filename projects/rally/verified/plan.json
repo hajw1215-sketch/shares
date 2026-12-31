@@ -1,0 +1,14 @@
+[
+  {
+    "button": "Goal",
+    "expected": 1
+  },
+  {
+    "button": "Goal",
+    "expected": 2
+  },
+  {
+    "button": "Reset",
+    "expected": 0
+  }
+]

@@ -484,7 +484,7 @@
    working=true
    const token=ticket
    try{
-     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws,workspaceCharts:!!ws?.charts,workspaceCanvas:!!ws?.canvas,workspaceReact:ws?.react,frame25:!!frame,boarding:!!frame&&typeof boardingPass==="function"})
+     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws,workspaceCharts:!!ws?.charts,workspaceCanvas:!!ws?.canvas,workspaceLab:!!ws?.lab,workspaceReact:ws?.react,frame25:!!frame,boarding:!!frame&&typeof boardingPass==="function"})
      if(ticket!==token)return
      info=row;last=Date.now();attempt=0
      const {invite,device,call}=row

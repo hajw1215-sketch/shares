@@ -1,0 +1,14 @@
+[
+  {
+    "button": "Double",
+    "expected": 10
+  },
+  {
+    "button": "Double",
+    "expected": 20
+  },
+  {
+    "button": "Restore",
+    "expected": 5
+  }
+]

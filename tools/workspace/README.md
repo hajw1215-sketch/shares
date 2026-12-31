@@ -1,5 +1,7 @@
 # ShareS 2.4.0 · TypeScript workspace preview
 
+**[Import a local React project](../../projects/rally/)** and generate a test from the app panel and product rules. Compare [a TSX example with a different entry point](../../projects/lumen/).
+
 **[Test a React booking with a local vision model](../../projects/orbit/)**. Read the app screen, choose a button, verify its effect and repeat after a TypeScript repair.
 
 **[Screenshot-first repairs](VISION.md)** send the application canvas to a local vision model. Start with [the two-PC example](../../projects/sunrise/verified/) or [한국어 안내](VISION.ko.md).

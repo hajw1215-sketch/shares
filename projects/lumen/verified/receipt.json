@@ -1,0 +1,174 @@
+{
+  "entry": "ui/Exposure.tsx",
+  "goal": "The timer begins at 5 seconds. Each Double multiplies the current seconds by two. Restore returns the timer to 5 seconds.",
+  "planHash": "995131b4dd631b955500110778f39426903095b0af40d44aee1b02660e02eb2b",
+  "plan": [
+    {
+      "button": "Double",
+      "expected": 10
+    },
+    {
+      "button": "Double",
+      "expected": 20
+    },
+    {
+      "button": "Restore",
+      "expected": 5
+    }
+  ],
+  "rounds": [
+    {
+      "source": "801944ca728e0c1d317f416af8347e99760c6d8b0446d83e477814d966f5c07e",
+      "digest": "fb98c91930f02645238b215dde2ed753a4879cbfd71bbcb97d578587d068bdb3",
+      "interaction": {
+        "states": [
+          {
+            "tree": "ce3dec3ff8e3935064c81633d7600e16942cf4be9848c37acf5489e5b7e29bc0",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "5"
+          }
+        ],
+        "overflow": []
+      },
+      "canvas": "7aee1286022bf77fefb00c25cf67271b258992cca8f5f4fa431b28c49ef7d215"
+    },
+    {
+      "source": "801944ca728e0c1d317f416af8347e99760c6d8b0446d83e477814d966f5c07e",
+      "digest": "fb98c91930f02645238b215dde2ed753a4879cbfd71bbcb97d578587d068bdb3",
+      "interaction": {
+        "states": [
+          {
+            "tree": "ce3dec3ff8e3935064c81633d7600e16942cf4be9848c37acf5489e5b7e29bc0",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "5"
+          },
+          {
+            "tree": "0882f0be1e7fc45b4ca708e73162af3d2baba8e722dd3e38df6ee718457475dd",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "7"
+          },
+          {
+            "tree": "33801dd7d2d134e14c9de8b4adaf64f0c7e05c3cc1ba51f98139a96a5864c004",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "9"
+          },
+          {
+            "tree": "ce3dec3ff8e3935064c81633d7600e16942cf4be9848c37acf5489e5b7e29bc0",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "5"
+          }
+        ],
+        "overflow": []
+      },
+      "canvas": "7aee1286022bf77fefb00c25cf67271b258992cca8f5f4fa431b28c49ef7d215",
+      "edits": [
+        {
+          "file": "ui/Exposure.tsx",
+          "offset": 324,
+          "before": "seconds + 2",
+          "after": "seconds * 2"
+        }
+      ]
+    },
+    {
+      "source": "1cc51cf8d04eb2d1e31113b3075be62c31c8bc25671f9fefd5953a53217c4e3b",
+      "digest": "d0643c3729c2746d0d92bc9387e299b0eedc0f4bd128095ed4a7baf28945dced",
+      "interaction": {
+        "states": [
+          {
+            "tree": "ce3dec3ff8e3935064c81633d7600e16942cf4be9848c37acf5489e5b7e29bc0",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "5"
+          },
+          {
+            "tree": "54a2331c5f5c385e9703537a81844488f7f2f3695728f8f6e636a6f0186ecefe",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "10"
+          },
+          {
+            "tree": "50992f0428d8442a97ed999668b51aa9b35862d765eca44f42d786bc5a88a61e",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "20"
+          },
+          {
+            "tree": "ce3dec3ff8e3935064c81633d7600e16942cf4be9848c37acf5489e5b7e29bc0",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "5"
+          }
+        ],
+        "overflow": []
+      },
+      "canvas": "7aee1286022bf77fefb00c25cf67271b258992cca8f5f4fa431b28c49ef7d215"
+    },
+    {
+      "source": "1cc51cf8d04eb2d1e31113b3075be62c31c8bc25671f9fefd5953a53217c4e3b",
+      "digest": "d0643c3729c2746d0d92bc9387e299b0eedc0f4bd128095ed4a7baf28945dced",
+      "interaction": {
+        "states": [
+          {
+            "tree": "ce3dec3ff8e3935064c81633d7600e16942cf4be9848c37acf5489e5b7e29bc0",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "5"
+          },
+          {
+            "tree": "54a2331c5f5c385e9703537a81844488f7f2f3695728f8f6e636a6f0186ecefe",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "10"
+          },
+          {
+            "tree": "50992f0428d8442a97ed999668b51aa9b35862d765eca44f42d786bc5a88a61e",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "20"
+          },
+          {
+            "tree": "ce3dec3ff8e3935064c81633d7600e16942cf4be9848c37acf5489e5b7e29bc0",
+            "labels": [
+              "Double",
+              "Restore"
+            ],
+            "output": "5"
+          }
+        ],
+        "overflow": []
+      },
+      "canvas": "7aee1286022bf77fefb00c25cf67271b258992cca8f5f4fa431b28c49ef7d215"
+    }
+  ],
+  "elapsedMs": 45484
+}

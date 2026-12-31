@@ -1,0 +1,14 @@
+.court {
+  background-color: #142743;
+  color: #ffffff;
+  padding: 28px;
+  height: 520px;
+}
+header { color: #b8ff77; font-size: 14px; font-weight: 700; letter-spacing: 2px; }
+h1 { font-size: 38px; margin: 18px 0 22px; }
+p { color: #a4bdde; font-weight: 700; letter-spacing: 3px; }
+output { display: block; font-size: 110px; font-weight: 700; line-height: 130px; }
+button { display: block; width: 510px; height: 58px; border-radius: 16px; font-weight: 700; font-size: 22px; }
+.primary { background-color: #b8ff77; color: #142743; }
+.secondary { background-color: #2b4569; color: #ffffff; margin-top: 12px; }
+footer { margin-top: 24px; color: #a4bdde; font-size: 12px; letter-spacing: 2px; }

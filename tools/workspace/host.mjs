@@ -7,6 +7,7 @@ import {writeMailbox} from '../../developer/report-agent.mjs'
 import {checkProject,propose} from './project.mjs'
 import {plan,applySet,accepts} from './visual.mjs'
 import {analyze,previewBytes} from './screen.mjs'
+import {validateLab} from './lab-core.mjs'
 import {orbit} from './bundle.mjs'
 import {patch,hash} from './core.mjs'
 // Both the receiver and the host enforce a transition from the last
@@ -50,7 +51,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
  const live=()=>!closed&&session&&room()===session&&allowed()&&job?.active&&now()<job.deadline
  const path=name=>join(root,name+'.json')
  async function publish(){
-   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,charts:!!room()?.charts,canvas:!!room()?.canvas,react:room()?.react,allowed:allowed(),job}
+   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,charts:!!room()?.charts,canvas:!!room()?.canvas,lab:room()?.lab,react:room()?.react,allowed:allowed(),job}
    const str=JSON.stringify(s)
    if(str===last&&now()-stamp<3000)return
    stamp=now()
@@ -72,7 +73,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
  async function prepare(){
    check(live())
    files=patch(base,edit)
-   answer=await oracle({files,entry:spec.entry,cases:spec.cases})
+   answer=await oracle(job.mode==='lab'?spec:{files,entry:spec.entry,cases:spec.cases})
    check(live())
    if(job.rev&&job.mode==='visual')check(answer.source===job.batch.source&&answer.values.every((v,i)=>accepts(v,spec.expected[i])))
    if(job.rev&&spec.repair.mode==='source')check(answer.values.every((v,i)=>v===spec.expected[i]))
@@ -89,11 +90,12 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
     if(row){
       await unlink(cmd)
       if(row.nonce!==nonce||Math.abs(now()-row.at)>15000||!allowed()||!room()?.workspace24||job?.active||!/^[a-f0-9-]{36}$/.test(row.id))return
+      const lab=row.spec?.repair?.mode==='lab'
       const react=row.spec?.repair?.mode==='react'
-      if(row.parent&&(row.parent!==job?.id||session!==room()||job?.stage!=='captured'||job.mode!==(react?'react':'vision')))return
+      if(row.parent&&(row.parent!==job?.id||session!==room()||job?.stage!=='captured'||job.mode!==(lab?'lab':react?'react':'vision')))return
       const prior=job?.attempts.at(-1)
       if(react&&row.spec.repair.button&&(!row.parent||prior?.source!==await hash(row.spec.files)))return
-      checkProject(row.spec)
+      lab?validateLab(row.spec):checkProject(row.spec)
       spec=row.spec
       session=room()
       controller=new AbortController()
@@ -101,6 +103,12 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       delivery=null
       job={id:row.id,name:spec.name,started:now(),deadline:now()+(spec.repair.mode==='source'?540000:240000),events:[],attempts:[],rev:0,
         files:Object.keys(base),initial:await hash(base),change:edit,total:spec.expected.filter(x=>x!==null).length}
+      if(lab){
+        job.mode='lab'
+        if(!session.lab){await stage('unsupported-client',false);return}
+        await engine?.release?.()
+        job.parent=row.parent
+      }
       if(react){
         job.mode='react'
         job.app=(await orbit()).version
@@ -191,7 +199,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
     check(job.stage==='offered')
     await stage('editing')
     return {files:job.rev&&!delivery?undefined:base,edit,button:spec.repair.button,parent:job.parent,
-      view:job.mode==='react'?'react':job.mode==='vision'?'canvas':job.mode==='visual'?spec.repair.renderer:undefined,
+      steps:spec.repair.steps,view:job.mode==='lab'?'lab':job.mode==='react'?'react':job.mode==='vision'?'canvas':job.mode==='visual'?spec.repair.renderer:undefined,
       layers:job.mode==='vision'||(job.mode==='visual'&&spec.repair.renderer==='canvas')?spec.repair.layers:undefined,entry:spec.entry,cases:spec.cases,base:await hash(base)}
    }
    if(m.op==='saved'){
@@ -215,13 +223,20 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       await refresh()
       check(live())
     }
+    if(job.mode==='lab'){
+      const {states,overflow}=m.interaction??{}
+      check(session.lab&&JSON.stringify(states)===JSON.stringify(answer.states))
+      check(Array.isArray(overflow)&&overflow.length<=8&&overflow.every(x=>/^[a-z0-9]{1,10}$/.test(x.tag)&&
+        [x.width,x.available].every(n=>Number.isInteger(n)&&n>=0&&n<100000)))
+      row.interaction={states,overflow:overflow.map(({tag,width,available})=>({tag,width,available}))}
+    }
     if(job.mode==='react'){
       if(session.react!==job.app||JSON.stringify(m.interaction)!==JSON.stringify(job.expected)||
         !answer.values.every(v=>v>=0&&v<10000)){await stage('invalid-interaction',false);return {ok:false}}
       row.interaction=m.interaction
       row.app=job.app
     }
-    if(job.mode==='vision'||job.mode==='react'){
+    if(['vision','react','lab'].includes(job.mode)){
       try{row.canvas=createHash('sha256').update(previewBytes(m.preview)).digest('hex')}
       catch{await stage('invalid-screen',false);return {ok:false}}
     }
@@ -232,7 +247,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
     }
     job.attempts.push(row)
     // A capture proves execution only. The host-side vision client owns the review.
-    if(job.mode==='vision'||job.mode==='react'){
+    if(['vision','react','lab'].includes(job.mode)){
       await refresh()
       check(live())
       await stage(failures.length?'failed':'captured',false)

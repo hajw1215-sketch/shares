@@ -476,6 +476,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       // Diagnostic only. Never use client capabilities to grant access.
       if(frame&&data.boarding===true&&data.frame25===true&&r.saved&&!r.native)r.boarding=true
       if(frame&&data.frame25===true&&r.saved&&!r.native)r.frame25=true
+      if(workspace&&data.workspaceLab===true&&r.saved&&!r.native)r.lab=true
       if(workspace&&typeof data.workspaceReact==='string'&&/^[a-f0-9]{64}$/.test(data.workspaceReact)&&r.saved&&!r.native)r.react=data.workspaceReact
       if(workspace&&data.workspaceCanvas===true&&r.saved&&!r.native)r.canvas=true
       if(workspace&&data.workspaceCharts===true&&r.saved&&!r.native)r.charts=true
@@ -545,7 +546,7 @@ export async function portal(service,env={},port=0){
     files.set(path,await readFile(new URL('../docs/'+name,import.meta.url)))
   }
   if(env.SHARES_WORKSPACE==='1'){
-    for(const name of ['workspace.js','poster-studio/art.js'])files.set('/'+name,await readFile(new URL('../docs/'+name,import.meta.url)))
+    for(const name of ['workspace.js','react-lab.js','poster-studio/art.js'])files.set('/'+name,await readFile(new URL('../docs/'+name,import.meta.url)))
     files.set('/',Buffer.from(files.get('/').toString().replace('<script src="/join.js">','<script src="/poster-studio/art.js"></script><script src="/workspace.js"></script><script src="/join.js">')))
     const bundle=await import('../tools/workspace/bundle.mjs')
     files.set('/workspace-worker.js',Buffer.from(await bundle.worker()))
@@ -553,7 +554,7 @@ export async function portal(service,env={},port=0){
     files.set('/orbit.js',app.js)
     files.set('/orbit.css',app.css)
     files.set('/',Buffer.from(files.get('/').toString().replace('</head>','<link rel="stylesheet" href="/orbit.css"></head>')
-      .replace('<script src="/workspace.js">','<script src="/orbit.js"></script><script src="/workspace.js">')))
+      .replace('<script src="/workspace.js">','<script src="/orbit.js"></script><script src="/react-lab.js"></script><script src="/workspace.js">')))
   }
   const hashes=k=>cafePins.map(v=>"'sha256-"+v[k]+"'").join(' ')
   if(env.SHARES_WORKSPACE==='1'&&env.SHARES_FRAME==='1'){

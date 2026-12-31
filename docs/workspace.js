@@ -83,6 +83,8 @@ function workspacePanel({$,show,t,api}){
    const m=await send('take')
    valid()
    if(m.view!=='react'&&typeof ShareSOrbit!=='undefined')ShareSOrbit.reset()
+   const lab=m.view==='lab'
+   if(!lab)show('wsLab',false)
    phase='storage'
    const prev=job.rev?await disk('working'):{files:m.files,id:job.id}
    if(prev.id!==job.id)throw Error('wrong revision')
@@ -95,7 +97,7 @@ function workspacePanel({$,show,t,api}){
    }
    phase='edit'
    const w=worker=new Worker('/workspace-worker.js')
-   const modified=await ask(w,{op:'edit',files:prev.files,edit:m.edit,entry:m.entry,cases:m.cases})
+   const modified=await ask(w,{op:lab?'lab-edit':'edit',files:prev.files,edit:m.edit,entry:m.entry,cases:m.cases})
    valid()
    await disk('working',{files:modified.files,id:job.id})
    const snapshot=await disk('working')
@@ -105,13 +107,14 @@ function workspacePanel({$,show,t,api}){
    await send('saved',{source:modified.source})
    phase='build'
    valid()
-   const built=await ask(w,{op:'build',files:snapshot.files})
+   const built=await ask(w,{op:lab?'lab-build':'build',files:snapshot.files})
    await send('built',built)
    phase='run'
    valid()
-   const {values}=await ask(w,{op:'run'})
+   const {values}=lab?{values:[]}:await ask(w,{op:'run'})
    valid()
    let reaction
+   if(lab)reaction=await reactLab($('wsLab'),m.steps,label=>ask(w,{op:'lab-click',label}),valid)
    if(m.view==='react'){
      phase='react'
      reaction=await ShareSOrbit.perform($('wsReact'),{id:job.id,parent:m.parent,button:m.button,source:built.source,valid,
@@ -138,6 +141,7 @@ function workspacePanel({$,show,t,api}){
  }
  const update=row=>{
   show('wsCard',!!row)
+  if(!row?.allowed&&$('wsLab')){$('wsLab').replaceChildren();show('wsLab',false)}
   if(!row?.allowed&&typeof ShareSOrbit!=='undefined')ShareSOrbit.reset()
   if(!row){stop();approved=false;return}
   approved=row.allowed
@@ -158,5 +162,5 @@ function workspacePanel({$,show,t,api}){
   catch{say(t('Could not change permission.','권한 변경 실패'))}
   finally{active=false}
  }
- return {react:typeof orbitVersion==='string'?orbitVersion:null,canvas:true,charts:true,update,reset(){update(null)}}
+ return {lab:typeof reactLab==='function',react:typeof orbitVersion==='string'?orbitVersion:null,canvas:true,charts:true,update,reset(){update(null)}}
 }

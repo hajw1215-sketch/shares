@@ -1,0 +1,8 @@
+[
+  {
+    "file": "ui/Exposure.tsx",
+    "offset": 324,
+    "before": "seconds + 2",
+    "after": "seconds * 2"
+  }
+]
