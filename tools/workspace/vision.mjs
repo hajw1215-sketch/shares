@@ -22,7 +22,7 @@ export const instruction="You are a UI tester. Inspect this screenshot only. Tra
 export async function local(request){
  const worker=fileURLToPath(new URL('./vision_local.py',import.meta.url))
  const child=spawn(process.env.SHARES_VISION_PYTHON||'python',['-X','utf8',worker],{
-   stdio:['pipe','pipe','ignore'],windowsHide:true,timeout:180000
+   stdio:['pipe','pipe',process.env.SHARES_VISION_DEBUG==='1'?'inherit':'ignore'],windowsHide:true,timeout:180000
  })
  return new Promise((resolve,reject)=>{
    let text=''

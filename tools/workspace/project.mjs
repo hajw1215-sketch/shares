@@ -24,9 +24,17 @@ export async function loadProject(dir){
 export function checkProject(j){
  validate(j)
  check(typeof j.name==='string'&&/^[a-zA-Z][a-zA-Z0-9 _-]{0,44}$/.test(j.name))
- check(Array.isArray(j.expected)&&j.expected.length===j.cases.length&&j.expected.every(v=>Number.isSafeInteger(v)||(v===null&&['visual','vision'].includes(j.repair?.mode))))
+ check(Array.isArray(j.expected)&&j.expected.length===j.cases.length&&j.expected.every(v=>Number.isSafeInteger(v)||(v===null&&['visual','vision','react'].includes(j.repair?.mode))))
  const files=patch(j.files,j.change)
  validate({...j,files})
+ if(j.repair?.mode==='react'){
+   const {app,button}=j.repair
+   check(j.change===null&&app==='orbit'&&Object.keys(j.repair).every(k=>['mode','app','button'].includes(k)))
+   check(button===undefined||['Solo','Duo','Crew','Back','Confirm','Restart'].includes(button))
+   check(JSON.stringify(j.cases)===JSON.stringify([[12,1],[12,2],[12,4],[0,0]])&&
+     JSON.stringify(j.expected)==='[null,null,null,0]')
+   return
+ }
  if(j.repair?.mode==='vision'){
    const {layers}=j.repair
    check(j.change===null&&Object.keys(j.repair).sort().join()==='layers,mode')

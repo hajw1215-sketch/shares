@@ -7,7 +7,22 @@ import {writeMailbox} from '../../developer/report-agent.mjs'
 import {checkProject,propose} from './project.mjs'
 import {plan,applySet,accepts} from './visual.mjs'
 import {analyze,previewBytes} from './screen.mjs'
+import {orbit} from './bundle.mjs'
 import {patch,hash} from './core.mjs'
+// Both the receiver and the host enforce a transition from the last
+// captured app state. Nothing in the protocol accepts a selector or script.
+export function transition(before,button,values){
+ const party={Solo:1,Duo:2,Crew:4}
+ if(!button||button==='Back'&&before?.page==='review'||button==='Restart'&&before?.page==='booked')
+   return {page:'pick',seats:0,total:0,buttons:Object.keys(party),button:button??null}
+ if(before?.page==='pick'&&Object.hasOwn(party,button)){
+   const seats=party[button],total=values[[1,2,4].indexOf(seats)]
+   return {page:'review',seats,total,buttons:['Confirm','Back'],button}
+ }
+ if(before?.page==='review'&&button==='Confirm'&&before.total===12*before.seats)
+   return {page:'booked',seats:before.seats,total:before.total,buttons:['Restart'],button}
+ throw Error('Invalid booking transition')
+}
 const check=v=>{if(!v)throw Error('Workspace unavailable')}
 async function write(path,data){
  for(let i=0;;i++){
@@ -35,7 +50,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
  const live=()=>!closed&&session&&room()===session&&allowed()&&job?.active&&now()<job.deadline
  const path=name=>join(root,name+'.json')
  async function publish(){
-   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,charts:!!room()?.charts,canvas:!!room()?.canvas,allowed:allowed(),job}
+   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,charts:!!room()?.charts,canvas:!!room()?.canvas,react:room()?.react,allowed:allowed(),job}
    const str=JSON.stringify(s)
    if(str===last&&now()-stamp<3000)return
    stamp=now()
@@ -61,6 +76,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    check(live())
    if(job.rev&&job.mode==='visual')check(answer.source===job.batch.source&&answer.values.every((v,i)=>accepts(v,spec.expected[i])))
    if(job.rev&&spec.repair.mode==='source')check(answer.values.every((v,i)=>v===spec.expected[i]))
+   if(job.mode==='react')job.expected=transition(job.before,spec.repair.button,answer.values)
    await stage('offered')
  }
  async function tick(){
@@ -73,7 +89,10 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
     if(row){
       await unlink(cmd)
       if(row.nonce!==nonce||Math.abs(now()-row.at)>15000||!allowed()||!room()?.workspace24||job?.active||!/^[a-f0-9-]{36}$/.test(row.id))return
-      if(row.parent&&(row.parent!==job?.id||session!==room()||job?.stage!=='captured'||job.mode!=='vision'))return
+      const react=row.spec?.repair?.mode==='react'
+      if(row.parent&&(row.parent!==job?.id||session!==room()||job?.stage!=='captured'||job.mode!==(react?'react':'vision')))return
+      const prior=job?.attempts.at(-1)
+      if(react&&row.spec.repair.button&&(!row.parent||prior?.source!==await hash(row.spec.files)))return
       checkProject(row.spec)
       spec=row.spec
       session=room()
@@ -82,6 +101,14 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       delivery=null
       job={id:row.id,name:spec.name,started:now(),deadline:now()+(spec.repair.mode==='source'?540000:240000),events:[],attempts:[],rev:0,
         files:Object.keys(base),initial:await hash(base),change:edit,total:spec.expected.filter(x=>x!==null).length}
+      if(react){
+        job.mode='react'
+        job.app=(await orbit()).version
+        if(session.react!==job.app){await stage('unsupported-client',false);return}
+        await engine?.release?.()
+        job.parent=row.parent
+        job.before=prior?.interaction
+      }
       if(spec.repair.mode==='vision'){
         job.mode='vision'
         if(!session.canvas){await stage('unsupported-client',false);return}
@@ -163,7 +190,8 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    if(m.op==='take'){
     check(job.stage==='offered')
     await stage('editing')
-    return {files:job.rev&&!delivery?undefined:base,edit,view:job.mode==='vision'?'canvas':job.mode==='visual'?spec.repair.renderer:undefined,
+    return {files:job.rev&&!delivery?undefined:base,edit,button:spec.repair.button,parent:job.parent,
+      view:job.mode==='react'?'react':job.mode==='vision'?'canvas':job.mode==='visual'?spec.repair.renderer:undefined,
       layers:job.mode==='vision'||(job.mode==='visual'&&spec.repair.renderer==='canvas')?spec.repair.layers:undefined,entry:spec.entry,cases:spec.cases,base:await hash(base)}
    }
    if(m.op==='saved'){
@@ -187,7 +215,13 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
       await refresh()
       check(live())
     }
-    if(job.mode==='vision'){
+    if(job.mode==='react'){
+      if(session.react!==job.app||JSON.stringify(m.interaction)!==JSON.stringify(job.expected)||
+        !answer.values.every(v=>v>=0&&v<10000)){await stage('invalid-interaction',false);return {ok:false}}
+      row.interaction=m.interaction
+      row.app=job.app
+    }
+    if(job.mode==='vision'||job.mode==='react'){
       try{row.canvas=createHash('sha256').update(previewBytes(m.preview)).digest('hex')}
       catch{await stage('invalid-screen',false);return {ok:false}}
     }
@@ -198,7 +232,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
     }
     job.attempts.push(row)
     // A capture proves execution only. The host-side vision client owns the review.
-    if(job.mode==='vision'){
+    if(job.mode==='vision'||job.mode==='react'){
       await refresh()
       check(live())
       await stage(failures.length?'failed':'captured',false)

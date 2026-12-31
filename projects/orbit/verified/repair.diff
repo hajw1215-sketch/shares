@@ -1,0 +1,5 @@
+--- a/pricing.ts
++++ b/pricing.ts
+@@ -2,1 +2,1 @@
+-  return ticketPrice + guests
++  return ticketPrice * guests

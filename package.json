@@ -21,9 +21,12 @@
     "pilot": "node tools/pilot.mjs",
     "soak": "node tools/soak.mjs",
     "cafe": "node projects/cafe/serve.mjs",
+    "replay:react": "node tools/workspace/replay-orbit.mjs",
+    "build:orbit": "node tools/workspace/orbit-site.mjs",
+    "agent:react": "node tools/workspace/orbit.mjs",
     "agent:vision": "node tools/workspace/vision.mjs",
     "agent:visual": "node tools/workspace/trial.mjs",
-    "test:workspace": "node --test --test-concurrency=1 tools/workspace/check.mjs tools/workspace/source-check.mjs tools/workspace/visual-check.mjs tools/workspace/vision-check.mjs",
+    "test:workspace": "node --test --test-concurrency=1 tools/workspace/check.mjs tools/workspace/source-check.mjs tools/workspace/visual-check.mjs tools/workspace/vision-check.mjs tools/workspace/orbit-check.mjs",
     "projects:trial": "node tools/project-trial.mjs",
     "dispatch:build": "node projects/dispatch/build.mjs",
     "test": "node --test --test-concurrency=2"

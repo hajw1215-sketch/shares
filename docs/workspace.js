@@ -82,6 +82,7 @@ function workspacePanel({$,show,t,api}){
   try{
    const m=await send('take')
    valid()
+   if(m.view!=='react'&&typeof ShareSOrbit!=='undefined')ShareSOrbit.reset()
    phase='storage'
    const prev=job.rev?await disk('working'):{files:m.files,id:job.id}
    if(prev.id!==job.id)throw Error('wrong revision')
@@ -110,11 +111,17 @@ function workspacePanel({$,show,t,api}){
    valid()
    const {values}=await ask(w,{op:'run'})
    valid()
-   const poster=m.view==='canvas'?layout($('wsImage'),values,m.layers):m.view==='bars'?chart($('wsImage'),values):job.name==='Afterglow'?draw($('wsImage'),snapshot.files,values[0]):null
-   show('wsImage',!!poster)
+   let reaction
+   if(m.view==='react'){
+     phase='react'
+     reaction=await ShareSOrbit.perform($('wsReact'),{id:job.id,parent:m.parent,button:m.button,source:built.source,valid,
+       price:async(price,count)=>{valid();return (await ask(w,{op:'quote',price,count})).total}})
+   }
+   const poster=reaction?capture(reaction.canvas,null):m.view==='canvas'?layout($('wsImage'),values,m.layers):m.view==='bars'?chart($('wsImage'),values):job.name==='Afterglow'?draw($('wsImage'),snapshot.files,values[0]):null
+   show('wsImage',!!poster&&!reaction)
    if(poster?.stats)$('wsDiff').textContent+='\n'+poster.stats.titleWidth+' px / '+poster.stats.safeWidth+' px'
    phase='receipt'
-   await send('result',{values,digest:built.digest,preview:poster?.img})
+   await send('result',{values,digest:built.digest,preview:poster?.img,interaction:reaction?.interaction})
    valid()
    $('wsDownload').onclick=()=>{
     const a=document.createElement('a')
@@ -131,6 +138,7 @@ function workspacePanel({$,show,t,api}){
  }
  const update=row=>{
   show('wsCard',!!row)
+  if(!row?.allowed&&typeof ShareSOrbit!=='undefined')ShareSOrbit.reset()
   if(!row){stop();approved=false;return}
   approved=row.allowed
   show('wsOn',!approved);show('wsOff',approved)
@@ -150,5 +158,5 @@ function workspacePanel({$,show,t,api}){
   catch{say(t('Could not change permission.','권한 변경 실패'))}
   finally{active=false}
  }
- return {canvas:true,charts:true,update,reset(){update(null)}}
+ return {react:typeof orbitVersion==='string'?orbitVersion:null,canvas:true,charts:true,update,reset(){update(null)}}
 }

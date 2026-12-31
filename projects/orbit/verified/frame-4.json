@@ -1,0 +1,24 @@
+{
+  "source": "e7ceae936f3441293ad37362ee3dc817100f18c53fdb76fb7a3839a733294c86",
+  "digest": "f32ba47636ee12fc63391857d511b3c2702234b7f5c57405672edfe8bab5c8ca",
+  "passed": 1,
+  "failures": [],
+  "interaction": {
+    "page": "booked",
+    "seats": 2,
+    "total": 24,
+    "buttons": [
+      "Restart"
+    ],
+    "button": "Confirm"
+  },
+  "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+  "canvas": "a7d434463ed5ad9714a60fbf137282d56b3e17c387b96a84da146826a25aacb0",
+  "preview": true,
+  "frame": "frame-4.webp",
+  "response": {
+    "heading": "Booked",
+    "total": 24
+  },
+  "elapsedMs": 84911
+}

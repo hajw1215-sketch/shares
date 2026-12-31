@@ -1,5 +1,7 @@
 # ShareS 2.4.0 · TypeScript workspace preview
 
+**[Test a React booking with a local vision model](../../projects/orbit/)**. Read the app screen, choose a button, verify its effect and repeat after a TypeScript repair.
+
 **[Screenshot-first repairs](VISION.md)** send the application canvas to a local vision model. Start with [the two-PC example](../../projects/sunrise/verified/) or [한국어 안내](VISION.ko.md).
 
 **[Visual checks and multi-file repairs](VISUAL.md)** combine failing tests and measured pixels, then ship one complete revision for a second browser build. [Compare the device runs](VISUAL.md#device-runs).

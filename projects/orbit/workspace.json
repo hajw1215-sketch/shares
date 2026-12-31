@@ -1,0 +1,12 @@
+{
+  "name": "Orbit",
+  "entry": "checkout.ts",
+  "files": ["checkout.ts", "pricing.ts"],
+  "repair": { "mode": "react", "app": "orbit" },
+  "tests": [
+    { "args": [12, 1], "expected": null },
+    { "args": [12, 2], "expected": null },
+    { "args": [12, 4], "expected": null },
+    { "args": [0, 0], "expected": 0 }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "goal": {
+    "guests": 2,
+    "rate": 12
+  },
+  "contract": "1f714ea4b55f6889c0149602c130cfdf0ac7f78a3ab4eb7731ca2fd9da987e11",
+  "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+  "steps": [
+    {
+      "source": "a8e90e8501af8ab172bef6b0084131e5cf91c7164440ba748407c0d60801b9db",
+      "digest": "3ec9b5c3cd605f41d6bc991d8d3d0c1c8780c428829d484da63ab53ac467dc9e",
+      "passed": 1,
+      "failures": [],
+      "interaction": {
+        "page": "pick",
+        "seats": 0,
+        "total": 0,
+        "buttons": [
+          "Solo",
+          "Duo",
+          "Crew"
+        ],
+        "button": null
+      },
+      "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+      "canvas": "56e8bb951a489650f103e140591d6fbffc0a4f03987641f58aae8b1d0e3fb036",
+      "preview": true,
+      "frame": "frame-0.webp",
+      "response": {
+        "button": "Duo"
+      },
+      "elapsedMs": 15693
+    },
+    {
+      "source": "a8e90e8501af8ab172bef6b0084131e5cf91c7164440ba748407c0d60801b9db",
+      "digest": "3ec9b5c3cd605f41d6bc991d8d3d0c1c8780c428829d484da63ab53ac467dc9e",
+      "passed": 1,
+      "failures": [],
+      "interaction": {
+        "page": "review",
+        "seats": 2,
+        "total": 14,
+        "buttons": [
+          "Confirm",
+          "Back"
+        ],
+        "button": "Duo"
+      },
+      "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+      "canvas": "129464c68c8b4a6ec1e836224a263da64ae6cad7e26956350a99942beeb100b6",
+      "preview": true,
+      "frame": "frame-1.webp",
+      "response": {
+        "total": 14,
+        "button": "Confirm"
+      },
+      "elapsedMs": 31636
+    },
+    {
+      "source": "e7ceae936f3441293ad37362ee3dc817100f18c53fdb76fb7a3839a733294c86",
+      "digest": "f32ba47636ee12fc63391857d511b3c2702234b7f5c57405672edfe8bab5c8ca",
+      "passed": 1,
+      "failures": [],
+      "interaction": {
+        "page": "pick",
+        "seats": 0,
+        "total": 0,
+        "buttons": [
+          "Solo",
+          "Duo",
+          "Crew"
+        ],
+        "button": null
+      },
+      "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+      "canvas": "56e8bb951a489650f103e140591d6fbffc0a4f03987641f58aae8b1d0e3fb036",
+      "preview": true,
+      "frame": "frame-2.webp",
+      "response": {
+        "button": "Duo"
+      },
+      "elapsedMs": 52854
+    },
+    {
+      "source": "e7ceae936f3441293ad37362ee3dc817100f18c53fdb76fb7a3839a733294c86",
+      "digest": "f32ba47636ee12fc63391857d511b3c2702234b7f5c57405672edfe8bab5c8ca",
+      "passed": 1,
+      "failures": [],
+      "interaction": {
+        "page": "review",
+        "seats": 2,
+        "total": 24,
+        "buttons": [
+          "Confirm",
+          "Back"
+        ],
+        "button": "Duo"
+      },
+      "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+      "canvas": "21ecf9ef916d5093ff0995b0c80c9045935b81fd4f8ec668f8a7f0c0776f97b6",
+      "preview": true,
+      "frame": "frame-3.webp",
+      "response": {
+        "total": 24,
+        "button": "Confirm"
+      },
+      "elapsedMs": 68701
+    },
+    {
+      "source": "e7ceae936f3441293ad37362ee3dc817100f18c53fdb76fb7a3839a733294c86",
+      "digest": "f32ba47636ee12fc63391857d511b3c2702234b7f5c57405672edfe8bab5c8ca",
+      "passed": 1,
+      "failures": [],
+      "interaction": {
+        "page": "booked",
+        "seats": 2,
+        "total": 24,
+        "buttons": [
+          "Restart"
+        ],
+        "button": "Confirm"
+      },
+      "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+      "canvas": "a7d434463ed5ad9714a60fbf137282d56b3e17c387b96a84da146826a25aacb0",
+      "preview": true,
+      "frame": "frame-4.webp",
+      "response": {
+        "heading": "Booked",
+        "total": 24
+      },
+      "elapsedMs": 84911
+    }
+  ],
+  "fix": {
+    "bad": {
+      "guests": 2,
+      "rate": 12,
+      "seen": 14,
+      "expected": 24
+    },
+    "target": "quote",
+    "answer": {
+      "expression": "ticketPrice * guests"
+    },
+    "edit": {
+      "file": "pricing.ts",
+      "line": 2,
+      "before": "  return ticketPrice + guests",
+      "after": "  return ticketPrice * guests"
+    },
+    "rejected": [],
+    "checks": 11,
+    "source": "e7ceae936f3441293ad37362ee3dc817100f18c53fdb76fb7a3839a733294c86"
+  },
+  "status": "repaired",
+  "model": "Qwen3-VL-2B-Instruct Q4_K_M"
+}

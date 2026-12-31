@@ -44,6 +44,21 @@ def overlaps(spec):
     return issues
 
 
+class SmallFrames:
+    """Per-handler options for a single 208-token UI frame on llama-cpp-python 0.3.37."""
+    def __init__(self, backend):
+        self.backend = backend
+
+    def __getattr__(self, key):
+        return getattr(self.backend, key)
+
+    def mtmd_context_params_default(self):
+        options = self.backend.mtmd_context_params_default()
+        options.image_max_tokens = 256
+        options.warmup = False
+        return options
+
+
 def main():
     spec = json.load(sys.stdin)
     if spec.get("measure"):
@@ -90,6 +105,8 @@ def main():
     if image:
         handler = MTMDChatHandler(str(folder / "mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"),
                                   verbose=False, use_gpu=False)
+        if spec.get("low_memory"):
+            handler._mtmd_cpp = SmallFrames(handler._mtmd_cpp)
         with Image.open(io.BytesIO(base64.b64decode(image, validate=True)), formats=["WEBP"]) as canvas:
             if canvas.size != (416, 520) or canvas.n_frames != 1:
                 raise ValueError("Invalid canvas")
@@ -100,7 +117,9 @@ def main():
                    {"type": "text", "text": content}]
     model = Llama(model_path=str(folder / "Qwen3VL-2B-Instruct-Q4_K_M.gguf"),
                chat_handler=handler, chat_format="chatml",
-               n_ctx=1024 if image else 2048, n_batch=64, flash_attn=True,
+               n_ctx=spec.get("context", 1024 if image else 2048), n_batch=64, flash_attn=True,
+               op_offload=False if spec.get("low_memory") else None,
+               offload_kqv=not spec.get("low_memory", False),
                n_threads=5, n_threads_batch=5, n_gpu_layers=0,
                seed=177, verbose=True)
     try:

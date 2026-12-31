@@ -18,9 +18,14 @@ export async function createEngine(modelPath){
  if(hash.digest('hex')!=='6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e')
    throw Error('Expected the reviewed Qwen2.5 1.5B Instruct Q4_K_M model.')
  const llama=await getLlama({gpu:false,build:'never',progressLogs:false})
- const model=await llama.loadModel({modelPath,gpuLayers:0})
- const context=await model.createContext({contextSize:3072,batchSize:256,threads:5,sequences:1})
- const seq=context.getSequence()
+ // Keep the text model off the GPU/CPU memory budget during vision trials.
+ let model,seq
+ async function release(){
+   if(busy)throw Error('Text inference in progress')
+   const old=model
+   model=seq=undefined
+   if(old)await old.dispose()
+ }
  let busy=false
  async function ask(input,signal){
    const [project,,properties]=choices.find(([,prefix])=>input.startsWith(prefix))||[]
@@ -29,6 +34,12 @@ export async function createEngine(modelPath){
    let chat
    try{
      signal.throwIfAborted()
+     if(!seq){
+       model??=await llama.loadModel({modelPath,gpuLayers:0})
+       const context=await model.createContext({contextSize:3072,batchSize:256,threads:5,sequences:1})
+       seq=context.getSequence()
+       signal.throwIfAborted()
+     }
      await seq.clearHistory()
      const grammar=await llama.createGrammarForJsonSchema({type:'object',properties,additionalProperties:false,required:Object.keys(properties)})
      chat=new LlamaChatSession({contextSequence:seq,systemPrompt:project==='calculation'?
@@ -43,5 +54,5 @@ export async function createEngine(modelPath){
    }
    finally{chat?.dispose();busy=false}
  }
- return {list:[{id:'llama',model:'Qwen2.5-1.5B-Instruct'}],prepare:({input})=>signal=>ask(input,signal)}
+ return {release,list:[{id:'llama',model:'Qwen2.5-1.5B-Instruct'}],prepare:({input})=>signal=>ask(input,signal)}
 }

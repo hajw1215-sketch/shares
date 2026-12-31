@@ -11,6 +11,10 @@ self.onmessage=async({data:m})=>{
     if(await hash(m.files)!==await hash(project.files))throw Error()
     built=await build(ts,{...project,files:m.files})
     postMessage({source:built.source,digest:built.digest})
+  }else if(m.op==='quote'){
+    const row=project.cases.find(args=>args.length===2&&args[0]===m.price&&args[1]===m.count)
+    if(!row)throw Error()
+    postMessage({total:(await run(built.code,[row]))[0]})
   }else if(m.op==='run'){
     postMessage({values:await run(built.code,project.cases)})
   }else throw Error()

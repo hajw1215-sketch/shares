@@ -1,0 +1,25 @@
+{
+  "source": "a8e90e8501af8ab172bef6b0084131e5cf91c7164440ba748407c0d60801b9db",
+  "digest": "3ec9b5c3cd605f41d6bc991d8d3d0c1c8780c428829d484da63ab53ac467dc9e",
+  "passed": 1,
+  "failures": [],
+  "interaction": {
+    "page": "review",
+    "seats": 2,
+    "total": 14,
+    "buttons": [
+      "Confirm",
+      "Back"
+    ],
+    "button": "Duo"
+  },
+  "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+  "canvas": "129464c68c8b4a6ec1e836224a263da64ae6cad7e26956350a99942beeb100b6",
+  "preview": true,
+  "frame": "frame-1.webp",
+  "response": {
+    "total": 14,
+    "button": "Confirm"
+  },
+  "elapsedMs": 31636
+}

@@ -46,10 +46,11 @@
 <section id="wsCard" hidden>
 <span class="deskCap">SHARES　/　WORKSPACE　·　2.4.0</span>
 <h2 data-ko="TypeScript 개발 워크스페이스">TypeScript workspace</h2>
-<p data-ko="이 기기에서 메인 PC가 보내는 TypeScript 프로젝트를 격리된 브라우저에서 수정·빌드·실행합니다. 테스트 수치와 예제 포스터만 반환합니다. 최근 소스는 이 사이트에 보관합니다. 개인 파일과 터미널은 열지 않습니다. 해제 전까지 유지됩니다.">Build and run TypeScript projects from your host in an isolated browser workspace until revoked. This site keeps the latest source. Only numeric results and the sample poster return. No personal files or shell access.</p>
+<p data-ko="이 기기에서 메인 PC가 보내는 TypeScript 프로젝트를 격리된 브라우저에서 수정·빌드·실행합니다. 샘플 React 앱 안에서 버튼을 테스트하고 실행 수치와 샘플 화면만 반환합니다. 최근 소스는 이 사이트에 보관합니다. 개인 파일과 터미널은 열지 않습니다. 해제 전까지 유지됩니다.">Build and run TypeScript projects from your host in an isolated browser workspace until revoked. This site keeps the latest source. Test clicks stay inside the sample React app. Only test results and sample renders return. No personal files or shell access.</p>
 <button class="primary" id="wsOn" data-ko="개발 워크스페이스 허용">Allow development workspace</button>
 <button id="wsOff" hidden data-ko="실행 중단 및 권한 해제">Stop and revoke workspace</button>
 <p id="wsNote" role="status"></p>
+<div id="wsReact" hidden></div>
 <canvas id="wsImage" hidden></canvas>
 <pre id="wsDiff"></pre>
 <button id="wsDownload" hidden data-ko="작업 소스 저장">Save working sources</button>

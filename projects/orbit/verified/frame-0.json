@@ -1,0 +1,25 @@
+{
+  "source": "a8e90e8501af8ab172bef6b0084131e5cf91c7164440ba748407c0d60801b9db",
+  "digest": "3ec9b5c3cd605f41d6bc991d8d3d0c1c8780c428829d484da63ab53ac467dc9e",
+  "passed": 1,
+  "failures": [],
+  "interaction": {
+    "page": "pick",
+    "seats": 0,
+    "total": 0,
+    "buttons": [
+      "Solo",
+      "Duo",
+      "Crew"
+    ],
+    "button": null
+  },
+  "app": "8f780b71468ffc71b980d8f4cefc6951d2f5c938d114f9f247937338631cd770",
+  "canvas": "56e8bb951a489650f103e140591d6fbffc0a4f03987641f58aae8b1d0e3fb036",
+  "preview": true,
+  "frame": "frame-0.webp",
+  "response": {
+    "button": "Duo"
+  },
+  "elapsedMs": 15693
+}

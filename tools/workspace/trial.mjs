@@ -28,7 +28,7 @@ export async function submit(dir,project,expectedDevice,progress=console.log,par
   if(j?.id!==id){if(Date.now()-start>16000)throw Error('No matching job');continue}
   if(j.stage!==stage){stage=j.stage;progress(j.name+' / '+stage+' / '+(j.attempts.at(-1)?.passed??'-')+' of '+j.total)}
   if(!j.active){
-   if(stage==='captured'&&spec.repair.mode==='vision'&&j.mode==='vision'){
+   if(stage==='captured'&&['vision','react'].includes(j.mode)&&spec.repair.mode===j.mode){
      const {preview}=await read(id+'-preview-0')
      const bytes=previewBytes(preview),[row]=j.attempts
      if(j.attempts.length!==1||row.source!==await hash(spec.files)||row.failures.length||
@@ -64,6 +64,7 @@ if(process.argv[1]&&resolve(process.argv[1])===import.meta.filename){
  const [, ,project,device,out]=process.argv
  await mkdir(out)
  const spec=await loadProject(project)
+ if(spec.repair.mode==='react')throw Error('Use npm run agent:react')
  if(spec.repair.mode==='vision')throw Error('Use npm run agent:vision')
  const {files,job,screens}=await submit(join(homedir(),'.shares','center'),spec,device)
  for(const [name,source] of Object.entries(files))await writeFile(join(out,name),source,{flag:'wx'})
