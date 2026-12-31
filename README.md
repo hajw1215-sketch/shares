@@ -4,6 +4,27 @@
 
 ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
 
+### Source repair · Two projects, one approved laptop
+
+**[Try the fixed poster](https://hajw1215-sketch.github.io/shares/poster-studio/?case=emoji)** · [Run a source repair](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/SOURCE.md)
+
+One moon made **MOON🌙LIGHT** too wide in the public poster editor. The renderer counted the moon twice. These screenshots show the editor before and after integrating the verified expression.
+
+| Before · 1,056 / 960 px | After · 960 / 960 px |
+| --- | --- |
+| ![Original poster with overflowing title](assets/emoji-before.png) | ![Corrected poster inside the safe area](assets/emoji-after.png) |
+
+The local model received failing tests and TypeScript modules with no preselected file or line. The host validated a one-statement patch on additional cases before the same laptop rebuilt it.
+
+| Project and source diff | Laptop tests | Host checks | Time for this run |
+| --- | ---: | ---: | ---: |
+| [Poster Studio](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/poster-width) | 7 → 16 of 16 | 24/24 | 28.818 s |
+| [FrameMint](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/framemint/source) | 3 → 16 of 16 | 20/20 | 18.005 s |
+
+The poster task described the Unicode API. Its model response quoted the edit in the diagnosis. FrameMint received a layout requirement and the model wrote the new calculation directly. Both runs tested isolated calculations. The times cover successful runs only. The full editor was checked separately in Chromium. Source repair is a preview CLI feature. The MCP tools below cover the fixed ticket sample.
+
+### Try a quick browser test
+
 [![Night Express ticket with its gate clipped off. Run the fix in your browser.](docs/fit/preview.jpg)](https://hajw1215-sketch.github.io/shares/fit/)
 
 ### Can you see gate 08?
