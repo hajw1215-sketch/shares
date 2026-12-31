@@ -4,6 +4,29 @@
 
 ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
 
+### What happens when all the numeric tests pass but the gate is missing?
+
+A second laptop rendered the ticket below. Both numeric checks passed. Three of four screen regions failed. The host measured pixels on the application canvas and sent the counts, test results and relevant code to local Qwen. The model wrote changes to two TypeScript files. The host tested the combined revision and sent it back in one deployment.
+
+| Before · gate missing | After · Gate 08 visible |
+| --- | --- |
+| ![Original canvas with an empty ticket stub](assets/visual-before.webp) | ![Verified canvas with Gate 08 and a corrected orange stripe](assets/visual-after.webp) |
+
+**14.379 seconds** on this pair. All four screen regions and six host checks passed. The screenshots are the actual sample canvases returned by the laptop. The model gets measurements, with no access to the rest of the screen.
+
+[한국어 사용법](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISUAL.ko.md) · **[Run the visual repair agent](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISUAL.md)** · [Inspect both edits](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/projects/night-express/verified/repair.diff) · [Replay the evidence](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/night-express/verified)
+
+| Device run | Files / lines edited | Screen regions passing | Elapsed |
+| --- | ---: | ---: | ---: |
+| [Afterglow poster](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISUAL.md#afterglow) | 2 / 3 | 1/3 → 3/3 | 24.231 s |
+| [Meter Board](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISUAL.md#meter-board) | 2 / 2 | 3/5 → 5/5 | 14.874 s |
+| [Night Express](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/VISUAL.md#night-express) | 2 / 2 | 1/4 → 4/4 | 14.379 s |
+
+These reproducible examples have intentional faults and project-specific checks. The CLI preview supports isolated TypeScript calculations with sample canvas layouts. The public screen test and its MCP tools below run a separate fixed-policy demo.
+
+<details>
+<summary>Earlier source repairs · Unicode titles and frame margins</summary>
+
 ### Source repair · Two projects, one approved laptop
 
 **[Try the fixed poster](https://hajw1215-sketch.github.io/shares/poster-studio/?case=emoji)** · [Run a source repair](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/workspace/SOURCE.md)
@@ -22,6 +45,8 @@ The local model received failing tests and TypeScript modules with no preselecte
 | [FrameMint](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/framemint/source) | 3 → 16 of 16 | 20/20 | 18.005 s |
 
 The poster task described the Unicode API. Its model response quoted the edit in the diagnosis. FrameMint received a layout requirement and the model wrote the new calculation directly. Both runs tested isolated calculations. The times cover successful runs only. The full editor was checked separately in Chromium. Source repair is a preview CLI feature. The MCP tools below cover the fixed ticket sample.
+
+</details>
 
 ### Try a quick browser test
 
