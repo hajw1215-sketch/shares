@@ -4,6 +4,20 @@
 
 ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
 
+### Can a second laptop catch three React bugs?
+
+We gave a local AI a scoreboard and the scoring rules. It saw the laptop's first render and wrote a test with three clicks. **Goal → Goal → Reset** should show **1 → 2 → 0**. The laptop returned **−1 → −2 → 1**. Both buttons ran off the panel.
+
+| After Reset · original | TypeScript and CSS fixed | JSX fixed · passed twice |
+| --- | --- | --- |
+| ![Clipped buttons and an incorrect score](assets/rally/frame-1.webp) | ![Buttons fit but Reset still leaves one point](assets/rally/frame-2.webp) | ![Zero points after Reset](assets/rally/frame-4.webp) |
+
+The host tested candidate edits locally and sent two revisions to the same approved browser. **73 seconds** from first build to repeat pass in this run. The three bugs were planted. These images show the app panel reconstructed from browser measurements.
+
+**[Inspect the generated test and both patches](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/rally)** · [Replay locally](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/rally#replay-on-one-machine) · [한국어 안내](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/projects/rally/README.ko.md)
+
+[Inspect a second run with a different TSX project](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/lumen). The import preview accepts small, self-contained React components with labeled buttons, one numeric output and simple CSS. The laptop runs the code inside an isolated browser worker.
+
 ### Two $12 tickets. Why did the laptop show $14?
 
 A local vision model picked **Duo** from the rendered React app. The laptop clicked the button and returned the first screen below. The host blocked confirmation, traced the wrong amount to a TypeScript function and asked the model for a new expression. It replaced `ticketPrice + guests` with `ticketPrice * guests`.
