@@ -1,10 +1,22 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
-**[Watch the 30-second replay and run both builds](https://hajw1215-sketch.github.io/shares/replay/)** · [MP4](https://hajw1215-sketch.github.io/shares/replay/shares.mp4) · [Test data](docs/replay/run.json) · [Reproduce on two PCs](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#checkout-recovery-on-two-pcs)
+**[Try the checkout](https://hajw1215-sketch.github.io/shares/checkout/)** · [Watch 30 seconds](https://hajw1215-sketch.github.io/shares/checkout/#film) · [MP4](https://hajw1215-sketch.github.io/shares/checkout/live.mp4) · [Test results](docs/checkout/field.json) · [Reproduce on two PCs](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md#checkout-recovery-on-two-pcs)
 
-[![Play the 30-second replay. A coupon adds $2.50, and a second laptop tests the repair after a server restart.](docs/replay/poster.jpg)](https://hajw1215-sketch.github.io/shares/replay/)
+[![Apply a coupon and compare the two builds. The original charges $17.50 and the repair charges $12.50.](docs/checkout/cover.jpg)](https://hajw1215-sketch.github.io/shares/checkout/#film)
 
-Three scoops cost $15. A deliberately broken checkout applied a $2.50 coupon and returned **$17.50**. We stopped the ShareS server after the laptop reported six failures.
+Three scoops cost $15. Why does a $2.50 coupon bring the total to **$17.50**? Try the deliberately broken checkout and the fix side by side. Both WebAssembly modules run in your browser. No signup required.
+
+In two tests, a previously approved laptop returned **2/8** correct orders. The main PC rebuilt the pricing rule, passed 72 checks and sent it back. The laptop passed **8/8** both times. Only the main PC needed an AI model.
+
+* **Live monitor recording · 35.97 s** — The fallback searched a small set of rules and found the fix. The film cuts out the wait.
+* **Separate saved result · 25.26 s** — Qwen2.5-1.5B chose the same edit on the main PC. Subtract the coupon and stop at zero.
+
+The [source preview](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) runs this limited task in an open, approved browser tab. The video shows the calculator and host results. The laptop desktop stays private.
+
+<details>
+<summary>What happens if the server restarts during a test?</summary>
+
+[Watch the earlier recovery replay](https://hajw1215-sketch.github.io/shares/replay/) · [Recovery test data](docs/replay/run.json)
 
 | Time from start | What happened |
 | --- | --- |
@@ -12,7 +24,7 @@ Three scoops cost $15. A deliberately broken checkout applied a $2.50 coupon and
 | 17.860 s | A supervisor had restarted the server. The previously approved browser resumed the same test without a refresh. |
 | 24.495 s | After Qwen2.5-1.5B selected subtraction and a zero floor, the rebuilt module passed 72 host checks and **8/8** orders on the laptop. The total was **$12.50**. |
 
-The film is an animated replay of one measured run. Try the original and repaired WebAssembly modules in your own browser. The replay needs no account. The recovery feature is in the [source preview](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2) for the approved checkout task with an open tab. Windows installer updates are separate.
+</details>
 
 ### Try the gelato kiosk
 

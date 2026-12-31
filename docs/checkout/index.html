@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareS • Test a coupon bug across two builds</title>
+<meta name="description" content="One PC runs a small AI. A laptop tests its fix. Run the same two WebAssembly builds here with your own order.">
+<meta property="og:title" content="ShareS • One coupon, two different totals">
+<meta property="og:description" content="Compare a broken checkout and its repair in your browser, then watch the real two-PC run.">
+<meta property="og:image" content="https://hajw1215-sketch.github.io/shares/checkout/cover.jpg">
+<link rel="icon" href="../ciao/scoop.svg"><link rel="stylesheet" href="ui.css"></head>
+<body><main>
+<header><a class="logo" href="./">ShareS<span>✳</span></a><small>CHECKOUT LAB</small>
+<nav><a href="#film">Watch the run</a><a href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
+<section id="app">
+<div class="order"><div class="pic" role="img" aria-label="One scoop of strawberry gelato"></div>
+<div class="flavor"><small>CIAO! GELATO</small><h2>Strawberry</h2><div>$5.00 per scoop</div></div>
+<div class="step"><button id="less" aria-label="Remove one scoop">−</button><b id="qty">3</b><button id="more" aria-label="Add one scoop">+</button></div>
+</div>
+<div class="receipt">
+<h1>One coupon. <br>Two builds.</h1>
+<div class="line"><span>Subtotal</span><strong id="subtotal">$15.00</strong></div>
+<div class="deal"><label for="discount">Coupon</label><select id="discount" aria-label="Coupon value"><option value="250">$2.50</option><option value="500">$5.00</option><option value="1000">$10.00</option><option value="2000">$20.00</option></select>
+<button id="apply" aria-pressed="false" disabled>Apply coupon</button></div>
+<div class="prices" aria-live="polite">
+<div><small>ORIGINAL</small><strong id="before">—</strong></div>
+<div><small>AI REPAIR</small><strong id="after">—</strong></div>
+</div>
+<p id="note" role="status">Checking both builds…</p>
+</div></section>
+<div id="film">
+<div><small>ON TWO PHYSICAL PCs</small><h2>One runs the AI.<br>One tests the fix.</h2>
+<p>We planted a coupon bug. A second laptop passed just two of eight orders. The main PC rebuilt the rule, checked 72 cases and sent the fix back. The laptop passed all eight.</p>
+<p>The live monitor shows the fallback finding the fix in 35.97 seconds, with the wait cut short. The saved result shows a separate run. Qwen2.5-1.5B chose the same edit on the main PC in a 25.26-second test.</p>
+<p>We recorded the calculator and main PC monitor. The laptop ran an approved browser tab and returned numbers. Its desktop stayed private.</p>
+<a href="field.json">Read the test results ↗</a></div>
+<video controls playsinline preload="metadata" poster="cover.jpg" src="live.mp4" aria-label="Two-PC coupon test with live host results"></video></div>
+<details><summary>What runs in this tab?</summary>
+<p>The checkout uses both real WebAssembly modules from the experiment. Each is checked against its recorded SHA-256 digest before use. The original bug was intentional. Change the number of scoops or choose a coupon larger than the subtotal to test the lower bound. The model chose from a small set of arithmetic edits on the host. No AI, account or payment is needed here.</p></details>
+<footer><a href="../replay/">Watch the separate server restart test</a><a href="https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/AGENT.md">Reproduce on two PCs ↗</a></footer>
+</main><script src="compare.js"></script></body></html>

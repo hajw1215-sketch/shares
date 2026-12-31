@@ -1,0 +1,156 @@
+{
+  "unit": "cents",
+  "inputOrder": [
+    "quantity",
+    "price",
+    "coupon"
+  ],
+  "inputs": [
+    [
+      3,
+      500,
+      250
+    ],
+    [
+      1,
+      700,
+      900
+    ],
+    [
+      2,
+      450,
+      0
+    ],
+    [
+      0,
+      650,
+      125
+    ],
+    [
+      1,
+      360,
+      360
+    ],
+    [
+      5,
+      120,
+      5
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      12,
+      499,
+      60
+    ]
+  ],
+  "expected": [
+    1250,
+    0,
+    900,
+    0,
+    0,
+    595,
+    0,
+    5928
+  ],
+  "recordedMonitor": {
+    "scope": "Live browser checkout on an approved second laptop",
+    "modelOnHost": "Qwen2.5-1.5B-Instruct",
+    "approvalAlreadyGranted": true,
+    "elapsedMs": 35965,
+    "repair": {
+      "method": "bounded-search",
+      "checks": 72,
+      "edit": {
+        "op": "sub",
+        "floor": true
+      }
+    },
+    "results": [
+      {
+        "stage": "first",
+        "sha256": "b93cb513811b4c0d402d41bc34d5bbdcfbc624ed16e8c787c3e34b55db04eda5",
+        "passed": 2,
+        "cents": [
+          1750,
+          1600,
+          900,
+          125,
+          720,
+          605,
+          0,
+          6048
+        ],
+        "elapsedMs": 1707
+      },
+      {
+        "stage": "retry",
+        "sha256": "45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071",
+        "passed": 8,
+        "cents": [
+          1250,
+          0,
+          900,
+          0,
+          0,
+          595,
+          0,
+          5928
+        ],
+        "elapsedMs": 35965
+      }
+    ]
+  },
+  "localModelReport": {
+    "scope": "Live browser checkout on an approved second laptop",
+    "modelOnHost": "Qwen2.5-1.5B-Instruct",
+    "approvalAlreadyGranted": true,
+    "elapsedMs": 25257,
+    "repair": {
+      "method": "local-model",
+      "checks": 72,
+      "edit": {
+        "op": "sub",
+        "floor": true
+      }
+    },
+    "results": [
+      {
+        "stage": "first",
+        "sha256": "b93cb513811b4c0d402d41bc34d5bbdcfbc624ed16e8c787c3e34b55db04eda5",
+        "passed": 2,
+        "cents": [
+          1750,
+          1600,
+          900,
+          125,
+          720,
+          605,
+          0,
+          6048
+        ],
+        "elapsedMs": 603
+      },
+      {
+        "stage": "retry",
+        "sha256": "45ba4d7608d6aeb2d45196db301c0faa3655e135406b80ca7f3a592dd33bc071",
+        "passed": 8,
+        "cents": [
+          1250,
+          0,
+          900,
+          0,
+          0,
+          595,
+          0,
+          5928
+        ],
+        "elapsedMs": 25255
+      }
+    ]
+  }
+}
