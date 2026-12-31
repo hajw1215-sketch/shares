@@ -1,5 +1,7 @@
 # ShareS · One PC runs the AI. A second laptop tests the fix.
 
+**[Night Express · Test an actual browser with Codex or Claude Code via MCP](tools/kiosk/FIT.md)** · [Try the screen test](https://hajw1215-sketch.github.io/shares/fit/)
+
 **[Try Ciao! Gelato](https://hajw1215-sketch.github.io/shares/ciao/)** · A touchscreen kiosk with six flavors, Korean and English menus, a coupon and a local pickup board. Try a double pistachio in a waffle cone, apply the ₩1,000 discount and check the ticket. The host built the price module and a second laptop tested the repair. Demo orders stay in this browser. No payment or store connection.
 
 [![Ciao Gelato kiosk with a basket and an applied coupon](assets/ciao.png)](https://hajw1215-sketch.github.io/shares/ciao/)

@@ -1,5 +1,7 @@
 # ShareS Agent · development builds
 
+**[Night Express · Test an actual browser with Codex or Claude Code via MCP](tools/kiosk/FIT.md)** · [Try the screen test](https://hajw1215-sketch.github.io/shares/fit/)
+
 ## Checkout recovery on two PCs
 
 [Watch the 30-second replay](https://hajw1215-sketch.github.io/shares/replay/) · [Inspect the sample results](https://hajw1215-sketch.github.io/shares/replay/run.json)

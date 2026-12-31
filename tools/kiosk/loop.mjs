@@ -1,3 +1,4 @@
+import {inspect,pickPolicy} from './boarding.mjs'
 import {load,compile,repair} from './build.mjs'
 import {randomUUID} from 'node:crypto'
 import {join} from 'node:path'
@@ -16,7 +17,7 @@ export async function frameLoop({dir,device,eligible,allowed,engine,now=Date.now
  const valid=()=>!closed&&active&&session===room()&&now()<job.expires
  async function persist(){
    const r=room()
-   const s={nonce,device:device.label,available:!!r?.frame25,job}
+   const s={nonce,device:device.label,available:!!r?.frame25,boarding:!!r?.boarding,active:!!active,job}
    const json=JSON.stringify(s)
    if(prior===json&&now()-stamp<3000)return
    await writeMailbox(join(root,'state.json'),{...s,updated:now()})
@@ -42,10 +43,16 @@ export async function frameLoop({dir,device,eligible,allowed,engine,now=Date.now
      await unlink(cmd)
      if(req.nonce!==nonce||Math.abs(now()-req.at)>20000)return
      if(req.stop&&active&&req.stop===job.id){await stage('cancelled',true);return}
+     if(req.kind!==undefined&&(req.kind!=='boarding'||!room()?.boarding))return
      if(active||!room()?.frame25||typeof req.id!=='string'||!/^[a-f0-9-]{36}$/.test(req.id))return
      session=room();files=project.files;ctrl=new AbortController()
      active=true
      job={id:req.id,started:now(),expires:now()+120000,events:[],results:[]}
+     if(req.kind==='boarding'){
+       job.kind='boarding'
+       await stage('first')
+       return
+     }
      try{
        await stage('building')
        artifact=await compile(project,files)
@@ -58,6 +65,7 @@ export async function frameLoop({dir,device,eligible,allowed,engine,now=Date.now
  const view=r=>{
    if(!r||r!==room()||!r.frame25||session!==r||!job)return
    const {id,stage,results}=job
+   if(job.kind==='boarding')return {id,stage,boarding:true,mode:job.policy?.mode||'fixed',results}
    const data=valid()&&['first','retry'].includes(stage)?{bytes:artifact.bytes,digest:artifact.digest,cases:project.cases}:undefined
    return {id,stage,passed:results.map(x=>x.passed),artifact:data}
  }
@@ -73,10 +81,35 @@ export async function frameLoop({dir,device,eligible,allowed,engine,now=Date.now
      if(pending===job&&active)await stage('repair-failed',true)
    })).catch(()=>{})
  }
+ function repairBoarding(){
+   const pending=job
+   void pickPolicy(engine,job.results[0],ctrl.signal).then(policy=>serialize(async()=>{
+     await check()
+     if(job!==pending||!valid())return
+     job.policy=policy
+     await stage('retry')
+   })).catch(()=>serialize(async()=>{
+     if(job===pending&&active)await stage('repair-failed',true)
+   })).catch(()=>{})
+ }
  const handle=(r,m)=>serialize(async()=>{
    await check()
    if(!valid()||r!==session||m.id!==job.id||m.stage!==job.stage)throw Error('Not current')
    if(m.op==='stop'){await stage('cancelled',true);return {ok:true}}
+   if(job.kind==='boarding'){
+     if(!r.boarding||!['first','retry'].includes(job.stage)||m.op!=='boarding')throw Error('Unexpected measurement')
+     const result=inspect(m.sample,job.policy?.mode||'fixed')
+     const control=inspect(m.control,'fixed')
+     if(control.target!==1024||!control.passed)throw Error('Bad control')
+     job.control=control
+     job.results.push(result)
+     if(job.stage==='first'){
+       if(result.passed)await stage('no-failure',true)
+       else {await stage('repairing');repairBoarding()}
+     }else if(result.target!==job.results[0].target)await stage('resized',true)
+     else await stage(result.passed?'verified':'failed',true)
+     return {ok:true}
+   }
    if(!['first','retry'].includes(job.stage)||m.digest!==artifact.digest||m.op!=='observed')throw Error('Unexpected result')
    if(JSON.stringify(artifact.expected)!==JSON.stringify(m.values)){await stage('mismatch',true);return {ok:false}}
    const passed=m.values.filter(([w,h],i)=>w===project.cases[i][0]-2*project.cases[i][1]&&h===project.expected[i]).length

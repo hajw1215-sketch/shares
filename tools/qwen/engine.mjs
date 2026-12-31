@@ -2,6 +2,7 @@ import {getLlama,LlamaChatSession} from 'node-llama-cpp'
 import {createReadStream} from 'node:fs'
 import {createHash} from 'node:crypto'
 const choices=[
+ ['boarding','Repair the boarding pass.',{mode:{enum:['fit','fixed']}}],
  ['workspace','Repair TypeScript.',{expression:{type:'string'}}],
  ['cafe','Repair the café website.',{amount:{enum:['single','quantity']},layout:{enum:['fixed','fluid']}}],
  ['dispatch','Repair a weighted interval planner.',{profit:{enum:['add','subtract']},boundary:{enum:['strict','inclusive']}}],

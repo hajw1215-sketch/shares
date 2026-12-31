@@ -1,0 +1,26 @@
+{
+  "stage": "verified",
+  "control": {
+    "target": 1024,
+    "buffer": 1024,
+    "edge": true,
+    "passed": true
+  },
+  "results": [
+    {
+      "target": 2561,
+      "buffer": 1024,
+      "edge": false,
+      "passed": false
+    },
+    {
+      "target": 2561,
+      "buffer": 2561,
+      "edge": true,
+      "passed": true
+    }
+  ],
+  "method": "local-model",
+  "elapsedMs": 10563,
+  "probeInsetPx": 3
+}

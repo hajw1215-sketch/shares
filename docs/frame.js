@@ -36,6 +36,20 @@ function framePanel({$,api,show,t}){
  function update(row){
    if(!row){reset();return}
    current=row;show('frameCard',true)
+   if(row.boarding){
+     show('frameControls',false)
+     const running=['first','retry','repairing'].includes(row.stage)
+     show('frameStop',running)
+     state('Night Express   /   '+row.stage+'   ·   '+t('Sample dimensions only','예제 승차권 치수만 검사'))
+     $('frameSize').textContent=row.results.map(r=>r.buffer+' / '+r.target+' px').join(' → ')
+     const id=row.id+'-'+row.stage
+     if(!['first','retry'].includes(row.stage)||id===key)return
+     end();layout=null;key=id
+     const control=boardingPass(document.createElement('canvas'),1024,'fixed')
+     const sample=boardingPass($('frameView'),boardingWidth(),row.mode)
+     void api('frame',{op:'boarding',id:row.id,stage:row.stage,sample,control}).catch(()=>{if(key===id)key=''})
+     return
+   }
    const status={building:'Building on host',first:'Render 01',repairing:'AI repair on host',retry:'Render 02',verified:'Verified'}
    state((status[row.stage]||row.stage)+'   ·   '+row.passed.map(x=>x+' / 16').join(' → '))
    show('frameStop',!!status[row.stage]&&row.stage!=='verified')

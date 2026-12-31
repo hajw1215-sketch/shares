@@ -45,7 +45,8 @@ async function fixture(t){
       if(row.job?.id===id&&row.job.stage===stage)return row
       await wait(40)
     }
-    assert.fail(name+' '+stage)
+    const actual=await tool(name+'_status')
+    assert.fail(name+' '+stage+' observed '+JSON.stringify({stage:actual.job?.stage,same:actual.job?.id===id,connected:actual.connected,granted:actual.granted}))
   }
   return {open,link,tool,until,records,cafeState:()=>loadMailbox(join(dir,'report-agent','cafe.json')),permissions:(id,ai)=>hub.controller({action:'permissions',id,ai,operators:false},admin,async()=>true),
     saved:async()=>JSON.parse(await readFile(join(dir,'browsers.json'),'utf8'))}

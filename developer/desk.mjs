@@ -474,6 +474,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     const c=r.call
     if(action==='status'){
       // Diagnostic only. Never use client capabilities to grant access.
+      if(frame&&data.boarding===true&&data.frame25===true&&r.saved&&!r.native)r.boarding=true
       if(frame&&data.frame25===true&&r.saved&&!r.native)r.frame25=true
       if(workspace&&data.workspace24===true&&r.saved&&!r.native)r.workspace24=true
       if(cafe&&r.saved&&!r.native&&data.cafeFrames===2)r.cafeFrames=2
@@ -547,8 +548,8 @@ export async function portal(service,env={},port=0){
   }
   const hashes=k=>cafePins.map(v=>"'sha256-"+v[k]+"'").join(' ')
   if(env.SHARES_WORKSPACE==='1'&&env.SHARES_FRAME==='1'){
-    for(const name of ['frame.js','frame-worker.js'])files.set('/'+name,await readFile(new URL('../docs/'+name,import.meta.url)))
-    files.set('/',Buffer.from(files.get('/').toString().replace('<script src="/join.js">','<script src="/frame.js"></script><script src="/join.js">')))
+    for(const name of ['boarding.js','frame.js','frame-worker.js'])files.set('/'+name,await readFile(new URL('../docs/'+name,import.meta.url)))
+    files.set('/',Buffer.from(files.get('/').toString().replace('<script src="/join.js">','<script src="/boarding.js"></script><script src="/frame.js"></script><script src="/join.js">')))
   }
   // Hash the served field UI, excluding host state. A connected receiver
   // can discover a new version after a supervised restart.
