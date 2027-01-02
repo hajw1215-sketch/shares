@@ -10,7 +10,7 @@
 <link rel="icon" href="../mark.svg"><link rel="stylesheet" href="fit.css">
 </head>
 <body>
-<header><a href="https://github.com/hajw1215-sketch/shares" class="logo">ShareS<span>✳</span></a><nav><a href="#proof">Two-PC test</a><a href="https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md">MCP setup</a><a class="git" href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
+<header><a href="https://github.com/hajw1215-sketch/shares" class="logo">ShareS<span>✳</span></a><nav><a href="#film">Watch 30s</a><a href="https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md">MCP setup</a><a class="git" href="https://github.com/hajw1215-sketch/shares">GitHub ↗</a></nav></header>
 <main>
 <section class="intro">
 <div><small>01　/　DEVICE TEST LAB</small>
@@ -23,14 +23,25 @@
 <button class="repair" id="run">Run auto-fix　→</button>
 <div id="msg"></div></div>
 </section>
-<section id="proof"><small>02　/　THE TWO-PC RUN</small>
+<section id="film">
+<small>02　/　TWO-PC REPLAY　·　30 SECONDS</small>
+<h2>Watch gate 08 come back.</h2>
+<video controls playsinline preload="none" width="1280" height="720" poster="width.jpg" aria-label="Night Express canvas repair replay with on-screen text" aria-describedby="transcript">
+<source src="width.mp4" type="video/mp4">
+<a href="width.mp4">Download the replay</a>
+</video>
+<p id="transcript">The 1,024 px test passed. A laptop reconnected automatically and reported a missing edge at 2,561 px. The host AI replaced <code>return 1024</code> with <code>return targetWidth</code>. After ten width checks, the laptop applied the equivalent built-in sizing mode. The edge passed in 6.867 seconds from the first request.</p>
+<p>The silent replay uses the same drawing code and recorded measurements. The bug was planted. The original browser stayed open and received only a sizing mode. The new React runner was tested separately in local Chromium.</p>
+<div class="actions"><a href="?screen=mine">Test my screen ↗</a><a href="https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/assets/width-run.json">Inspect the patch ↗</a><a href="width.mp4">MP4 ↓</a></div>
+</section>
+<section id="proof"><small>03　/　EARLIER POLICY TEST</small>
 <h2>One PC runs the AI.<br>The other checks the pixels.</h2>
 <div class="story"><div><strong>1　Measure</strong><p id="one">The approved laptop checks a test canvas. Only sample measurements return.</p></div>
 <div><strong>2　Repair</strong><p id="two">The host selects a reviewed width policy for the sample.</p></div>
 <div><strong>3　Retest</strong><p id="three">The second browser renders again. A size change invalidates the comparison.</p></div></div>
 <p id="record"></p>
 </section>
-<section class="technical"><small>03　/　BRING YOUR OWN SCREEN</small>
+<section class="technical"><small>04　/　BRING YOUR OWN SCREEN</small>
 <h2>Did your screen catch it?</h2>
 <p>Choose <b>My screen</b> on two devices. We use browser width × pixel ratio, limited to 320–3,840 pixels. The fixed bitmap is a deliberate regression. A wider target clips the right edge. A smaller one wastes space. Try browser zoom or resize the window to explore the boundary.</p>
 <p>This page runs the same drawing code locally and automatically applies a known fix when you ask. No model runs on this page. The live MCP workflow runs on a separate, approved host and browser. No screen capture, account or install needed for this demo.</p>

@@ -4,6 +4,16 @@
 
 ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
 
+### The test passed. Where did gate 08 go?
+
+[![Watch a 30-second replay of the clipped ticket and the restored gate](docs/fit/width.jpg)](https://hajw1215-sketch.github.io/shares/fit/#film)
+
+**[Watch 30 seconds](https://hajw1215-sketch.github.io/shares/fit/#film) · [Try your own screen](https://hajw1215-sketch.github.io/shares/fit/?screen=mine) · [Inspect the TypeScript patch and measurements](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/assets/width-run.json)**
+
+A 1,024 px control passed. A second laptop needed 2,561 px and lost the gate. The host AI rewrote the width rule and checked ten widths. The laptop applied the equivalent built-in sizing mode and verified the edge pixel. **6.87 seconds** from first render request to retest, with no manual refresh.
+
+The film replays a seeded bug using the recorded dimensions and the same canvas code. The [source repair preview](https://github.com/hajw1215-sketch/shares/blob/preview/agent-v2/tools/kiosk/FIT.md) keeps generated code on the host. The public demo runs locally without a model.
+
 ### Can a second laptop catch three React bugs?
 
 We gave a local AI a scoreboard and the scoring rules. It saw the laptop's first render and wrote a test with three clicks. **Goal → Goal → Reset** should show **1 → 2 → 0**. The laptop returned **−1 → −2 → 1**. Both buttons ran off the panel.
