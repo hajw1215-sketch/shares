@@ -11,13 +11,31 @@ import {writeMailbox} from '../../developer/report-agent.mjs'
 export function unifiedDiff({file,line,before,after}){
  return ['--- a/'+file,'+++ b/'+file,'@@ -'+line+',1 +'+line+',1 @@','-'+before,'+'+after,''].join('\n')
 }
+// Wait only before sending the first byte. Never replay a partially executed job.
+export async function readyReceiver(read,device,parent,waitMs=90000,sleep=wait){
+ const until=Date.now()+waitMs
+ for(;;){
+  const s=await read('state')
+  if(!device||s.device!==device||!s.allowed||s.job?.active)throw Error('Check the selected device, idle workspace and permission.')
+  if(parent&&(parent.nonce!==s.nonce||parent.id!==s.job?.id))throw Error('Workspace changed between captures')
+  if(s.connected&&s.client&&Date.now()-s.updated<=10000){
+   if(s.runner==='ready'&&s.health!=='pending')return s
+   // Older receivers lack telemetry. Do not loop on a known failed cold start.
+   if(!s.runner){
+    if(s.job?.stage==='cancelled'&&s.job.failure==='edit'&&s.loads?.worker===0)
+      throw Error('Connected, but no compiler request reached the host. Waiting for a capable receiver.')
+    return s
+   }
+  }
+  if(parent&&!s.connected)throw Error('Session lost between captures')
+  if(Date.now()>=until)throw Error('Receiver not ready. No project was sent.')
+  await sleep(1000)
+ }
+}
 export async function submit(dir,project,expectedDevice,progress=console.log,parent){
  const path=join(dir,'workspace'),id=randomUUID(),spec=typeof project==='string'?await loadProject(project):project
  const read=async file=>JSON.parse(await readFile(join(path,file+'.json'),'utf8'))
- const s=await read('state')
- if(!expectedDevice||s.device!==expectedDevice||!s.connected||!s.client||!s.allowed||s.job?.active||Date.now()-s.updated>10000)
-   throw Error('Check the selected device, active workspace tab and workspace permission.')
- if(parent&&(parent.nonce!==s.nonce||parent.id!==s.job?.id))throw Error('Workspace changed between captures')
+ const s=await readyReceiver(read,expectedDevice,parent)
  await writeMailbox(join(path,'submit.json'),{spec,id,at:Date.now(),nonce:s.nonce,parent:parent?.id},true)
  const start=Date.now()
  let stage

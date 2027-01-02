@@ -570,6 +570,14 @@ export async function portal(service,env={},port=0){
     files.set('/ui-version.txt',Buffer.from(release))
     files.set('/',Buffer.from(files.get('/').toString().replace('<head>','<head><meta name="shares-ui" content="'+release+'">')))
   }
+  const ui=files.has('/ui-version.txt')?{
+    version:files.get('/ui-version.txt').toString(),
+    integrity:Object.fromEntries(['/','/join.js','/workspace.js','/workspace-worker.js'].map(path=>
+      [path,'sha256-'+createHash('sha256').update(files.get(path)).digest('base64')]))
+  }:undefined
+  function withRelease(state){
+    return ui&&state?.device?.registered&&state.workspace?{...state,ui}:state
+  }
   const basePolicy="default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
   const cafePolicy=basePolicy+"; script-src 'self' "+hashes('script')+"; style-src 'self' "+hashes('style')
   const compiler=(env.SHARES_CAFE==='1'||env.SHARES_WORKSPACE==='1')?gzipSync(await readFile(new URL('../node_modules/typescript/lib/typescript.js',import.meta.url)),{level:5}):null
@@ -586,7 +594,7 @@ export async function portal(service,env={},port=0){
     async function next(){
       if(res.destroyed||res.writableEnded)return
       try{
-        const state=await service.guest({action:waiting?'standby':'status'},ticket)
+        const state=withRelease(await service.guest({action:waiting?'standby':'status'},ticket))
         check(waiting||state.device?.registered)
         if(res.destroyed)return
         if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8',
@@ -649,7 +657,7 @@ export async function portal(service,env={},port=0){
           'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
         return res.end(reply)
       }
-      send(200,JSON.stringify(reply),'application/json')
+      send(200,JSON.stringify(input.action==='status'?withRelease(reply):reply),'application/json')
     }catch{send(409)}
   })
   listener.listen(port,'127.0.0.1')

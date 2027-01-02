@@ -1,3 +1,4 @@
+import {repairWidth} from './width.mjs'
 import {inspect,pickPolicy} from './boarding.mjs'
 import {load,compile,repair} from './build.mjs'
 import {randomUUID} from 'node:crypto'
@@ -43,12 +44,13 @@ export async function frameLoop({dir,device,eligible,allowed,engine,now=Date.now
      await unlink(cmd)
      if(req.nonce!==nonce||Math.abs(now()-req.at)>20000)return
      if(req.stop&&active&&req.stop===job.id){await stage('cancelled',true);return}
-     if(req.kind!==undefined&&(req.kind!=='boarding'||!room()?.boarding))return
+     if(req.kind!==undefined&&(!['boarding','width'].includes(req.kind)||!room()?.boarding))return
      if(active||!room()?.frame25||typeof req.id!=='string'||!/^[a-f0-9-]{36}$/.test(req.id))return
      session=room();files=project.files;ctrl=new AbortController()
      active=true
      job={id:req.id,started:now(),expires:now()+120000,events:[],results:[]}
-     if(req.kind==='boarding'){
+     if(req.kind==='boarding'||req.kind==='width'){
+       if(req.kind==='width')job.width=true
        job.kind='boarding'
        await stage('first')
        return
@@ -83,7 +85,8 @@ export async function frameLoop({dir,device,eligible,allowed,engine,now=Date.now
  }
  function repairBoarding(){
    const pending=job
-   void pickPolicy(engine,job.results[0],ctrl.signal).then(policy=>serialize(async()=>{
+   const repairLayout=job.width?repairWidth:pickPolicy
+   void repairLayout(engine,job.results[0],ctrl.signal).then(policy=>serialize(async()=>{
      await check()
      if(job!==pending||!valid())return
      job.policy=policy

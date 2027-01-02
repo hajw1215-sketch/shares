@@ -29,7 +29,8 @@
     "agent:react": "node tools/workspace/orbit.mjs",
     "agent:vision": "node tools/workspace/vision.mjs",
     "agent:visual": "node tools/workspace/trial.mjs",
-    "test:workspace": "node --test --test-concurrency=1 tools/workspace/check.mjs tools/workspace/source-check.mjs tools/workspace/visual-check.mjs tools/workspace/vision-check.mjs tools/workspace/orbit-check.mjs tools/workspace/import-check.mjs tools/workspace/flow-check.mjs",
+    "test:workspace": "node --test --test-concurrency=1 tools/workspace/check.mjs tools/workspace/source-check.mjs tools/workspace/visual-check.mjs tools/workspace/vision-check.mjs tools/workspace/orbit-check.mjs tools/workspace/import-check.mjs tools/workspace/flow-check.mjs tools/workspace/recovery-check.mjs",
+    "test:reconnect": "node tools/workspace/reconnect-browser.mjs",
     "projects:trial": "node tools/project-trial.mjs",
     "dispatch:build": "node projects/dispatch/build.mjs",
     "test": "node --test --test-concurrency=2"

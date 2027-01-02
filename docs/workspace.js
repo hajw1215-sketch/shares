@@ -194,5 +194,5 @@ function workspacePanel({$,show,t,api}){
   catch{say(t('Could not change permission.','권한 변경 실패'))}
   finally{active=false}
  }
- return {get runner(){return ready?'ready':warming?'starting':'waiting'},flow:1,lab:typeof reactLab==='function',react:typeof orbitVersion==='string'?orbitVersion:null,canvas:true,charts:true,update,reset(){update(null)}}
+ return {recover:warm,get runner(){return ready?'ready':warming?'starting':'waiting'},flow:1,lab:typeof reactLab==='function',react:typeof orbitVersion==='string'?orbitVersion:null,canvas:true,charts:true,update,reset(){update(null)}}
 }

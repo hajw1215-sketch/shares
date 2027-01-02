@@ -4,6 +4,14 @@
 
 The host can ask one approved browser to draw a sample ticket, measure the right edge, change one sizing policy and try again. The receiver needs a browser. The model stays on the host. The public page is a local reproduction that applies the known rule.
 
+## Watch the source repair
+
+[30-second replay](https://hajw1215-sketch.github.io/shares/fit/#film) · [Measurements and source edit](../../assets/width-run.json) · [Compiler checks](width.mjs)
+
+On January 2, 2027 the approved browser resumed after the host restarted. The 1,024 px control passed. The laptop needed 2,561 px and lost the gate. The host model changed `return 1024` to `return targetWidth` in an in-memory TypeScript module. The host compiled and checked it at ten widths. The laptop received the equivalent built-in `fit` mode, redrew the canvas and reported a matching width and visible edge. This took 6.867 seconds from the first render request, excluding startup. The film replays the drawing function with the recorded measurements.
+
+The host accepts only an identity expression that the renderer can express. The model's code stays on the host. The older browser in this run did not load the new React worker. Update recovery was tested separately in local Chromium.
+
 ## Start the preview host
 
 Use Node 22.15 or newer on the host. From PowerShell, start with a fresh checkout.
@@ -49,6 +57,18 @@ Open a fresh client session and try this prompt.
 
 Both status and run take `{}`. Run submits a request. Only a matching completed job proves execution. To cancel, call `shares_fit_cancel` with the active job's `id`. The bridge accepts no URLs, source code, commands, target selection or screenshots. It does not start a host or grant access. Remove with `codex mcp remove shares-fit` or `claude mcp remove --scope local shares-fit`.
 
+## Reproduce the repair
+
+With the same setup, a connected approved browser and a local text model, run `node tools/kiosk/width-trial.mjs "YOUR DEVICE LABEL" width-result.json` on the host. Supply a new receipt path. This opt-in command has no fallback. The existing MCP tool still selects a policy.
+
+Run `node --test tools/workspace/recovery-check.mjs` to inject the recorded expression, check compiler output and verify the measurements without inference or device access.
+
+## Test receiver updates
+
+Run `node tools/workspace/reconnect-browser.mjs` with Playwright Chromium installed. The loopback test uses a simulated registration. It exercises a failed compiler load, automatic session recovery, unsaved input, active work, an incorrect bundle hash, a verified reload and automatic resume.
+
+Registered tabs with automatic connection enabled inspect release information in status updates. An idle tab checks the HTML, join script, workspace script and worker against the advertised SHA-256 digests before reloading. An older tab first needs to load the new UI. A heartbeat cannot restore a closed browser, revoked access or blocked asset downloads. The host waits for runner readiness and never blindly repeats a partial job.
+
 ## Read the result
 
 The control uses a 1,024 px target. The device target is the rounded viewport width times device pixel ratio, clamped to 320–3,840 px. A fixed 1,024 px bitmap clips on wider targets and wastes space on narrower ones. The check samples a mint pixel on the gate stub and compares widths. It cannot establish text legibility or verify a whole UI.
@@ -57,4 +77,4 @@ The control uses a 1,024 px target. The device target is the rounded viewport wi
 * **local-model** means the local model chose `fit` from two reviewed policies. If unavailable, late or invalid, a deterministic fallback is labeled **rule**. Neither path generates or executes model-supplied scripts.
 * **disconnected**, **revoked**, **cancelled** and **expired** end the job. Check registration and availability before starting another one.
 
-The recorded laptop run measured 2,561 px and took 10.563 s. The initial receiver sampled three pixels in from the right. The published renderer probes the last pixel to catch even a 1,025 px target. The run preserves the original probe inset. This is a deliberately seeded regression, reproducible in emulation too.
+The earlier policy-only laptop run measured 2,561 px and took 10.563 s. The initial receiver sampled three pixels in from the right. The published renderer probes the last pixel to catch even a 1,025 px target. The run preserves the original probe inset. This is a deliberately seeded regression, reproducible in emulation too.

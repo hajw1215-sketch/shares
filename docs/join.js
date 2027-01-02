@@ -84,12 +84,12 @@
  const automatic=()=>!!stored()&&flag('auto')&&!unloading
  // The update check never issues a job or grants a permission.
  const version=document.querySelector?.('meta[name="shares-ui"]')?.content
- let workspaceHealth="pending"
+ let workspaceHealth='pending',checkRelease=()=>{}
  if(version){
-   let touched=Date.now(),checking=false
+   let touched=Date.now(),checking=false,announced,again
    for(const event of ['pointerdown','keydown','input'])addEventListener(event,()=>{touched=Date.now()},true)
-   const dirty=()=>Array.from(document.querySelectorAll('textarea,input[type="text"],input[type="file"]')).some(el=>el.value&&el.value!==el.defaultValue)
-   const canSwap=()=>automatic()&&ticket&&info?.device?.registered&&!info.invite&&!info.call&&!sharing&&!armedUntil&&!stream&&!choosing&&!ending&&
+   const dirty=()=>Array.from(document.querySelectorAll('textarea,input:not([type]),input[type="text"],input[type="file"]')).some(el=>el.value!==el.defaultValue)
+   const canSwap=()=>automatic()&&ticket&&info?.device?.registered&&info.device.auto&&!info.invite&&!info.call&&!sharing&&!armedUntil&&!stream&&!choosing&&!ending&&
      !dirty()&&Date.now()-touched>30000&&!info.workspace?.job?.active&&!info.desktop?.setup&&!info.report?.active&&
      !['building','first','repairing','retry'].includes(info.frame?.stage)&&
      ![info.cafe?.job,info.dispatch?.job,info.checkout].some(j=>j&&!['verified','restored','failed','expired','cancelled','revoked','no-failure'].includes(j.stage))&&
@@ -97,11 +97,17 @@
    const checkUI=async()=>{
      if(checking)return
      if(!canSwap()){workspaceHealth='busy';return}
+     const session=ticket,manifest=info.ui
+     const valid=()=>ticket===session&&canSwap()&&info.ui?.version===manifest?.version
      checking=true
      try{
-       const req=await fetch('/ui-version.txt',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)})
-       if(!req.ok){workspaceHealth='offline';return}
-       const next=await req.text()
+       let next=manifest?.version
+       if(!manifest){
+        const req=await fetch('/ui-version.txt',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)})
+        if(!req.ok){workspaceHealth='offline';return}
+        next=await req.text()
+        if(!valid())return
+       }
        if(!/^[a-f0-9]{64}$/.test(next)){workspaceHealth='blocked';return}
        if(next===version){
         workspaceHealth='ready'
@@ -112,11 +118,29 @@
        if(!canSwap())return
        const pending=sessionStorage.getItem('shares.ui.pending')?.split('|')||[]
        if(pending[0]===next&&Date.now()-Number(pending[1])<180000)return
-       const fresh=await fetch('/',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
-       if(!fresh.ok||!(await fresh.text()).includes('<meta name="shares-ui" content="'+next+'">')||!canSwap()){workspaceHealth='blocked';return}
+       // A successful heartbeat alone does not prove that the next UI can load.
+       // Never navigate to a proxy page or trust URLs supplied by a message.
+       for(const path of ['/','/join.js','/workspace.js','/workspace-worker.js']){
+         if(!valid())return
+         const integrity=manifest?.integrity?.[path]
+         if(!/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity)){workspaceHealth='blocked';return}
+         const fresh=await fetch(path,{integrity,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)})
+         const type=fresh.headers.get('content-type')?.split(';')[0]
+         if(!fresh.ok||type!==(path==='/'?'text/html':'text/javascript')){workspaceHealth='blocked';return}
+         if(path==='/'){
+           if(!(await fresh.text()).includes('<meta name="shares-ui" content="'+next+'">')){workspaceHealth='blocked';return}
+         }else await fresh.arrayBuffer()
+       }
+       if(!valid())return
        sessionStorage.setItem('shares.ui.pending',next+'|'+Date.now())
        location.reload()
      }catch{workspaceHealth='offline'}finally{checking=false}
+   }
+   checkRelease=()=>{
+     if(!ticket||!info?.ui||announced===info.ui.version)return
+     announced=info.ui.version
+     clearTimeout(again)
+     again=setTimeout(checkUI,Math.max(0,30050-(Date.now()-touched)))
    }
    setInterval(checkUI,45000)
    addEventListener('online',checkUI)
@@ -323,7 +347,7 @@
  }
  function reset(){
    show('agentNotice',false);frame?.reset();ws?.reset();cafeLab?.reset();dispatchLab?.reset();lab?.reset();agent?.reset();endFeed();release();ticket=info=null
-   reportedMode=shownSample=undefined
+   reportedMode=shownSample=undefined;lastHealth=''
    show('webInstall',false);show('webInbox',false);show('webTrial',false)
    $('trialPhase').textContent=$('trialResult').textContent=''
    show('labCard',false);$('allowLab').checked=false
@@ -497,6 +521,7 @@
  let lastHealth=''
  setInterval(()=>{
   if(!ws||!ticket||!feed||!info?.workspace?.allowed||ending)return
+  ws.recover?.()
   const health=workspaceHealth+'-'+ws.runner
   if(health===lastHealth)return
   lastHealth=health
@@ -509,7 +534,7 @@
    try{
      const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws,workspaceCharts:!!ws?.charts,workspaceCanvas:!!ws?.canvas,workspaceHealth,workspaceRunner:ws?.runner,workspaceFlow:ws?.flow,workspaceLab:!!ws?.lab,workspaceReact:ws?.react,frame25:!!frame,boarding:!!frame&&typeof boardingPass==="function"})
      if(ticket!==token)return
-     info=row;last=Date.now();attempt=0
+     info=row;last=Date.now();attempt=0;checkRelease()
      const {invite,device,call}=row
      show('waiting',!invite&&!device);show('confirm',invite);show('linked',device)
      if(invite||device)$('pin').textContent=''
@@ -571,8 +596,8 @@
    reset()
  })
  addEventListener('pageshow',e=>{if(e.persisted){unloading=false;if(automatic())void open(true,true)}})
- $('product').value=t('Moonlight Café iced latte','달빛 카페 아이스 라테')
- $('offer').value=t('20% off from 2 to 5 pm','오후 2시부터 5시까지 20% 할인')
+ $('product').value=$('product').defaultValue=t('Moonlight Café iced latte','달빛 카페 아이스 라테')
+ $('offer').value=$('offer').defaultValue=t('20% off from 2 to 5 pm','오후 2시부터 5시까지 20% 할인')
  reset()
  if(automatic())void open(true,true)
 })()

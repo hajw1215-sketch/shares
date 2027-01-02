@@ -1,0 +1,66 @@
+{
+  "dateUTC": "2027-01-02",
+  "events": [
+    [
+      "first",
+      0
+    ],
+    [
+      "repairing",
+      460
+    ],
+    [
+      "retry",
+      6616
+    ],
+    [
+      "verified",
+      6867
+    ]
+  ],
+  "control": {
+    "target": 1024,
+    "buffer": 1024,
+    "edge": true,
+    "passed": true
+  },
+  "results": [
+    {
+      "target": 2561,
+      "buffer": 1024,
+      "edge": false,
+      "passed": false
+    },
+    {
+      "target": 2561,
+      "buffer": 2561,
+      "edge": true,
+      "passed": true
+    }
+  ],
+  "policy": {
+    "mode": "fit",
+    "method": "local-source",
+    "edit": {
+      "file": "width.ts",
+      "line": 2,
+      "before": "  return 1024",
+      "after": "  return targetWidth"
+    },
+    "widths": [
+      1024,
+      2561,
+      320,
+      768,
+      1023,
+      1025,
+      1440,
+      1920,
+      2560,
+      3840
+    ],
+    "before": "688450300ca869eeff9656b0c62347795b92e20ef338548e0a06515412f3c415",
+    "after": "f49d4090c21de08283472e6af016340fa482393e9fea18821ff2c2828d3942ea",
+    "compiled": "beb7667cd43e885aedd2faf205185aee5a57d67ab66642645ad17a1e0acf9b8b"
+  }
+}
