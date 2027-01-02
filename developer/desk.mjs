@@ -476,7 +476,9 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       // Diagnostic only. Never use client capabilities to grant access.
       if(frame&&data.boarding===true&&data.frame25===true&&r.saved&&!r.native)r.boarding=true
       if(frame&&data.frame25===true&&r.saved&&!r.native)r.frame25=true
-      if(workspace&&data.workspaceLab===true&&r.saved&&!r.native)r.lab=true
+      if(workspace&&r.saved&&!r.native&&['ready','starting','waiting'].includes(data.workspaceRunner))r.runner=data.workspaceRunner
+      if(workspace&&r.saved&&!r.native&&['ready','pending','offline','blocked','busy'].includes(data.workspaceHealth))r.health=data.workspaceHealth
+      if(workspace&&data.workspaceLab===true&&r.saved&&!r.native){r.lab=true;r.flow=data.workspaceFlow===1}
       if(workspace&&typeof data.workspaceReact==='string'&&/^[a-f0-9]{64}$/.test(data.workspaceReact)&&r.saved&&!r.native)r.react=data.workspaceReact
       if(workspace&&data.workspaceCanvas===true&&r.saved&&!r.native)r.canvas=true
       if(workspace&&data.workspaceCharts===true&&r.saved&&!r.native)r.charts=true
@@ -532,7 +534,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
     c.answer=video(data.answer,'sendonly')
     return {ok:true}
   }
-  return {guest,controller,close(){closed=true;frame?.close();workspace?.close();cafe?.close();dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
+  return {guest,controller,loads:workspace?.loads,close(){closed=true;frame?.close();workspace?.close();cafe?.close();dispatch?.close();checkout?.close();reports?.close();clearInterval(timer);for(const r of rooms.values())drop(r)}}
 }
 
 // The field listener never serves console APIs. Only a separately configured
@@ -618,6 +620,10 @@ export async function portal(service,env={},port=0){
       res.end(content)
     }
     if(!url||req.headers.host!==new URL(url).host||req.headers['sec-fetch-site']==='cross-site'&&req.method!=='GET')return send(403)
+    if(service.loads&&req.method==='GET'){
+      const key=new Map([['/','shell'],['/ui-version.txt','version'],['/workspace-worker.js','worker'],['/cafe-typescript.js','compiler']]).get(req.url)
+      if(key)service.loads[key]++
+    }
     if(compiler&&req.method==='GET'&&req.url==='/cafe-typescript.js'){
       res.writeHead(200,{'Content-Type':'text/javascript','Content-Encoding':'gzip','Cache-Control':'private, max-age=3600',
         'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'})

@@ -11,11 +11,11 @@ async function reactLab(host,steps,advance,valid){
  Object.assign(frame.style,{width:'416px',height:'520px',overflow:'hidden',contain:'strict',font:'16px Arial',textAlign:'left',color:'#142743',backgroundColor:'#ffffff'})
  shadow.append(frame)
  const states=[],overflow=[]
- let buttons=[],pending
+ let buttons=[],pending,fields
  function render({tree,rules,state}){
   valid()
   states.push(state)
-  buttons=[]
+  buttons=[];fields=new Map()
   function node(data){
    if(typeof data==='string')return document.createTextNode(data)
    const [tag,cls,children]=data
@@ -24,6 +24,15 @@ async function reactLab(host,steps,advance,valid){
    const names=cls.split(' ').map(x=>'.'+x)
    for(const [sel,props] of rules)if(sel===tag||names.includes(sel)){
     for(const [key,value] of props)el.style.setProperty(key,value)
+   }
+   if(tag==='input'){
+    const [,,,field,value]=data
+    el.type='number';el.readOnly=true;el.autocomplete='off'
+    el.value=value;el.setAttribute('aria-label',field)
+    fields.set(field,el)
+    el.oninput=e=>{
+     if(!e.isTrusted&&pending===el)pending=advance({field,value:el.value})
+    }
    }
    if(tag==='button'){
     el.type='button'
@@ -38,6 +47,8 @@ async function reactLab(host,steps,advance,valid){
   frame.replaceChildren(node(tree))
   if(buttons.some((b,i)=>b.textContent.trim()!==state.labels[i])||
      frame.querySelector('output')?.textContent.trim()!==state.output)throw Error('render')
+  if(state.fields&&(frame.querySelector('h1')?.textContent.trim()!==state.page||
+     state.fields.some(f=>fields.get(f.field)?.value!==f.value)))throw Error('form state')
   const box=frame.getBoundingClientRect()
   if(box.width<1)throw Error('hidden')
   for(const el of frame.querySelectorAll('*')){
@@ -49,6 +60,17 @@ async function reactLab(host,steps,advance,valid){
  render(await advance(null))
  for(const label of steps){
   valid()
+  if(typeof label==='object'){
+   const input=fields.get(label.field)
+   if(!input?.getClientRects().length)throw Error('missing field')
+   pending=input
+   input.value=label.value
+   input.dispatchEvent(new Event('input',{bubbles:true}))
+   if(!pending?.then)throw Error('no event')
+   render(await pending)
+   pending=null
+   continue
+  }
   const button=buttons.find(b=>b.textContent.trim()===label)
   if(!button||!button.getClientRects().length)throw Error('unavailable')
   pending=button
@@ -68,6 +90,10 @@ async function reactLab(host,steps,advance,valid){
   ctx.beginPath()
   ctx.roundRect(r.x-base.x,r.y-base.y,r.width,r.height,parseFloat(s.borderRadius)||0)
   ctx.fill()
+  if(el.localName==='input'){
+   ctx.fillStyle=s.color;ctx.font=s.fontWeight+' '+s.fontSize+' Arial';ctx.textBaseline='middle'
+   ctx.fillText(el.value,r.x-base.x+parseFloat(s.paddingLeft),r.y-base.y+r.height/2)
+  }
   for(const child of el.childNodes){
    if(child.nodeType===1){draw(child);continue}
    const range=document.createRange()

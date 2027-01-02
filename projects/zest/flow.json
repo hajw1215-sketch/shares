@@ -1,0 +1,6 @@
+{
+  "goal": "The bag costs $8 per bottle times quantity. Review adds one $3 packing fee to the bag total. Editing the quantity replaces the previous order.",
+  "unit": 8, "fee": 3,
+  "pages": ["Menu", "Cart", "Review"],
+  "buttons": ["Add to cart", "Review order", "Back to cart", "Edit quantity"]
+}

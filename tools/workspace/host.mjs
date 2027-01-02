@@ -42,6 +42,8 @@ export function oracle(project){
  })
 }
 export async function workspace({dir,device,eligible,allowed,engine,now=Date.now}){
+ // Anonymous request counters for this listener, never proof of a device identity.
+ const loads={version:0,shell:0,worker:0,compiler:0}
  const root=join(dir,'workspace'),nonce=randomUUID(),cmd=join(root,'submit.json')
  await mkdir(root,{recursive:true})
  let delivery,job,session,spec,files,base,edit,answer,controller,closed=false,busy=false,stamp=0,last=''
@@ -51,7 +53,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
  const live=()=>!closed&&session&&room()===session&&allowed()&&job?.active&&now()<job.deadline
  const path=name=>join(root,name+'.json')
  async function publish(){
-   const s={nonce,device:device.label,connected:!!room(),client:!!room()?.workspace24,charts:!!room()?.charts,canvas:!!room()?.canvas,lab:room()?.lab,react:room()?.react,allowed:allowed(),job}
+   const s={nonce,loads,runner:room()?.runner,health:room()?.health,device:device.label,connected:!!room(),client:!!room()?.workspace24,charts:!!room()?.charts,canvas:!!room()?.canvas,flow:room()?.flow,lab:room()?.lab,react:room()?.react,allowed:allowed(),job}
    const str=JSON.stringify(s)
    if(str===last&&now()-stamp<3000)return
    stamp=now()
@@ -105,7 +107,7 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
         files:Object.keys(base),initial:await hash(base),change:edit,total:spec.expected.filter(x=>x!==null).length}
       if(lab){
         job.mode='lab'
-        if(!session.lab){await stage('unsupported-client',false);return}
+        if(!session.lab||spec.repair.flow===true&&!session.flow){await stage('unsupported-client',false);return}
         await engine?.release?.()
         job.parent=row.parent
       }
@@ -194,12 +196,14 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
   return serial(async()=>{
    await refresh()
    check(r===session&&live()&&m.id===(delivery??job.id)&&m.rev===(delivery?0:job.rev))
-   if(m.op==='cancel'){await stage('cancelled',false);return {ok:true}}
+   if(m.op==='cancel'){
+     if(['receive','storage','edit','build','run','receipt','worker','compiler','timeout'].includes(m.reason))job.failure=m.reason
+     await stage('cancelled',false);return {ok:true}}
    if(m.op==='take'){
     check(job.stage==='offered')
     await stage('editing')
     return {files:job.rev&&!delivery?undefined:base,edit,button:spec.repair.button,parent:job.parent,
-      steps:spec.repair.steps,view:job.mode==='lab'?'lab':job.mode==='react'?'react':job.mode==='vision'?'canvas':job.mode==='visual'?spec.repair.renderer:undefined,
+      flow:spec.repair.flow===true,steps:spec.repair.steps,view:job.mode==='lab'?'lab':job.mode==='react'?'react':job.mode==='vision'?'canvas':job.mode==='visual'?spec.repair.renderer:undefined,
       layers:job.mode==='vision'||(job.mode==='visual'&&spec.repair.renderer==='canvas')?spec.repair.layers:undefined,entry:spec.entry,cases:spec.cases,base:await hash(base)}
    }
    if(m.op==='saved'){
@@ -269,6 +273,6 @@ export async function workspace({dir,device,eligible,allowed,engine,now=Date.now
    throw Error('Invalid stage')
   })
  }
- return {view,handle,revoke:()=>serial(async()=>{if(job?.active)await stage('revoked',false);await publish()}),
+ return {view,handle,loads,revoke:()=>serial(async()=>{if(job?.active)await stage('revoked',false);await publish()}),
    close(){closed=true;clearInterval(timer);controller?.abort()}}
 }

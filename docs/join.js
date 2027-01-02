@@ -84,6 +84,7 @@
  const automatic=()=>!!stored()&&flag('auto')&&!unloading
  // The update check never issues a job or grants a permission.
  const version=document.querySelector?.('meta[name="shares-ui"]')?.content
+ let workspaceHealth="pending"
  if(version){
    let touched=Date.now(),checking=false
    for(const event of ['pointerdown','keydown','input'])addEventListener(event,()=>{touched=Date.now()},true)
@@ -94,21 +95,33 @@
      ![info.cafe?.job,info.dispatch?.job,info.checkout].some(j=>j&&!['verified','restored','failed','expired','cancelled','revoked','no-failure'].includes(j.stage))&&
      !info.work?.jobs?.some(j=>['waiting','queued','running','offered'].includes(j.state))
    const checkUI=async()=>{
-     if(checking||!canSwap())return
+     if(checking)return
+     if(!canSwap()){workspaceHealth='busy';return}
      checking=true
      try{
        const req=await fetch('/ui-version.txt',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)})
-       if(!req.ok)return
+       if(!req.ok){workspaceHealth='offline';return}
        const next=await req.text()
-       if(!/^[a-f0-9]{64}$/.test(next)||next===version||!canSwap()||sessionStorage.getItem('shares.ui.pending')===next)return
+       if(!/^[a-f0-9]{64}$/.test(next)){workspaceHealth='blocked';return}
+       if(next===version){
+        workspaceHealth='ready'
+        sessionStorage.removeItem('shares.ui.pending')
+        return
+       }
+       workspaceHealth='pending'
+       if(!canSwap())return
+       const pending=sessionStorage.getItem('shares.ui.pending')?.split('|')||[]
+       if(pending[0]===next&&Date.now()-Number(pending[1])<180000)return
        const fresh=await fetch('/',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
-       if(!fresh.ok||!(await fresh.text()).includes('<meta name="shares-ui" content="'+next+'">')||!canSwap())return
-       sessionStorage.setItem('shares.ui.pending',next)
+       if(!fresh.ok||!(await fresh.text()).includes('<meta name="shares-ui" content="'+next+'">')||!canSwap()){workspaceHealth='blocked';return}
+       sessionStorage.setItem('shares.ui.pending',next+'|'+Date.now())
        location.reload()
-     }catch{}finally{checking=false}
+     }catch{workspaceHealth='offline'}finally{checking=false}
    }
    setInterval(checkUI,45000)
    addEventListener('online',checkUI)
+   addEventListener('pageshow',checkUI)
+   document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void checkUI()})
  }
  function cancelRetry(){
    clearTimeout(retry);retry=null;show('pauseRetry',false)
@@ -479,12 +492,22 @@
    await api('answer',{session:call.id,answer:peer.localDescription.sdp})
  }
 
+ // Stream updates carry server data. Send health changes separately,
+ // without opening another stream or reporting any application content.
+ let lastHealth=''
+ setInterval(()=>{
+  if(!ws||!ticket||!feed||!info?.workspace?.allowed||ending)return
+  const health=workspaceHealth+'-'+ws.runner
+  if(health===lastHealth)return
+  lastHealth=health
+  void api('status',{workspaceHealth,workspaceRunner:ws.runner}).catch(()=>{lastHealth=''})
+ },5000)
  async function poll(pushed){
    if(!ticket||working||ending||feed&&!pushed)return
    working=true
    const token=ticket
    try{
-     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws,workspaceCharts:!!ws?.charts,workspaceCanvas:!!ws?.canvas,workspaceLab:!!ws?.lab,workspaceReact:ws?.react,frame25:!!frame,boarding:!!frame&&typeof boardingPass==="function"})
+     const row=pushed??await api('status',{cafeFrames:cafeLab?.frameVersion,workspace24:!!ws,workspaceCharts:!!ws?.charts,workspaceCanvas:!!ws?.canvas,workspaceHealth,workspaceRunner:ws?.runner,workspaceFlow:ws?.flow,workspaceLab:!!ws?.lab,workspaceReact:ws?.react,frame25:!!frame,boarding:!!frame&&typeof boardingPass==="function"})
      if(ticket!==token)return
      info=row;last=Date.now();attempt=0
      const {invite,device,call}=row

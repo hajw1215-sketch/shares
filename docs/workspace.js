@@ -2,7 +2,27 @@
 function workspacePanel({$,show,t,api}){
  let task,worker,seen,active=false,approved=false
  const say=text=>{$('wsNote').textContent=text}
- const stop=()=>{task=null;worker?.terminate();worker=null}
+ // Keep the trusted compiler warm across snapshots. Dispose each app VM.
+ let warming,ready=false,retryAt=0,failures=0
+ const stop=()=>{task=null;ready=false;worker?.terminate();worker=null;warming=null}
+ function warm(){
+  if(ready||warming||!approved||Date.now()<retryAt)return
+  const cycle={}
+  warming=cycle
+  void (async()=>{
+   try{
+    const w=worker??=new Worker('/workspace-worker.js')
+    const reply=await ask(w,{op:'reset'})
+    if(warming!==cycle||worker!==w||!approved)return
+    if(!reply.ready)throw Error('compiler')
+    failures=0;retryAt=0;ready=true
+   }catch{
+    if(warming!==cycle)return
+    retryAt=Date.now()+Math.min(60000,2000*2**Math.min(failures++,5))
+    stop()
+   }finally{if(warming===cycle)warming=null}
+  })()
+ }
  const draw=(canvas,files,result)=>{
   const title=files['event.ts']?.match(/^export const title = "([A-Z ]{1,18})"\s*$/)?.[1]
   if(!title||!Number.isInteger(result)||result<=0||result>400)return null
@@ -78,7 +98,7 @@ function workspacePanel({$,show,t,api}){
   seen=key;task=key
   const valid=()=>{if(task!==key||!approved)throw Error('cancel')}
   const send=(op,row={})=>{valid();return api('workspace',{id:job.id,rev:job.rev,op,...row})}
-  let phase='receive'
+  let phase='receive',finished=false
   try{
    const m=await send('take')
    valid()
@@ -96,8 +116,8 @@ function workspacePanel({$,show,t,api}){
      await disk('original',{files:prev.files,id:job.id})
    }
    phase='edit'
-   const w=worker=new Worker('/workspace-worker.js')
-   const modified=await ask(w,{op:lab?'lab-edit':'edit',files:prev.files,edit:m.edit,entry:m.entry,cases:m.cases})
+   const w=worker
+   const modified=await ask(w,{op:lab?'lab-edit':'edit',flow:m.flow,files:prev.files,edit:m.edit,entry:m.entry,cases:m.cases})
    valid()
    await disk('working',{files:modified.files,id:job.id})
    const snapshot=await disk('working')
@@ -124,6 +144,8 @@ function workspacePanel({$,show,t,api}){
    show('wsImage',!!poster&&!reaction)
    if(poster?.stats)$('wsDiff').textContent+='\n'+poster.stats.titleWidth+' px / '+poster.stats.safeWidth+' px'
    phase='receipt'
+   if(!(await ask(w,{op:'reset'})).ready)throw Error('compiler or runtime')
+   valid()
    await send('result',{values,digest:built.digest,preview:poster?.img,interaction:reaction?.interaction})
    valid()
    $('wsDownload').onclick=()=>{
@@ -131,13 +153,16 @@ function workspacePanel({$,show,t,api}){
     a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot.files,null,2)],{type:'application/json'}))
     a.download=job.name+'-sources.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
    }
-   show('wsDownload',true)
-  }catch{
+   show('wsDownload',true);finished=true
+  }catch(error){
    if(task===key){
+    if(error?.message==='worker unavailable')phase='worker'
+    if(error?.message==='compiler or runtime')phase='compiler'
+    if(error?.message==='worker timeout')phase='timeout'
     say(t('Stopped at ','실행 중단 · ')+phase)
     await send('cancel',{reason:phase}).catch(()=>{})
    }
-  }finally{if(task===key)stop()}
+  }finally{if(task===key){if(finished)task=null;else stop()}}
  }
  const update=row=>{
   show('wsCard',!!row)
@@ -148,11 +173,18 @@ function workspacePanel({$,show,t,api}){
   show('wsOn',!approved);show('wsOff',approved)
   const j=row.job
   if(!approved){stop();say(t('Waiting for workspace permission.','워크스페이스 허용 대기 중'));show('wsImage',false);show('wsDownload',false);$('wsDiff').textContent='';return}
+  if(!task){
+   warm()
+   if(!ready){
+    say(warming?t('Starting compiler…','실행기 준비 중…'):t('Compiler unavailable. Retrying automatically.','실행기 응답 없음 · 자동 재시도 중'))
+    return
+   }
+  }
   if(!j){say(t('Ready for a TypeScript project.','TypeScript 프로젝트 수신 대기 중'));return}
   const step={offered:'프로젝트 수신',editing:'소스 수정',building:'빌드',running:'실행',repairing:'메인 PC의 AI가 수정 중',patching:'수정안 검증',captured:'화면 전달 완료',verified:'재검증 통과',failed:'실패',cancelled:'중단'}
   say(j.name+' · '+t(j.stage,step[j.stage]||j.stage)+(j.passed!=null?' · '+j.passed+' / '+j.total:''))
   if(j.stage==='offered'&&seen!==j.id+'-'+j.rev)void execute(j)
-  if(!j.active)stop()
+  if(!j.active&&task)stop()
  }
  for(const [id,enable] of [['wsOn',true],['wsOff',false]])$(id).onclick=async()=>{
   if(active)return
@@ -162,5 +194,5 @@ function workspacePanel({$,show,t,api}){
   catch{say(t('Could not change permission.','권한 변경 실패'))}
   finally{active=false}
  }
- return {lab:typeof reactLab==='function',react:typeof orbitVersion==='string'?orbitVersion:null,canvas:true,charts:true,update,reset(){update(null)}}
+ return {get runner(){return ready?'ready':warming?'starting':'waiting'},flow:1,lab:typeof reactLab==='function',react:typeof orbitVersion==='string'?orbitVersion:null,canvas:true,charts:true,update,reset(){update(null)}}
 }

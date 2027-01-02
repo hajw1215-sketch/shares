@@ -4,7 +4,7 @@ import {build} from 'esbuild'
 import {fileURLToPath} from 'node:url'
 export async function worker(){
  const result=await build({entryPoints:[fileURLToPath(new URL('worker.mjs',import.meta.url))],
- bundle:true,define:{'globalThis.process':'undefined',LAB_RUNTIME:JSON.stringify(await labRuntime())},external:['module'],write:false,minify:true,platform:'browser',format:'iife',target:'es2022',logLevel:'silent'})
+ bundle:true,define:{'globalThis.process':'undefined',LAB_RUNTIME:JSON.stringify(await labRuntime()),FLOW_RUNTIME:JSON.stringify(await labRuntime(true))},external:['module'],write:false,minify:true,platform:'browser',format:'iife',target:'es2022',logLevel:'silent'})
  return result.outputFiles[0].contents
 }
 
@@ -22,8 +22,8 @@ async function bundleOrbit(){
  return {version,js,css}
 }
 
-export async function labRuntime(){
- const r=await build({entryPoints:[fileURLToPath(new URL('lab-runtime.js',import.meta.url))],
+export async function labRuntime(flow=false){
+ const r=await build({entryPoints:[fileURLToPath(new URL(flow?'flow-runtime.js':'lab-runtime.js',import.meta.url))],
    bundle:true,write:false,minify:true,platform:'browser',format:'iife',globalName:'Lab',target:'es2022'})
  return r.outputFiles[0].text
 }

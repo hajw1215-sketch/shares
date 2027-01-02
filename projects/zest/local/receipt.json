@@ -1,0 +1,907 @@
+{
+  "outcome": "verified",
+  "buttons": false,
+  "planHash": "c9ce9cabbcf8d353ecd9565ac2e7917806ca4392f2e2e6a493b96eb08677fb2f",
+  "rounds": [
+    {
+      "stage": "inspect",
+      "original": "9cc433723858abbefd9caf2abfa1f104ef7dff6c7fd418ee5994705112bf87f9",
+      "artifact": "efb7cf01f9f47a1cdf2dabc151e2f75ba5ff986e2e9cb83f3d42e112f46a5dde",
+      "digest": "0bfe768077b52b10cdf59e8fe06ed0789c95d2f36808ed0eea6d382ba568184e",
+      "canvas": "3642b0e114a40ce8081b9b4543419eea897ae8598c749ab2e9c1fc00034de8b2",
+      "interaction": {
+        "states": [
+          {
+            "tree": "c35efbf0be9ef2f169c5ff2670b3d8ef4f844c3defbf5381a0502d5b7792087e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          }
+        ],
+        "overflow": []
+      },
+      "result": "discovery"
+    },
+    {
+      "stage": "baseline",
+      "original": "9cc433723858abbefd9caf2abfa1f104ef7dff6c7fd418ee5994705112bf87f9",
+      "artifact": "efb7cf01f9f47a1cdf2dabc151e2f75ba5ff986e2e9cb83f3d42e112f46a5dde",
+      "digest": "0bfe768077b52b10cdf59e8fe06ed0789c95d2f36808ed0eea6d382ba568184e",
+      "canvas": "f9e64b1714f4d452584e9196d7ed53bad0abe5abb59190ec0d057eda93b52953",
+      "interaction": {
+        "states": [
+          {
+            "tree": "c35efbf0be9ef2f169c5ff2670b3d8ef4f844c3defbf5381a0502d5b7792087e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "12a5d6054e15d893480360fc6b79bfa0ae7d52874a2e3c4e3f6e8a8a75d8578b",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "4c3e27a0036b924777d034d3296b5b3a56f0a9ed6d9e8cb52189fcdbf6ec8c54",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "19",
+            "fields": [],
+            "page": "Review"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "94b9d50843422f781aee41594eedd6d593f3ad394b2ad468f6b4e4018eb92773",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "27a2dfd899247b29cc68e0fecb2c37607e58de107a5ea546a7c7ae4e0db5dbfc",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "3"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "58d5e48517882fa2e6539ccb291c7c8335a769be18b9f37c4f4f2dfc351504c5",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "24",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "df8c08679e9eaf4e8098ca8af7c0844b4e389be4decc13c5f4974a708737c821",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "27",
+            "fields": [],
+            "page": "Review"
+          }
+        ],
+        "overflow": []
+      },
+      "result": "pass"
+    },
+    {
+      "stage": "layout-drill",
+      "original": "9ac4f65f5f301a3141198f333b0bd02ebe7d3eb96a39631cafd7bbce41f15afa",
+      "artifact": "b79ebdc9ffab0d656233226f004d3059491b85144d1ccbe66f4ccd0ea99bfd42",
+      "digest": "9857be70f9bb7f2a3cd001ac0f8e7c001ceaa53ba3751b3965b72c745cc8a69b",
+      "canvas": "30ec9ff437e8d1f000f7439457ccd36f5e4fe21555238ebdf67d6f9b4b67899c",
+      "interaction": {
+        "states": [
+          {
+            "tree": "c35efbf0be9ef2f169c5ff2670b3d8ef4f844c3defbf5381a0502d5b7792087e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "12a5d6054e15d893480360fc6b79bfa0ae7d52874a2e3c4e3f6e8a8a75d8578b",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "4c3e27a0036b924777d034d3296b5b3a56f0a9ed6d9e8cb52189fcdbf6ec8c54",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "19",
+            "fields": [],
+            "page": "Review"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "94b9d50843422f781aee41594eedd6d593f3ad394b2ad468f6b4e4018eb92773",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "27a2dfd899247b29cc68e0fecb2c37607e58de107a5ea546a7c7ae4e0db5dbfc",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "3"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "58d5e48517882fa2e6539ccb291c7c8335a769be18b9f37c4f4f2dfc351504c5",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "24",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "df8c08679e9eaf4e8098ca8af7c0844b4e389be4decc13c5f4974a708737c821",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "27",
+            "fields": [],
+            "page": "Review"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          },
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          },
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          },
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          },
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          },
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          },
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          },
+          {
+            "tag": "button",
+            "width": 620,
+            "available": 364
+          }
+        ]
+      },
+      "result": "overflow"
+    },
+    {
+      "stage": "rollback",
+      "original": "9cc433723858abbefd9caf2abfa1f104ef7dff6c7fd418ee5994705112bf87f9",
+      "artifact": "efb7cf01f9f47a1cdf2dabc151e2f75ba5ff986e2e9cb83f3d42e112f46a5dde",
+      "digest": "0bfe768077b52b10cdf59e8fe06ed0789c95d2f36808ed0eea6d382ba568184e",
+      "canvas": "f9e64b1714f4d452584e9196d7ed53bad0abe5abb59190ec0d057eda93b52953",
+      "interaction": {
+        "states": [
+          {
+            "tree": "c35efbf0be9ef2f169c5ff2670b3d8ef4f844c3defbf5381a0502d5b7792087e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "12a5d6054e15d893480360fc6b79bfa0ae7d52874a2e3c4e3f6e8a8a75d8578b",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "4c3e27a0036b924777d034d3296b5b3a56f0a9ed6d9e8cb52189fcdbf6ec8c54",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "19",
+            "fields": [],
+            "page": "Review"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "94b9d50843422f781aee41594eedd6d593f3ad394b2ad468f6b4e4018eb92773",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "27a2dfd899247b29cc68e0fecb2c37607e58de107a5ea546a7c7ae4e0db5dbfc",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "3"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "58d5e48517882fa2e6539ccb291c7c8335a769be18b9f37c4f4f2dfc351504c5",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "24",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "df8c08679e9eaf4e8098ca8af7c0844b4e389be4decc13c5f4974a708737c821",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "27",
+            "fields": [],
+            "page": "Review"
+          }
+        ],
+        "overflow": []
+      },
+      "result": "pass"
+    },
+    {
+      "stage": "candidate",
+      "original": "aa4f907269023da8488d56c34ef924f81cb268d78d53e578b1a698cd4886def2",
+      "artifact": "524e570d9df44f2ffc2e6f2e5ecdc0bafd7b7e90243e4942fca9eca15166b285",
+      "digest": "e9f971e93414660ba0651d7c5458cc932752887f019be68802438a79e5dae7bf",
+      "canvas": "976f8f0a12710bab148cac0cbe9eccec64ff7bf9a2d193954313e0e64c8d2ffa",
+      "interaction": {
+        "states": [
+          {
+            "tree": "d9ef8272a38ef69f19b86553bebef1c636ef44ff9e1ce166b48ec9fee2fa0dc0",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "8",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "8b53003b833e2a7e72296785f745bba81bd50a2117834ef286dea9882698b12b",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "8",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "c94ffc015e70e2e0e7b861f65fdaf261a652c98fcf75543c38c17e7052eebd8f",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "10",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "3bc1791e7094af4317be8e5b6c6b8ae8ce372a6f82cb63a5f7e97c49f7cc58d7",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "7",
+            "fields": [],
+            "page": "Review"
+          },
+          {
+            "tree": "c94ffc015e70e2e0e7b861f65fdaf261a652c98fcf75543c38c17e7052eebd8f",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "10",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "f070d918c3b756785d7ad0d1aa72165ee3c64e5ced71274d7154d5cf214456af",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "10",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "44a374fd1c03b3af6538636818c9166b50b044af6dafb59f0a80d856ac01210e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "10",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "3"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "4b2d43d47d3f2725747d07f12f961cb19f37b4af6b3efaee9d401689b6cbf2b7",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "11",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "ea7c01fa3ea355117e34cc953a820cf75529e1d6a87296c141f997641230fd75",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "8",
+            "fields": [],
+            "page": "Review"
+          }
+        ],
+        "overflow": []
+      },
+      "result": "amount",
+      "edit": {
+        "file": "src/money.ts",
+        "offset": 66,
+        "before": "price + quantity",
+        "after": "price * quantity"
+      }
+    },
+    {
+      "stage": "redeploy",
+      "original": "a7826fdc3ca0d738a07a2c4f019b9eb2158d35010746242fb021ea0758b6f57b",
+      "artifact": "9d75c3c99ca596270874fc6f7984f561b6e3530a0440bcde4aa86b05599b8973",
+      "digest": "6637abc519557997ef82e9cc9c15516b7f6d2be5aac86c5b92e9a195cf836d8c",
+      "canvas": "9e327c3b62aab3227ed19a2001d053070ad7edc1562fb02f15f0ee282d38f9c0",
+      "interaction": {
+        "states": [
+          {
+            "tree": "c35efbf0be9ef2f169c5ff2670b3d8ef4f844c3defbf5381a0502d5b7792087e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "12a5d6054e15d893480360fc6b79bfa0ae7d52874a2e3c4e3f6e8a8a75d8578b",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "a744b8c5aa3638d2b5811db8b35e34d265642afd7ffcd6d3a5595b4674690365",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "13",
+            "fields": [],
+            "page": "Review"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "94b9d50843422f781aee41594eedd6d593f3ad394b2ad468f6b4e4018eb92773",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "27a2dfd899247b29cc68e0fecb2c37607e58de107a5ea546a7c7ae4e0db5dbfc",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "3"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "58d5e48517882fa2e6539ccb291c7c8335a769be18b9f37c4f4f2dfc351504c5",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "24",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "7f6865a97d5a8f2ded11a20c9f8c60d5f7a6d820a3c036024e63100f397f40d3",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "21",
+            "fields": [],
+            "page": "Review"
+          }
+        ],
+        "overflow": []
+      },
+      "result": "amount",
+      "edit": {
+        "file": "src/packing.ts",
+        "offset": 61,
+        "before": "amount - fee",
+        "after": "amount + fee"
+      }
+    },
+    {
+      "stage": "redeploy",
+      "original": "9cc433723858abbefd9caf2abfa1f104ef7dff6c7fd418ee5994705112bf87f9",
+      "artifact": "efb7cf01f9f47a1cdf2dabc151e2f75ba5ff986e2e9cb83f3d42e112f46a5dde",
+      "digest": "0bfe768077b52b10cdf59e8fe06ed0789c95d2f36808ed0eea6d382ba568184e",
+      "canvas": "f9e64b1714f4d452584e9196d7ed53bad0abe5abb59190ec0d057eda93b52953",
+      "interaction": {
+        "states": [
+          {
+            "tree": "c35efbf0be9ef2f169c5ff2670b3d8ef4f844c3defbf5381a0502d5b7792087e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "12a5d6054e15d893480360fc6b79bfa0ae7d52874a2e3c4e3f6e8a8a75d8578b",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "4c3e27a0036b924777d034d3296b5b3a56f0a9ed6d9e8cb52189fcdbf6ec8c54",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "19",
+            "fields": [],
+            "page": "Review"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "94b9d50843422f781aee41594eedd6d593f3ad394b2ad468f6b4e4018eb92773",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "27a2dfd899247b29cc68e0fecb2c37607e58de107a5ea546a7c7ae4e0db5dbfc",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "3"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "58d5e48517882fa2e6539ccb291c7c8335a769be18b9f37c4f4f2dfc351504c5",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "24",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "df8c08679e9eaf4e8098ca8af7c0844b4e389be4decc13c5f4974a708737c821",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "27",
+            "fields": [],
+            "page": "Review"
+          }
+        ],
+        "overflow": []
+      },
+      "result": "pass"
+    },
+    {
+      "stage": "verify",
+      "original": "9cc433723858abbefd9caf2abfa1f104ef7dff6c7fd418ee5994705112bf87f9",
+      "artifact": "efb7cf01f9f47a1cdf2dabc151e2f75ba5ff986e2e9cb83f3d42e112f46a5dde",
+      "digest": "0bfe768077b52b10cdf59e8fe06ed0789c95d2f36808ed0eea6d382ba568184e",
+      "canvas": "f9e64b1714f4d452584e9196d7ed53bad0abe5abb59190ec0d057eda93b52953",
+      "interaction": {
+        "states": [
+          {
+            "tree": "c35efbf0be9ef2f169c5ff2670b3d8ef4f844c3defbf5381a0502d5b7792087e",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "1"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "12a5d6054e15d893480360fc6b79bfa0ae7d52874a2e3c4e3f6e8a8a75d8578b",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "0",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "4c3e27a0036b924777d034d3296b5b3a56f0a9ed6d9e8cb52189fcdbf6ec8c54",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "19",
+            "fields": [],
+            "page": "Review"
+          },
+          {
+            "tree": "b001c3daeb1228d7386079bceaf8fd44f6a4c81ef3561f621f829aad14058693",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "16",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "94b9d50843422f781aee41594eedd6d593f3ad394b2ad468f6b4e4018eb92773",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "2"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "27a2dfd899247b29cc68e0fecb2c37607e58de107a5ea546a7c7ae4e0db5dbfc",
+            "labels": [
+              "Add to cart"
+            ],
+            "output": "16",
+            "fields": [
+              {
+                "field": "Quantity",
+                "value": "3"
+              }
+            ],
+            "page": "Menu"
+          },
+          {
+            "tree": "58d5e48517882fa2e6539ccb291c7c8335a769be18b9f37c4f4f2dfc351504c5",
+            "labels": [
+              "Review order",
+              "Edit quantity"
+            ],
+            "output": "24",
+            "fields": [],
+            "page": "Cart"
+          },
+          {
+            "tree": "df8c08679e9eaf4e8098ca8af7c0844b4e389be4decc13c5f4974a708737c821",
+            "labels": [
+              "Back to cart"
+            ],
+            "output": "27",
+            "fields": [],
+            "page": "Review"
+          }
+        ],
+        "overflow": []
+      },
+      "result": "pass"
+    }
+  ],
+  "elapsedMs": 36140
+}

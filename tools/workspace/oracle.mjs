@@ -6,8 +6,9 @@ try{
   const {compileLab,simulate,validateLab}=await import('./lab-core.mjs')
   const {labRuntime}=await import('./bundle.mjs')
   validateLab(workerData)
-  const built=await compileLab(ts,workerData,await labRuntime())
-  const states=await simulate(built,workerData.repair.steps)
+  const flow=workerData.repair.flow===true
+  const built=await compileLab(ts,workerData,await labRuntime(flow))
+  const states=await simulate(built,workerData.repair.steps,flow)
   parentPort.postMessage({source:built.source,digest:built.digest,values:[],states})
  }else{
   const {source,digest,code}=await build(ts,workerData)

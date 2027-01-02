@@ -1,0 +1,8 @@
+{
+  "name": "shares-zest",
+  "private": true,
+  "type": "module",
+  "scripts": {"build":"vite build","dev":"vite"},
+  "dependencies":{"react":"19.2.5","react-dom":"19.2.5"},
+  "devDependencies":{"vite":"8.4.1"}
+}

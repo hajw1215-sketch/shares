@@ -65,9 +65,13 @@ export function numeric(text,params){
  }
  return !root.parseDiagnostics.length&&root.statements.length===1&&valid(root.statements[0].expression)&&params.every(p=>names.has(p))
 }
-async function fixLogic(spec,plan,states,goal,ask){
+export async function fixLogic(spec,plan,states,goal,ask,initialTree=states[0].tree){
  const i=failure(states,plan),step=plan[i],prefix=plan.slice(0,i+1)
- const run=async edit=>(await oracle(sample(spec.entry,replace(spec.files,edit),prefix.map(x=>x.button)))).states
+ const run=async edit=>{
+  const input=sample(spec.entry,replace(spec.files,edit))
+  input.repair={...spec.repair,steps:prefix.map(x=>x.action??x.button)}
+  return (await oracle(input)).states
+ }
  for(const site of targets(spec.files,step.button)){
   const {context,params,...loc}=site
   // Confirm the expression actually influences this failing transition.
@@ -84,7 +88,7 @@ async function fixLogic(spec,plan,states,goal,ask){
    const edit={...loc,after}
    if(after!==loc.before&&numeric(after,params)){
     const test=await run(edit).catch(()=>null)
-    if(test&&failure(test,prefix)<0&&test[0].tree===states[0].tree)return edit
+    if(test&&failure(test,prefix)<0&&test[0].tree===initialTree)return edit
    }
    rejected='\nThis candidate failed the tests: '+after+'. Try another expression.'
   }

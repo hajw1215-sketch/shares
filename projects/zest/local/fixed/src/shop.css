@@ -1,0 +1,15 @@
+main { width: 416px; height: 520px; padding: 26px; background: #fff6df; color: #153f31; }
+header { font-size: 14px; font-weight: 700; letter-spacing: 3px; }
+h1 { font-size: 42px; margin: 14px 0; }
+section { height: 296px; }
+.sun { background: #ff933c; color: #3f241a; border-radius: 22px; padding: 20px; font-size: 30px; font-weight: 700; }
+p { font-size: 18px; margin: 16px 0 6px; }
+input { display: block; width: 100%; font-size: 25px; height: 46px; padding: 12px; background: #ffffff; color: #153f31; border-radius: 12px; }
+strong { font-size: 24px; }
+button { display: block; height: 50px; margin-top: 14px; background: #154632; color: #ffffff; width: 100%; border-radius: 25px; font-size: 18px; font-weight: 700; }
+.back { margin-top: 6px; background: #eae5cf; color: #153f31; }
+footer { display: flex; align-items: center; justify-content: space-between; background: #f9de89; padding: 12px 18px; border-radius: 16px; }
+span { font-size: 17px; font-weight: 700; }
+output { font-size: 32px; font-weight: 700; }
+.picker { display: flex; align-items: center; gap: 5px; }
+.pick { margin-top: 0; width: 53px; font-size: 14px; height: 44px; }

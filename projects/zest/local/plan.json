@@ -1,0 +1,66 @@
+{
+  "pick": {
+    "field": "Quantity",
+    "button": "Add to cart",
+    "first": 2,
+    "second": 3,
+    "buttons": false
+  },
+  "plan": [
+    {
+      "action": {
+        "field": "Quantity",
+        "value": "2"
+      },
+      "page": "Menu",
+      "expected": 0,
+      "button": "Quantity"
+    },
+    {
+      "action": "Add to cart",
+      "page": "Cart",
+      "expected": 16,
+      "button": "Add to cart"
+    },
+    {
+      "action": "Review order",
+      "page": "Review",
+      "expected": 19,
+      "button": "Review order"
+    },
+    {
+      "action": "Back to cart",
+      "page": "Cart",
+      "expected": 16,
+      "button": "Back to cart"
+    },
+    {
+      "action": "Edit quantity",
+      "page": "Menu",
+      "expected": 16,
+      "button": "Edit quantity"
+    },
+    {
+      "action": {
+        "field": "Quantity",
+        "value": "3"
+      },
+      "page": "Menu",
+      "expected": 16,
+      "button": "Quantity"
+    },
+    {
+      "action": "Add to cart",
+      "page": "Cart",
+      "expected": 24,
+      "button": "Add to cart"
+    },
+    {
+      "action": "Review order",
+      "page": "Review",
+      "expected": 27,
+      "button": "Review order"
+    }
+  ],
+  "planHash": "c9ce9cabbcf8d353ecd9565ac2e7917806ca4392f2e2e6a493b96eb08677fb2f"
+}

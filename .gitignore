@@ -1,5 +1,6 @@
 node_modules/
 projects/dispatch/dist/
+projects/zest/dist/
 coverage/
 .local/
 *.log

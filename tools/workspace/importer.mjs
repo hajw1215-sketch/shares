@@ -10,7 +10,7 @@ export function sample(entry,files,steps=[]){
 }
 // Import only reachable source. Never invoke the project's package manager,
 // compiler configuration, loaders, script hooks or project-supplied dependencies.
-export async function importProject(directory,entry){
+export async function importProject(directory,entry,flow=false){
  const root=await realpath(resolve(directory)),files={}
  async function exists(file){
   ensure(pathOK(file)&&!file.split('/').some(x=>/^(?:node_modules|dist|build|vendor|coverage|con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(x)))
@@ -41,7 +41,7 @@ export async function importProject(directory,entry){
    if(ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)){
     if(/^[a-z]/.test(node.tagName.getText()))for(const attr of node.attributes.properties){
      const key=attr.name?.getText()
-     ensure(['key','className','onClick','type','title','id','role'].includes(key)||/^aria-/.test(key),'Unsupported JSX attribute')
+     ensure(flow&&node.tagName.getText()==='input'&&['value','onChange'].includes(key)||['key','className','onClick','type','title','id','role'].includes(key)||/^aria-/.test(key),'Unsupported JSX attribute')
     }
    }
    ts.forEachChild(node,inspect)
