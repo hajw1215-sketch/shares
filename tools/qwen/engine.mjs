@@ -11,7 +11,7 @@ const choices=[
  ['checkout','Repair the checkout function.',{op:{enum:['add','sub']},floor:{type:'boolean'}}]]
 
 // Optional CPU adapter. Never accept a model path or a prompt from a guest.
-export async function createEngine(modelPath){
+export async function createEngine(modelPath,{compact=false}={}){
  if(!modelPath) throw Error('Set SHARES_QWEN_GGUF to the local model file.')
  const hash=createHash('sha256')
  for await(const chunk of createReadStream(modelPath))hash.update(chunk)
@@ -36,7 +36,7 @@ export async function createEngine(modelPath){
      signal.throwIfAborted()
      if(!seq){
        model??=await llama.loadModel({modelPath,gpuLayers:0})
-       const context=await model.createContext({contextSize:3072,batchSize:256,threads:5,sequences:1})
+       const context=await model.createContext({contextSize:compact?1024:3072,batchSize:compact?32:256,threads:5,sequences:1})
        seq=context.getSequence()
        signal.throwIfAborted()
      }

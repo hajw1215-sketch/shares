@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>ShareS • Moru local lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#142f2d;color:#fff8e7;font:18px/1.4 "Segoe UI",sans-serif}
+header{display:flex;align-items:center;height:78px;gap:28px;padding:0 38px}header b{font-size:31px;letter-spacing:-1px;color:#cefaac}
+small{font:600 17px Consolas;color:#c4dfd0}header small:last-child{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;padding:0 30px 24px;gap:26px}#view{display:grid;place-items:center;height:690px;overflow:hidden;background:#224440;border-radius:24px}
+#cafeCanvas{width:100%;overflow:hidden;position:relative;max-height:690px}iframe{display:block;position:absolute;top:0;left:50%;border:0;transform-origin:center top;translate:-50% 0;max-width:none}
+[hidden]{display:none!important}aside{padding:8px 4px}h1{font:700 37px/1.12 "Segoe UI";letter-spacing:-1px;margin:10px 0 24px}section{padding:19px 0;border-top:1px solid #53716a}section b{display:block;font-size:32px;letter-spacing:-1px}#before{color:#ffac80}#after{color:#bef2a7}p{margin:4px 0 10px;color:#d1e0d4}#cafeStop{background:transparent;color:#eee;font-size:15px;padding:9px 14px;border:1px solid #8caf9f;border-radius:10px}
+#view:has(#cafeCanvas:not([hidden])) #analysis{display:none}#analysis{width:85%}#cafeCanvas:has(iframe[width="360"]){width:250px}#cafeCanvas:has(iframe[width="768"]){width:690px}#analysis h2{font-size:42px;letter-spacing:-1px}code{font:22px/1.8 Consolas}#status{font:18px/1.6 Consolas;white-space:pre-wrap;color:#bef2a7}
+</style>
+<header><b>ShareS</b><small>MORU  /  KIOSK TEST</small><small>LOCAL CHROMIUM　·　TEST ORDERS ONLY</small></header>
+<main id="cafeLab">
+<div id="view">
+<div id="analysis"><small>HOST ACTIVITY</small><h2 id="summary">Building the kiosk…</h2><code id="detail"></code></div>
+<div id="cafeCanvas" hidden><iframe id="cafeFrame" title="Pickup app" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>
+</div>
+<aside><small>01　/　BROWSER</small><h1 id="cafeTitle">Waiting for host</h1>
+<section><small>BASKET CHECK</small><p>2 lattes + 1 toast − ₩1,000</p><b>₩11,000 expected</b></section>
+<section><small>FIRST BUILD</small><b id="before">Waiting</b><p id="fail"></p></section>
+<section><small>AFTER REPAIR</small><b id="after">Waiting</b><p id="pass"></p></section>
+<div id="status"></div><button id="cafeStop" hidden>Stop test</button>
+<div hidden><button id="cafeGrant"></button><button id="cafeRevoke"></button><pre id="cafeResults"></pre><p id="cafeNote"></p></div>
+</aside></main>
+<script src="/cafe.js"></script>
+<script src="/monitor.js"></script></html>

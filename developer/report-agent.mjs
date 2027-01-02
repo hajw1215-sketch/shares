@@ -35,7 +35,7 @@ async function projectTool(root,action,args,name){
   check(args&&typeof args==='object'&&!Array.isArray(args))
   if(action===name+'_status'){
     check(Object.keys(args).length===0)
-    return {device,connected,job,granted,deviceApproval:state.deviceApproval}
+    return {device,connected,job,granted,deviceApproval:state.deviceApproval,...(name==='cafe'?{kioskReady:state.kioskReady===true}:{})}
   }
   if(action===name)check(!Object.keys(args).length&&!job?.active)
   else check(action===name+'_cancel'&&Object.keys(args).length===1&&job?.active&&job.id===args.id)

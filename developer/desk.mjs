@@ -483,7 +483,7 @@ export async function desk({dir,audit,identity,active=async()=>true,env={},now=D
       if(workspace&&data.workspaceCanvas===true&&r.saved&&!r.native)r.canvas=true
       if(workspace&&data.workspaceCharts===true&&r.saved&&!r.native)r.charts=true
       if(workspace&&data.workspace24===true&&r.saved&&!r.native)r.workspace24=true
-      if(cafe&&r.saved&&!r.native&&data.cafeFrames===2)r.cafeFrames=2
+      if(cafe&&r.saved&&!r.native&&[2,3].includes(data.cafeFrames))r.cafeFrames=data.cafeFrames
       const inv=r.invite,s=pending(r,d)
       const setup=s?.wait?{ref:s.ref,tag:s.tag,startup:s.startup,approved:!!s.approved}:undefined
       const status=canDownload(r,d)&&installer?{installed:!!d.inboxKey,online:!!nativeRoom(r.id),setup}:undefined

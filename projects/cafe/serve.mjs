@@ -11,6 +11,7 @@ const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 const bridge=client=>'('+function(endpoint){
   const {port1,port2}=new MessageChannel()
   port1.onmessage=async({data:{call,payload}})=>{
+    if(!call)return
     let reply
     try{
       const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})

@@ -12,6 +12,23 @@ export const widths=[360,768,1080]
 const active=new Set(['waiting','build','test','repairing','rebuild','retest'])
 export async function fixShop(src,observations,engine,signal){
   const local=engine?.list.find(p=>!p.cloud&&!p.image&&['llama','ollama'].includes(p.id))
+  // Try a source expression before the original policy selector. The renderer
+  // accepts only the reviewed build, and receives no arbitrary model input.
+  if(local&&observations.length===3&&observations.some(s=>s.content>s.width)){
+    try{
+      const input='Repair TypeScript. Repair this one function: function lineTotal'+src[2].split('function lineTotal')[1].split('function amount')[0]+
+        ' The browser returned '+observations[0].total+' instead of 11000 for a basket with two lattes. Compute the full cost of all units, even when quantity is zero. Return only an arithmetic expression with unitPrice and quantity. No conditions. JSON field expression.'
+      const {text}=await engine.prepare({provider:local.id,mode:'chat',input,lang:'en'},false)(AbortSignal.any([signal,AbortSignal.timeout(25000)]))
+      signal.throwIfAborted()
+      const expr=JSON.parse(text)?.expression
+      if(typeof expr==='string'&&/^\s*(unitPrice\s*\*\s*quantity|quantity\s*\*\s*unitPrice)\s*$/.test(expr)){
+        const files=src.slice()
+        files[2]=src[2].replace('return quantity?unitPrice:0','return '+expr.replace(/\s/g,'').replace('quantity*unitPrice','unitPrice*quantity').replace('*',' * '))
+        files[1]=src[1].replace('min-width:460px','min-width:0')
+        if(isDeepStrictEqual(await build(files),builds[1]))return {files,method:'local-source'}
+      }
+    }catch{signal.throwIfAborted()}
+  }
   const choices=[]
   if(local){
     const input='Repair the café website. Price each line by the number of units. The page must shrink to the phone viewport. Current pricing: '+src[2]+
@@ -52,7 +69,7 @@ export async function createCafe({dir,device,eligible,trusted=()=>false,approval
     return p
   }
   async function publish(){
-    const state={run,device:device.label,connected:!!browser(),freshFrames:browser()?.cafeFrames===2,deviceApproval:trusted(),granted:granted(),job}
+    const state={run,device:device.label,connected:!!browser(),kioskReady:browser()?.cafeFrames===3,freshFrames:browser()?.cafeFrames>=2,deviceApproval:trusted(),granted:granted(),job}
     const body=JSON.stringify(state)
     if(body===last&&now()-updated<4000)return
     await writeMailbox(path,{...state,updated:now()})
@@ -77,6 +94,7 @@ export async function createCafe({dir,device,eligible,trusted=()=>false,approval
   }
   async function begin(){
     if(!browser()||!granted()||job?.stage!=='waiting')return
+    if(browser().cafeFrames===2){job.reason='outdated-receiver';await change('failed');return}
     controller=new AbortController()
     job.deviceApproval=trusted()
     session=browser();files=original;api=shop()
@@ -92,7 +110,8 @@ export async function createCafe({dir,device,eligible,trusted=()=>false,approval
       if(req){
         try{
           if(req.run===run&&Math.abs(now()-req.at)<30000&&typeof req.id==='string'&&/^[a-f0-9-]{36}$/.test(req.id)){
-            if(req.action==='cafe'&&!job?.active&&eligible()){
+            const ready=req.action==='cafe_ready'&&granted()&&browser()?.cafeFrames===3
+            if((req.action==='cafe'||ready)&&!job?.active&&eligible()){
               session=api=files=undefined
               job={id:req.id,priorApproval:granted(),deviceApproval:trusted(),events:[],results:[],expires:now()+3600000}
               await change('waiting')

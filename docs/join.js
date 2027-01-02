@@ -90,7 +90,7 @@
    for(const event of ['pointerdown','keydown','input'])addEventListener(event,()=>{touched=Date.now()},true)
    const dirty=()=>Array.from(document.querySelectorAll('textarea,input:not([type]),input[type="text"],input[type="file"]')).some(el=>el.value!==el.defaultValue)
    const canSwap=()=>automatic()&&ticket&&info?.device?.registered&&info.device.auto&&!info.invite&&!info.call&&!sharing&&!armedUntil&&!stream&&!choosing&&!ending&&
-     !dirty()&&Date.now()-touched>30000&&!info.workspace?.job?.active&&!info.desktop?.setup&&!info.report?.active&&
+     !dirty()&&!cafeLab?.ordering&&Date.now()-touched>30000&&!info.workspace?.job?.active&&!info.desktop?.setup&&!info.report?.active&&
      !['building','first','repairing','retry'].includes(info.frame?.stage)&&
      ![info.cafe?.job,info.dispatch?.job,info.checkout].some(j=>j&&!['verified','restored','failed','expired','cancelled','revoked','no-failure'].includes(j.stage))&&
      !info.work?.jobs?.some(j=>['waiting','queued','running','offered'].includes(j.state))

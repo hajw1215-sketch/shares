@@ -1,8 +1,8 @@
 'use strict'
 function cafePanel({$,api,t,show}){
   const template=$('cafeFrame'),stageBox=$('cafeCanvas')
-  let framed=null
-  const widths=[360,768,1080],out=['Mbcm5CHJdeXvHh8c/LavzTJ7Gbf8CSTuv+H3idxxpO4=','v3M67JemZB0a7JdN6yLJYtD17rjmna1WIac9Ak5Lz1Y=']
+  let framed=null,ordering=false
+  const widths=[360,768,1080],out=['wrP8hWEeq9KGTK335ZUzqosnHfHnCahpavsdvA12Hjg=','JAVd0f3qBvCLQFB9kvrP1XTh2mKS16dS8H8dZgeUnTc=']
   let current,phase='',epoch=0,kill,port,worker,artifact,wide=0,busy=false
   function scale(){
     if(!wide||!framed)return
@@ -13,7 +13,7 @@ function cafePanel({$,api,t,show}){
   addEventListener('resize',scale)
   function clear(){
     epoch++;kill?.();kill=null;worker?.terminate();port?.close()
-    worker=port=null
+    worker=port=null;ordering=false
     if(framed){
       framed.onload=null
       framed.remove()
@@ -62,6 +62,7 @@ function cafePanel({$,api,t,show}){
       const own=port
       port.onmessage=async({data})=>{
         if(epoch!==n||own!==port)return
+        if(manual&&typeof data.ordering==='boolean'){ordering=data.ordering;return}
         if(data.error){fail('frame');return}
         if(data.result&&!manual){
           clearTimeout(timer);kill=null;own.close();resolve(data.result);return
@@ -82,7 +83,7 @@ function cafePanel({$,api,t,show}){
         frame.contentWindow.postMessage(manual?'manual':'test','*',[pair.port2])
       }
       frame.srcdoc='<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'sha256-'+script+'\'; style-src \'sha256-'+style+'\'; form-action \'none\'; base-uri \'none\'"><style>'+css+'</style><body>'+markup+'<script>'+js+'</script></body></html>'
-      stageBox.replaceChildren(frame)
+      stageBox.replaceChildren(frame);scale()
     })
   }
   async function run(row,n){
@@ -161,5 +162,5 @@ function cafePanel({$,api,t,show}){
     show('cafeResults',results.length>0)
     if(row.interactive||['build','rebuild','test','retest'].includes(stage))void run(row,epoch)
   }
-  return {update,reset,frameVersion:2}
+  return {update,reset,frameVersion:3,get ordering(){return ordering}}
 }

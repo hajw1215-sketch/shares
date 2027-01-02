@@ -1,15 +1,18 @@
 <main>
-<header><div class="brand"><span>✳</span> moru</div><b>COFFEE　/　PICKUP</b><i>Open today</i></header>
-<div class="layout">
-<section class="counter">
-<div class="hero"><div class="stripe"></div><div class="sun"></div><div class="hill"></div>
-<small>THE MORNING MENU</small><h1>Take a little<br>sunshine.</h1></div>
-<div class="title"><h2>Good mornings</h2><small>01　/　MENU</small></div>
+<header><div class="brand"><i>✳</i> moru</div><small>COFFEE &amp; TOAST</small><button id="lang">한국어</button></header>
+<div class="layout"><section class="counter">
+<div class="hero"><div class="sun"></div><div class="hill"></div><div class="hill near"></div>
+<small>SEOUL　 /　 PICKUP</small><h1 id="heading">Morning, sunshine.</h1></div>
+<div class="title"><h2 id="menuTitle">On the menu</h2><small>01　/　03</small></div>
 <div id="menu"></div></section>
-<aside><div class="title"><h2>Your order</h2><span id="count">0</span></div>
-<div id="bag">Pick something from the menu.</div>
+<aside><div class="title"><h2 id="orderTitle">Your order</h2><span id="count">0</span><button id="clear">Clear</button></div>
+<div id="bag"></div>
 <div class="totals"><button id="coupon" aria-pressed="false">Apply ₩1,000 coupon</button>
-<div class="line"><b>Total</b><strong id="total">₩0</strong></div>
+<div class="line"><b id="totalLabel">Total</b><strong id="total">₩0</strong></div>
 <button id="pay" disabled>Place pickup order</button>
-<div id="notice" role="status">Test kitchen · No payment</div></div>
-</aside></div></main>
+<div id="notice" role="status">Demo orders · No charges</div></div>
+</aside></div>
+<section id="receipt" role="dialog" aria-modal="true" aria-labelledby="doneTitle" hidden>
+<div class="slip"><i>✳</i><h2 id="doneTitle">Order received</h2><p id="pickup">Your pickup number</p><strong id="number"></strong><p id="paid"></p><button id="next">Next customer</button></div>
+</section>
+</main>

@@ -26,3 +26,20 @@ test('café service recalculates totals, blocks sold out lines and deduplicates 
   assert.equal(call(req,'tablet').number,2)
   assert.equal(shop().call({op:'receipt',key:req.key}).error,'missing')
 })
+
+test('recorded browser build pins, constrained model expression and measured overflow',async()=>{
+ const {fixShop}=await import('../developer/cafe.mjs')
+ const {readFile}=await import('node:fs/promises')
+ const receipt=JSON.parse(await readFile('projects/cafe/local-run.json','utf8'))
+ assert.deepEqual(receipt.results.map(r=>r.hash),builds.map(row=>row.output))
+ const files=await readSources(),screens=receipt.results[0].screens
+ const engine=expression=>({list:[{id:'llama'}],prepare:()=>async()=>({text:JSON.stringify({expression})})})
+ for(const expr of ['quantity * unitPrice','unitPrice*quantity']){
+   const result=await fixShop(files,screens,engine(expr),new AbortController().signal)
+   assert.equal(result.method,'local-source')
+   assert.deepEqual(await build(result.files),builds[1])
+ }
+ const invalid=await fixShop(files,screens,engine('11000'),new AbortController().signal)
+ assert.equal(invalid.method,'bounded-search')
+ assert.deepEqual(receipt.results.map(r=>r.passed),[32,36])
+})

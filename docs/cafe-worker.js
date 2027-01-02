@@ -8,7 +8,7 @@ self.onmessage=async({data:files})=>{
   try{
     if(!Array.isArray(files)||files.length!==5||files.some(s=>typeof s!=='string'||s.length>16384))throw Error()
     const source=await hash(JSON.stringify(files))
-    if(!['7idO+JshuBmakX1DQvHDyriCh+MQ+vU3LygWwKaw9Kc=','RuRZuhOGa+52srX1r0qqoK+G+en6ziRjrmxBR7inEWo='].includes(source))throw Error()
+    if(!['JxRNfehts5CdV5uHUmRlAtN5GXQjOIaiVB82R7qVKSY=','zkvVECybKSQjysnS9JS31LCyBcBTb420JQ+T3cOgcFs='].includes(source))throw Error()
     const result=ts.transpileModule(files.slice(2).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.None,newLine:ts.NewLineKind.LineFeed,removeComments:true},reportDiagnostics:true})
     if(result.diagnostics?.length)throw Error()
     const bundle=[files[0],files[1],result.outputText]

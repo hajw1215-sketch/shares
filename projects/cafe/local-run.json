@@ -1,0 +1,107 @@
+{
+  "environment": "Local Chromium / loopback",
+  "priorApproval": true,
+  "stage": "verified",
+  "method": "local-source",
+  "results": [
+    {
+      "hash": "wrP8hWEeq9KGTK335ZUzqosnHfHnCahpavsdvA12Hjg=",
+      "screens": [
+        {
+          "width": 360,
+          "content": 460,
+          "total": 6500,
+          "failed": [
+            5,
+            6
+          ]
+        },
+        {
+          "width": 768,
+          "content": 768,
+          "total": 6500,
+          "failed": [
+            5
+          ]
+        },
+        {
+          "width": 1080,
+          "content": 1080,
+          "total": 6500,
+          "failed": [
+            5
+          ]
+        }
+      ],
+      "passed": 32,
+      "api": {
+        "menus": 3,
+        "placed": 3,
+        "duplicates": 3,
+        "lookups": 3,
+        "rejected": 0
+      }
+    },
+    {
+      "hash": "JAVd0f3qBvCLQFB9kvrP1XTh2mKS16dS8H8dZgeUnTc=",
+      "screens": [
+        {
+          "width": 360,
+          "content": 360,
+          "total": 11000,
+          "failed": []
+        },
+        {
+          "width": 768,
+          "content": 768,
+          "total": 11000,
+          "failed": []
+        },
+        {
+          "width": 1080,
+          "content": 1080,
+          "total": 11000,
+          "failed": []
+        }
+      ],
+      "passed": 36,
+      "api": {
+        "menus": 3,
+        "placed": 3,
+        "duplicates": 3,
+        "lookups": 3,
+        "rejected": 0
+      }
+    }
+  ],
+  "events": [
+    [
+      "waiting",
+      0
+    ],
+    [
+      "build",
+      5
+    ],
+    [
+      "test",
+      470
+    ],
+    [
+      "repairing",
+      6103
+    ],
+    [
+      "rebuild",
+      11934
+    ],
+    [
+      "retest",
+      12497
+    ],
+    [
+      "verified",
+      17999
+    ]
+  ]
+}
