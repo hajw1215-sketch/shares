@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moru — café kiosk by ShareS</title><meta name="description" content="Try a two-latte order and watch a real ShareS browser test fix the basket total. No account, install or payments."><link rel="stylesheet" href="shop.css"><link rel="stylesheet" href="story.css"><body><main>
+<header><div class="brand"><i>✳</i> moru</div><small>COFFEE &amp; TOAST</small><button id="lang">한국어</button></header>
+<div class="layout"><section class="counter">
+<div class="hero"><div class="sun"></div><div class="hill"></div><div class="hill near"></div>
+<small>SEOUL　 /　 PICKUP</small><h1 id="heading">Morning, sunshine.</h1></div>
+<div class="title"><h2 id="menuTitle">On the menu</h2><small>01　/　03</small></div>
+<div id="menu"></div></section>
+<aside><div class="title"><h2 id="orderTitle">Your order</h2><span id="count">0</span><button id="clear">Clear</button></div>
+<div id="bag"></div>
+<div class="totals"><button id="coupon" aria-pressed="false">Apply ₩1,000 coupon</button>
+<div class="line"><b id="totalLabel">Total</b><strong id="total">₩0</strong></div>
+<button id="pay" disabled>Place pickup order</button>
+<div id="notice" role="status">Demo orders · No charges</div></div>
+</aside></div>
+<section id="receipt" role="dialog" aria-modal="true" aria-labelledby="doneTitle" hidden>
+<div class="slip"><i>✳</i><h2 id="doneTitle">Order received</h2><p id="pickup">Your pickup number</p><strong id="number"></strong><p id="paid"></p><button id="next">Next customer</button></div>
+</section>
+</main>
+<article id="film">
+<div class="kicker">SHARES　/　BROWSER TEST</div>
+<h2>Two lattes. One missing charge.</h2>
+<p>The seeded bug counts a product once. A second latte should add ₩4,500. Watch the browser return ₩6,500, then retest the corrected ₩11,000 basket on three screen sizes.</p>
+<video width="1280" height="800" preload="none" controls playsinline poster="basket.jpg" aria-describedby="story"><source src="moru.mp4" type="video/mp4"></video>
+<p id="story">Recorded in a local Chromium browser with the ShareS host on the same PC. The host used a local model for the TypeScript pricing edit and removed an oversized CSS minimum. The browser rebuilt the storefront and passed 36 checks. The separate field laptop reconnected but its older receiver could not build this version.</p>
+<p>Try the corrected kiosk above. Add two lattes, one toast and the coupon. The demo keeps sample orders in memory in this tab. No payments, sign-in or AI downloads.</p>
+<nav><a href="#">Try the kiosk ↑</a><a href="receipt.json">Read the test results</a><a href="https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/cafe">Inspect the source ↗</a><a href="https://github.com/hajw1215-sketch/shares">Star ShareS ↗</a></nav>
+</article>
+<script src="shop.js"></script><script type="module" src="demo.mjs"></script></body></html>

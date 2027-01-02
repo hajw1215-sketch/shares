@@ -4,6 +4,16 @@
 
 ShareS lets your development PC test a repair in a second, approved browser. The second device needs no AI account, local model or development tools.
 
+### The kiosk charged for one latte. The customer ordered two.
+
+[![Moru café kiosk after the repair, showing ₩11,000 and all 36 checks passed](docs/moru/basket.jpg)](https://hajw1215-sketch.github.io/shares/moru/#film)
+
+**[Try the kiosk](https://hajw1215-sketch.github.io/shares/moru/)** · [Watch the 28-second run](https://hajw1215-sketch.github.io/shares/moru/#film) · [Read the source and test results](https://github.com/hajw1215-sketch/shares/tree/preview/agent-v2/projects/cafe)
+
+Two lattes, toast and a coupon should cost **₩11,000**. The first build showed **₩6,500** and overflowed a 360 px screen. The host model wrote the pricing expression. ShareS applied a layout rule, checked the build and ran the browser tests again. **32/36 → 36/36** in 18 seconds.
+
+Recorded in local Chromium with a seeded bug. The separate laptop reconnected but its older receiver could not build the new version. The demo accepts sample orders only.
+
 ### The test passed. Where did gate 08 go?
 
 [![Watch a 30-second replay of the clipped ticket and the restored gate](docs/fit/width.jpg)](https://hajw1215-sketch.github.io/shares/fit/#film)
